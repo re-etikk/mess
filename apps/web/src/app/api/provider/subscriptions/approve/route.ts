@@ -5,6 +5,7 @@ import { requireProviderOwnership } from '@/lib/provider-auth';
 import { sendCustomerInvoiceEmail } from '@/lib/notifications';
 import { ensurePlanSlotsLinked } from '@/lib/auth-session';
 import { normalizeSubscriptionStart } from '@/lib/ist-date';
+import { generateOrderAndInvoiceCodes } from '@/lib/pdf-invoice';
 
 export const dynamic = 'force-dynamic';
 
@@ -140,27 +141,41 @@ export async function POST(req: NextRequest) {
     }
 
     // Send confirmed invoice email when cash subscription is approved
+    const codes = generateOrderAndInvoiceCodes(subscriptionId);
     if (admin) {
       try {
         const [{ data: subRow }, { data: provRow }] = await Promise.all([
           admin
             .from('subscriptions')
-            .select('id,customer_id,plan_name_snapshot,price_paid_paise,starts_at,expires_at,packaging_preference,promo_code,discount_paise')
+            .select('id,customer_id,plan_name_snapshot,price_paid_paise,starts_at,expires_at,packaging_preference,promo_code,discount_paise,invoice_number,order_reference')
             .eq('id', subscriptionId)
             .maybeSingle(),
-          admin.from('providers').select('display_name').eq('id', providerId).maybeSingle(),
+          admin.from('providers').select('display_name,address_line1,city').eq('id', providerId).maybeSingle(),
         ]);
+        const invoiceNumber = subRow?.invoice_number || codes.invoiceNumber;
+        const orderReference = subRow?.order_reference || codes.orderReference;
+        if (subRow && (!subRow.invoice_number || !subRow.order_reference)) {
+          await admin
+            .from('subscriptions')
+            .update({ invoice_number: invoiceNumber, order_reference: orderReference })
+            .eq('id', subscriptionId)
+            .then(() => null, () => null);
+        }
         if (subRow?.customer_id) {
-          const { data: prof } = await admin.from('profiles').select('display_name,email').eq('id', subRow.customer_id).maybeSingle();
+          const { data: prof } = await admin.from('profiles').select('display_name,email,phone_e164').eq('id', subRow.customer_id).maybeSingle();
           const custEmail = prof?.email || storeSub?.customer_email || '';
           if (custEmail && custEmail.includes('@')) {
             await Promise.race([
               sendCustomerInvoiceEmail({
                 to: custEmail,
                 customerName: prof?.display_name || storeSub?.customer_name || 'Subscriber',
+                customerPhone: prof?.phone_e164 || storeSub?.customer_phone || '',
                 providerName: provRow?.display_name || 'Thali Mess Kitchen',
+                providerAddress: [provRow?.address_line1, provRow?.city].filter(Boolean).join(', '),
                 planName: subRow.plan_name_snapshot || storeSub?.plan_name || 'Meal Pass',
                 subscriptionId,
+                invoiceNumber,
+                orderReference,
                 amountInr: Number(subRow.price_paid_paise || 0) / 100,
                 discountInr: Number(subRow.discount_paise || 0) / 100,
                 promoCode: subRow.promo_code || undefined,
@@ -169,12 +184,33 @@ export async function POST(req: NextRequest) {
                 startsAtIso: subRow.starts_at || now.toISOString(),
                 expiresAtIso: subRow.expires_at || now.toISOString(),
                 packagingPreference: subRow.packaging_preference || 'reusable_tiffin',
+                transactionRef: orderReference,
               }).catch(() => null),
               new Promise((r) => setTimeout(r, 2000)),
             ]);
           }
         }
       } catch {}
+    } else if (storeSub?.customer_email && String(storeSub.customer_email).includes('@')) {
+      await Promise.race([
+        sendCustomerInvoiceEmail({
+          to: String(storeSub.customer_email),
+          customerName: storeSub.customer_name || 'Subscriber',
+          customerPhone: storeSub.customer_phone || '',
+          providerName: 'Thali Mess Kitchen',
+          planName: storeSub.plan_name || 'Meal Pass',
+          subscriptionId,
+          invoiceNumber: (storeSub as any).invoice_number || codes.invoiceNumber,
+          orderReference: (storeSub as any).order_reference || codes.orderReference,
+          amountInr: Number(storeSub.price_paid_paise || 0) / 100,
+          paymentMode: storeSub.payment_mode || 'counter_cash',
+          paymentStatus: 'Cash Paid & Pass Activated',
+          startsAtIso: storeSub.starts_at || now.toISOString(),
+          expiresAtIso: storeSub.expires_at || now.toISOString(),
+          transactionRef: (storeSub as any).order_reference || codes.orderReference,
+        }).catch(() => null),
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
     }
 
     // If this was an upgrade, cancel/archive old subscription
@@ -201,6 +237,9 @@ export async function POST(req: NextRequest) {
       success: true,
       message: 'Subscription payment approved and pass activated successfully.',
       subscription_id: subscriptionId,
+      invoice_number: codes.invoiceNumber,
+      order_reference: codes.orderReference,
+      invoice_url: `/api/invoices/${encodeURIComponent(subscriptionId)}?format=pdf`,
       status: 'active',
       activated_at: now.toISOString(),
     });

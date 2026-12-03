@@ -5,12 +5,12 @@ import { canonicalizeHinglish, isWithinDiscoveryRange, scoreDishQueryMatch } fro
 import { normalizeSubscriptionStart, toIndiaDateString } from '../lib/ist-date';
 import { computeKitchenForecast } from '../lib/ai-service';
 
-describe('Thali V3: DSA Proration, Hinglish Search, Dual Geo-Radius & IST Dates', () => {
+describe('Thali V3: Dual Proration, Hinglish Search, Dual Geo-Radius & IST Dates', () => {
   beforeEach(() => {
     platformStore.subscriptions.clear();
   });
 
-  it('computes Hotstar-style dual-consumption bounded proration with platform upgrade fee', () => {
+  it('computes dual-consumption bounded proration with platform upgrade fee', () => {
     const res = computeProratedUpgradeQuote({
       currentPlanType: 'fixed_period',
       pricePaidPaise: 180000, // ₹1800

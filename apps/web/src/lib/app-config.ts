@@ -18,6 +18,8 @@ export interface PlatformAppConfig {
   maintenance_message: string;
   min_customer_version: string;
   min_partner_version: string;
+  support_email: string;
+  support_phone: string;
   feature_flags: {
     single_meal_orders: boolean;
     cash_at_counter: boolean;
@@ -48,6 +50,8 @@ export const DEFAULT_APP_CONFIG: PlatformAppConfig = {
   maintenance_message: 'Thali is undergoing quick scheduled maintenance. We will be back shortly.',
   min_customer_version: '1.0.0',
   min_partner_version: '1.0.0',
+  support_email: 'support@thali.store',
+  support_phone: '',
   feature_flags: {
     single_meal_orders: true,
     cash_at_counter: true,
@@ -134,6 +138,14 @@ function mergeConfig(base: PlatformAppConfig, raw: Record<string, any>): Platfor
       typeof raw.min_partner_version === 'string' && raw.min_partner_version.trim()
         ? raw.min_partner_version.trim()
         : base.min_partner_version,
+    support_email:
+      typeof raw.support_email === 'string' && raw.support_email.includes('@')
+        ? raw.support_email.trim()
+        : base.support_email,
+    support_phone:
+      typeof raw.support_phone === 'string'
+        ? raw.support_phone.trim()
+        : base.support_phone,
     feature_flags: {
       ...base.feature_flags,
       ...(Object.fromEntries(

@@ -114,6 +114,27 @@ export default function AdminCustomizePage() {
               <label>Hero Subtitle</label>
               <input className="admin-input" value={cfg.hero_subtitle} onChange={(e) => setCfg({ ...cfg, hero_subtitle: e.target.value })} />
             </div>
+            <div className="admin-field-grid" style={{ marginTop: 12 }}>
+              <div className="admin-field">
+                <label>Support Care Email (Tickets &amp; Invoices)</label>
+                <input
+                  type="email"
+                  className="admin-input"
+                  value={cfg.support_email || 'support@thali.store'}
+                  onChange={(e) => setCfg({ ...cfg, support_email: e.target.value })}
+                />
+              </div>
+              <div className="admin-field">
+                <label>Customer Care Helpline Phone (Optional — leave blank if Email/Ticket only)</label>
+                <input
+                  type="tel"
+                  className="admin-input"
+                  placeholder="+91 98XXXXXXXX"
+                  value={cfg.support_phone || ''}
+                  onChange={(e) => setCfg({ ...cfg, support_phone: e.target.value })}
+                />
+              </div>
+            </div>
           </section>
 
           <section className="admin-panel">

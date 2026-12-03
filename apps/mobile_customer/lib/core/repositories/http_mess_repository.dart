@@ -365,9 +365,16 @@ class HttpMessRepository implements MessRepository {
     String code = 'invalid_qr';
     if (codeRaw == 'already_redeemed' || message.toLowerCase().contains('already redeemed')) {
       code = 'duplicate_redemption';
+    } else if (codeRaw == 'pending_approval') {
+      code = 'pending_approval';
+    } else if (codeRaw == 'wrong_kitchen') {
+      code = 'wrong_kitchen';
+    } else if (codeRaw == 'daily_limit_reached') {
+      code = 'daily_limit_reached';
+    } else if (codeRaw == 'outside_meal_slot' || codeRaw == 'invalid_slot') {
+      code = 'outside_meal_slot';
     } else if (codeRaw == 'no_active_subscription' ||
         codeRaw == 'plan_unavailable' ||
-        codeRaw == 'daily_limit_reached' ||
         message.toLowerCase().contains('no active subscription')) {
       code = 'no_entitlement';
     } else if (codeRaw == 'mess_closed' || message.toLowerCase().contains('closed')) {
@@ -904,6 +911,29 @@ class HttpMessRepository implements MessRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> fetchSubscriptionInvoice({required String subscriptionId}) async {
+    final uri = Uri.parse('$baseUrl/api/invoices/${Uri.encodeComponent(subscriptionId)}?format=json');
+    http.Response response;
+    try {
+      response = await http.get(uri, headers: _authHeaders(noCache: true)).timeout(const Duration(seconds: 12));
+    } catch (e) {
+      throw RepositoryException(friendlyCustomerError(e, action: 'load invoice'), code: 'network_error');
+    }
+    final data = _safeJsonMap(response, action: 'load invoice');
+    if (response.statusCode >= 200 && response.statusCode < 300 && data['success'] == true) {
+      final path = data['signed_pdf_path']?.toString() ?? '';
+      return {
+        ...data,
+        'pdf_url': path.startsWith('http') ? path : '$baseUrl$path',
+      };
+    }
+    throw RepositoryException(
+      data['error']?.toString() ?? 'Could not load invoice details.',
+      code: 'invoice_fetch_failed',
+    );
+  }
+
+  @override
   Future<Map<String, dynamic>> manageSubscription({
     required String action,
     required String subscriptionId,
@@ -1403,10 +1433,12 @@ class HttpMessRepository implements MessRepository {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchSupportTickets() async {
-    if (authToken.isEmpty) return const [];
+  Future<List<Map<String, dynamic>>> fetchSupportTickets({String? ticketCode}) async {
+    final cleanCode = (ticketCode ?? '').replaceAll(RegExp(r'\D'), '');
+    if (authToken.isEmpty && cleanCode.length != 6) return const [];
     try {
-      final uri = Uri.parse('$baseUrl/api/support/ticket');
+      final qp = cleanCode.length == 6 ? '?ticket_code=$cleanCode' : '';
+      final uri = Uri.parse('$baseUrl/api/support/ticket$qp');
       final resp = await http.get(uri, headers: _authHeaders(noCache: true)).timeout(const Duration(seconds: 10));
       if (resp.statusCode == 200) {
         final map = jsonDecode(resp.body);
@@ -1416,6 +1448,41 @@ class HttpMessRepository implements MessRepository {
       }
     } catch (_) {}
     return const [];
+  }
+
+  @override
+  Future<Map<String, dynamic>> submitSupportTicket({
+    required String name,
+    required String email,
+    required String phone,
+    required String category,
+    required String subject,
+    required String message,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/support/ticket');
+    final resp = await http
+        .post(
+          uri,
+          headers: _authHeaders(json: true),
+          body: jsonEncode({
+            'name': name,
+            'email': email,
+            'phone': phone,
+            'role': 'customer',
+            'category': category,
+            'subject': subject,
+            'message': message,
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _safeJsonMap(resp, action: 'submit ticket');
+    if (resp.statusCode >= 200 && resp.statusCode < 300 && data['success'] == true) {
+      return data;
+    }
+    throw RepositoryException(
+      data['error']?.toString() ?? 'Could not submit support request.',
+      code: 'ticket_submit_failed',
+    );
   }
 
   @override
@@ -1431,5 +1498,37 @@ class HttpMessRepository implements MessRepository {
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       throw const RepositoryException('Could not send support reply.', code: 'ticket_reply_failed');
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> askAiAssistant({
+    required String message,
+    List<Map<String, String>> history = const [],
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/ai/support-chat');
+    http.Response resp;
+    try {
+      resp = await http
+          .post(
+            uri,
+            headers: _authHeaders(json: true),
+            body: jsonEncode({
+              'message': message.trim(),
+              'role': 'customer',
+              'history': history,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+    } catch (e) {
+      throw RepositoryException(friendlyCustomerError(e, action: 'reach Thali AI'), code: 'network_error');
+    }
+    final data = _safeJsonMap(resp, action: 'reach Thali AI');
+    if (resp.statusCode >= 200 && resp.statusCode < 300 && data['success'] == true) {
+      return data;
+    }
+    throw RepositoryException(
+      data['error']?.toString() ?? 'Assistant is temporarily unavailable.',
+      code: 'ai_chat_failed',
+    );
   }
 }

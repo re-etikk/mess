@@ -211,6 +211,82 @@ export default function AdminOverviewPage() {
           </section>
 
           <section className="admin-panel">
+            <h3 className="admin-panel-title">Platform Conversion &amp; Fulfillment Telemetry</h3>
+            <div className="admin-analytics-grid">
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+                  <span style={{ fontWeight: 700 }}>Online Payment Success Rate</span>
+                  <span style={{ fontWeight: 800 }}>
+                    {data.payments.total > 0
+                      ? `${Math.round((data.payments.succeeded / data.payments.total) * 100)}%`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="admin-bar-track">
+                  <div
+                    className="admin-bar-fill"
+                    style={{
+                      background: '#16a34a',
+                      width: `${
+                        data.payments.total > 0
+                          ? Math.min(100, Math.round((data.payments.succeeded / data.payments.total) * 100))
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+                  <span style={{ fontWeight: 700 }}>Active Mess Pass Ratio</span>
+                  <span style={{ fontWeight: 800 }}>
+                    {data.subscriptions.total > 0
+                      ? `${Math.round((data.subscriptions.active / data.subscriptions.total) * 100)}%`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="admin-bar-track">
+                  <div
+                    className="admin-bar-fill"
+                    style={{
+                      width: `${
+                        data.subscriptions.total > 0
+                          ? Math.min(100, Math.round((data.subscriptions.active / data.subscriptions.total) * 100))
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+                  <span style={{ fontWeight: 700 }}>Verified Kitchen Activation</span>
+                  <span style={{ fontWeight: 800 }}>
+                    {data.providers.total > 0
+                      ? `${Math.round((data.providers.active / data.providers.total) * 100)}%`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="admin-bar-track">
+                  <div
+                    className="admin-bar-fill"
+                    style={{
+                      background: '#2563eb',
+                      width: `${
+                        data.providers.total > 0
+                          ? Math.min(100, Math.round((data.providers.active / data.providers.total) * 100))
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="admin-panel">
             <h3 className="admin-panel-title">Priority Operations</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <Link href="/admin/console/support" className="admin-primary-button" style={{ textDecoration: 'none' }}>

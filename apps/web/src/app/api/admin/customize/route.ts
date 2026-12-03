@@ -24,6 +24,8 @@ const ConfigUpdateSchema = z.object({
   maintenance_message: z.string().trim().min(5).max(300).optional(),
   min_customer_version: z.string().trim().min(1).max(20).optional(),
   min_partner_version: z.string().trim().min(1).max(20).optional(),
+  support_email: z.string().trim().email().max(120).optional(),
+  support_phone: z.string().trim().max(24).optional(),
   feature_flags: z
     .object({
       single_meal_orders: z.boolean().optional(),
@@ -91,6 +93,8 @@ export async function PATCH(req: NextRequest) {
     maintenance_message: d.maintenance_message ?? current.maintenance_message,
     min_customer_version: d.min_customer_version ?? current.min_customer_version,
     min_partner_version: d.min_partner_version ?? current.min_partner_version,
+    support_email: d.support_email ?? current.support_email,
+    support_phone: d.support_phone !== undefined ? d.support_phone : current.support_phone,
     feature_flags: nextFlags,
     updated_by: access.userId,
     updated_at: new Date().toISOString(),
@@ -98,11 +102,22 @@ export async function PATCH(req: NextRequest) {
 
   setInMemoryConfigOverride(updateRow);
 
-  const { data, error } = await access.admin
+  let upsertRes = await access.admin
     .from('platform_app_config')
     .upsert(updateRow, { onConflict: 'singleton' })
     .select('*')
     .single();
+  if (upsertRes.error) {
+    const legacyRow = { ...updateRow };
+    delete legacyRow.support_email;
+    delete legacyRow.support_phone;
+    upsertRes = await access.admin
+      .from('platform_app_config')
+      .upsert(legacyRow, { onConflict: 'singleton' })
+      .select('*')
+      .single();
+  }
+  const { data, error } = upsertRes;
 
   if (error) {
     console.warn('platform_app_config upsert fallback:', error.message);

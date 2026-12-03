@@ -12,6 +12,7 @@ import {
 import { getPlatformAppConfig } from '@/lib/app-config';
 import { recordPromoRedemption } from '@/lib/promo-engine';
 import { normalizeSubscriptionStart } from '@/lib/ist-date';
+import { generateOrderAndInvoiceCodes } from '@/lib/pdf-invoice';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,6 +140,7 @@ export async function POST(req: NextRequest) {
       admin && isUuid.test(resolvedCustomerId) && isUuid.test(plan.id)
         ? crypto.randomUUID()
         : `sub-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const { invoiceNumber, orderReference } = generateOrderAndInvoiceCodes(subUuid);
 
     let createdDbSub: any = null;
 
@@ -173,6 +175,8 @@ export async function POST(req: NextRequest) {
             promo_code: promoResult.code || null,
             discount_paise: verifiedDiscountPaise,
             payment_mode: 'counter_cash',
+            invoice_number: invoiceNumber,
+            order_reference: orderReference,
           })
           .select('*')
           .single();
@@ -180,8 +184,29 @@ export async function POST(req: NextRequest) {
         if (!resExt.error && resExt.data) {
           createdDbSub = resExt.data;
         } else {
-          const { data: sub } = await admin.from('subscriptions').insert(baseInsert).select('*').single();
-          if (sub) createdDbSub = sub;
+          const resFallback = await admin
+            .from('subscriptions')
+            .insert({
+              ...baseInsert,
+              duration_days: durDays,
+              selected_slots: selectedSlots,
+              repeat_days: repeatDays.length > 0 ? repeatDays : [1, 2, 3, 4, 5, 6, 7],
+              packaging_preference: packagingPreference || 'reusable_tiffin',
+              fulfillment_mode: effectiveFulfillmentMode,
+              delivery_address: deliveryAddress || null,
+              delivery_instructions: deliveryInstructions || null,
+              promo_code: promoResult.code || null,
+              discount_paise: verifiedDiscountPaise,
+              payment_mode: 'counter_cash',
+            })
+            .select('*')
+            .single();
+          if (!resFallback.error && resFallback.data) {
+            createdDbSub = resFallback.data;
+          } else {
+            const { data: sub } = await admin.from('subscriptions').insert(baseInsert).select('*').single();
+            if (sub) createdDbSub = sub;
+          }
         }
         await ensurePlanSlotsLinked(admin, providerId);
       } catch (e) {
@@ -218,6 +243,8 @@ export async function POST(req: NextRequest) {
         delivery_instructions: deliveryInstructions,
         promo_code: promoResult.code,
         discount_paise: verifiedDiscountPaise,
+        invoice_number: invoiceNumber,
+        order_reference: orderReference,
       } as any),
     });
 
@@ -255,10 +282,16 @@ export async function POST(req: NextRequest) {
         sendCustomerInvoiceEmail({
           to: resolvedCustomerEmail,
           customerName: clientName,
+          customerPhone: cleanPhone,
           providerName,
           planName: effectivePlanName,
           subscriptionId: subUuid,
+          invoiceNumber,
+          orderReference,
           amountInr: netPayablePaise / 100,
+          subtotalInr: baseSubGross / 100,
+          deliveryFeeInr: deliveryFeePaise / 100,
+          platformFeeInr: platformFeePaise / 100,
           discountInr: verifiedDiscountPaise / 100,
           promoCode: promoResult.code || undefined,
           paymentMode: 'counter_cash',
@@ -266,6 +299,7 @@ export async function POST(req: NextRequest) {
           startsAtIso: effectiveStart.toISOString(),
           expiresAtIso: expiresAt.toISOString(),
           packagingPreference,
+          transactionRef: utrReference || orderReference,
         }).catch(() => null),
         new Promise((r) => setTimeout(r, 2500)),
       ]);
@@ -288,6 +322,9 @@ export async function POST(req: NextRequest) {
         payment_mode: 'counter_cash',
         receipt_url: receiptUrl,
         utr_reference: utrReference,
+        invoice_number: invoiceNumber,
+        order_reference: orderReference,
+        invoice_url: `/api/invoices/${encodeURIComponent(createdDbSub?.id || subUuid)}?format=pdf`,
       },
       payment_method: 'counter_cash',
       message: `Pass order submitted! Status is pending payment confirmation at ${providerName}.`,

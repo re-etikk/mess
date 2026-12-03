@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/supabase/admin';
 import { logAdminAudit } from '@/lib/admin-rbac';
 import { addPartnerNotification } from '@/lib/partner-notifications';
-import { sendEmailNotification } from '@/lib/notifications';
+import { sendEmailNotification, sendProviderApprovalNotice } from '@/lib/notifications';
 import { escapeHtml } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
@@ -118,7 +118,7 @@ export async function PATCH(req: NextRequest) {
       })
       .eq('id', provider_id)
       .eq('status', 'pending_review')
-      .select('id,display_name,public_email,status,approved_at')
+      .select('id,owner_user_id,display_name,public_email,public_phone,status,approved_at')
       .maybeSingle();
 
     if (error) {
@@ -147,17 +147,20 @@ export async function PATCH(req: NextRequest) {
     });
 
     if (provider.public_email && String(provider.public_email).includes('@')) {
-      void sendEmailNotification({
-        to: String(provider.public_email),
-        subject: approved
-          ? `Your Kitchen ${provider.display_name} Is Now Live on Thali!`
-          : `Kitchen Application Update - ${provider.display_name}`,
-        html: `<p>Hello,</p><p>${escapeHtml(
-          approved
-            ? `Your kitchen ${provider.display_name} has been verified and activated by Thali Operations.`
-            : `Your kitchen application was not approved at this time. Reason: ${reason}`
-        )}</p>`,
-      }).catch(() => null);
+      if (approved) {
+        void sendProviderApprovalNotice({
+          provider_name: provider.display_name,
+          phone: String(provider.public_phone || ''),
+          email: String(provider.public_email),
+          user_id: String(provider.owner_user_id || provider.id),
+        }).catch(() => null);
+      } else {
+        void sendEmailNotification({
+          to: String(provider.public_email),
+          subject: `Kitchen Application Update - ${provider.display_name}`,
+          html: `<p>Hello,</p><p>${escapeHtml(`Your kitchen application was not approved at this time. Reason: ${reason}`)}</p>`,
+        }).catch(() => null);
+      }
     }
 
     return NextResponse.json({ success: true, provider, decision, reason, message: `Provider ${decision}d.` });

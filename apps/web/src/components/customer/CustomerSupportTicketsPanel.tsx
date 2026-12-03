@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { LifeBuoy, MessageSquareReply, Plus, Send, Tag } from 'lucide-react';
+import { Check, Copy, LifeBuoy, MessageSquareReply, Plus, Search, Send, Tag } from 'lucide-react';
 
 interface TicketMessage {
   id: string;
@@ -13,6 +13,7 @@ interface TicketMessage {
 
 interface SupportTicket {
   id: string;
+  ticket_code?: string | null;
   category: string;
   subject: string;
   description: string;
@@ -44,12 +45,16 @@ export default function CustomerSupportTicketsPanel({
 
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
+  const [tokenSearch, setTokenSearch] = useState('');
+  const [copiedCode, setCopiedCode] = useState('');
 
-  const loadTickets = useCallback(async () => {
+  const loadTickets = useCallback(async (ticketCodeFilter?: string) => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/support/ticket', { cache: 'no-store' });
+      const cleanCode = (ticketCodeFilter || '').replace(/\D/g, '').slice(0, 6);
+      const url = cleanCode.length === 6 ? `/api/support/ticket?ticket_code=${cleanCode}` : '/api/support/ticket';
+      const res = await fetch(url, { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         setError(data.error || 'Could not load support tickets.');
@@ -93,7 +98,12 @@ export default function CustomerSupportTicketsPanel({
       if (!res.ok || !data.success) {
         setError(data.error || 'Could not submit your help ticket.');
       } else {
-        setNotice(`Ticket submitted${data.ticket_id ? ` (#${String(data.ticket_id).slice(0, 8).toUpperCase()})` : ''}.`);
+        const code = String(data.ticket_code || '').trim();
+        setNotice(
+          code
+            ? `Support Token #${code} created and routed to support@thali.store.`
+            : `Ticket submitted${data.ticket_id ? ` (#${String(data.ticket_id).slice(0, 8).toUpperCase()})` : ''}.`
+        );
         setSubject('');
         setMessage('');
         setShowNewForm(false);
@@ -138,14 +148,43 @@ export default function CustomerSupportTicketsPanel({
           <LifeBuoy size={19} aria-hidden="true" />
           My Support Tickets
         </h2>
-        <button
-          type="button"
-          onClick={() => setShowNewForm((prev) => !prev)}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-orange-600 px-3.5 text-xs font-bold text-white hover:bg-orange-700"
-        >
-          <Plus size={15} />
-          {showNewForm ? 'Close Form' : 'New Help Ticket'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadTickets(tokenSearch);
+            }}
+            className="flex items-center gap-1.5"
+          >
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={tokenSearch}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setTokenSearch(v);
+                if (!v) void loadTickets('');
+              }}
+              placeholder="Find #token"
+              className="w-28 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono font-bold text-slate-900 outline-none focus:border-[#E23744]"
+            />
+            <button
+              type="submit"
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:border-[#E23744]"
+            >
+              <Search size={13} /> Find
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={() => setShowNewForm((prev) => !prev)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#E23744] px-3.5 text-xs font-bold text-white hover:bg-[#c82332]"
+          >
+            <Plus size={15} />
+            {showNewForm ? 'Close Form' : 'New Help Ticket'}
+          </button>
+        </div>
       </div>
 
       {notice && (
@@ -234,7 +273,24 @@ export default function CustomerSupportTicketsPanel({
               <article key={t.id} className="rounded-2xl border border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-slate-950">{t.subject}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {t.ticket_code && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(String(t.ticket_code));
+                            setCopiedCode(String(t.ticket_code));
+                            setTimeout(() => setCopiedCode(''), 1800);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-bold text-white hover:bg-[#E23744]"
+                          title="Copy 6-digit support token"
+                        >
+                          #{t.ticket_code}
+                          {copiedCode === t.ticket_code ? <Check size={11} /> : <Copy size={11} />}
+                        </button>
+                      )}
+                      <p className="text-sm font-bold text-slate-950">{t.subject}</p>
+                    </div>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {t.category} · {new Date(t.created_at).toLocaleDateString('en-IN')}
                     </p>

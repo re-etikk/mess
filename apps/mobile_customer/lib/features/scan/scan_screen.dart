@@ -236,41 +236,40 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       if (error.code == 'no_entitlement') {
         await _showSubscriptionRequiredModal(context, provider, error.message);
+      } else if (error.code == 'pending_approval') {
+        await _showStatusDialog(
+          title: 'Awaiting Partner Approval',
+          message: error.message,
+          icon: Icons.hourglass_top_rounded,
+          color: ThaliColors.amber,
+        );
+      } else if (error.code == 'wrong_kitchen') {
+        await _showStatusDialog(
+          title: 'Different Mess Counter',
+          message: error.message,
+          icon: Icons.storefront_outlined,
+          color: ThaliColors.amber,
+        );
+      } else if (error.code == 'daily_limit_reached') {
+        await _showStatusDialog(
+          title: 'Daily Limit Reached',
+          message: error.message,
+          icon: Icons.restaurant_rounded,
+          color: ThaliColors.amber,
+        );
       } else if (error.code == 'duplicate_redemption') {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            backgroundColor: dialogContext.card,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            icon: const Icon(Icons.info_outline_rounded, color: ThaliColors.amber, size: 44),
-            title: Text('Already Redeemed', style: TextStyle(fontWeight: FontWeight.w800, color: dialogContext.ink)),
-            content: Text(error.message, textAlign: TextAlign.center, style: TextStyle(color: dialogContext.body)),
-            actions: [
-              MessActionButton(
-                label: 'Understood',
-                height: 44,
-                onPressed: () => Navigator.pop(dialogContext),
-              ),
-            ],
-          ),
+        await _showStatusDialog(
+          title: 'Already Redeemed',
+          message: error.message,
+          icon: Icons.info_outline_rounded,
+          color: ThaliColors.amber,
         );
       } else {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            backgroundColor: dialogContext.card,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            icon: const Icon(Icons.error_outline_rounded, color: ThaliColors.red, size: 42),
-            title: Text('Could Not Redeem Meal', style: TextStyle(fontWeight: FontWeight.w800, color: dialogContext.ink)),
-            content: Text(error.message, textAlign: TextAlign.center, style: TextStyle(color: dialogContext.body)),
-            actions: [
-              MessActionButton(
-                label: 'Try Again',
-                height: 44,
-                onPressed: () => Navigator.pop(dialogContext),
-              ),
-            ],
-          ),
+        await _showStatusDialog(
+          title: 'Could Not Redeem Meal',
+          message: error.message,
+          icon: Icons.error_outline_rounded,
+          color: ThaliColors.red,
         );
       }
 
@@ -285,6 +284,31 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         const SnackBar(content: Text('Could not verify this QR code. Please scan again.')),
       );
     }
+  }
+
+  Future<void> _showStatusDialog({
+    required String title,
+    required String message,
+    required IconData icon,
+    required Color color,
+  }) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: dialogContext.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        icon: Icon(icon, color: color, size: 44),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: dialogContext.ink)),
+        content: Text(message, textAlign: TextAlign.center, style: TextStyle(color: dialogContext.body)),
+        actions: [
+          MessActionButton(
+            label: 'Understood',
+            height: 44,
+            onPressed: () => Navigator.pop(dialogContext),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _enterTokenManually() async {
@@ -314,22 +338,23 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 16),
             Text(
-              'Enter Kitchen QR Token',
+              'Enter 6-Digit Check-In Code',
               style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ctx.ink),
             ),
             const SizedBox(height: 4),
             Text(
-              'Paste or type the daily counter code shown by the mess staff.',
+              'Enter the 6-digit counter PIN shown by the mess staff or paste a QR token.',
               style: TextStyle(fontSize: 12.5, color: ctx.muted),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
-              decoration: const InputDecoration(hintText: 'Counter QR payload or token'),
+              keyboardType: TextInputType.text,
+              decoration: const InputDecoration(hintText: '6-digit counter code (e.g. 482913)'),
             ),
             const SizedBox(height: 14),
             MessActionButton(
-              label: 'Verify Token',
+              label: 'Verify & Check In',
               onPressed: () {
                 final val = ctrl.text.trim();
                 if (val.isNotEmpty) Navigator.pop(ctx, val);

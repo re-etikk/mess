@@ -1,17 +1,21 @@
 import { z } from 'zod';
 
-const AI_STUDIO_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-const VERTEX_EXPRESS_ENDPOINT =
-  'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent';
+const DEFAULT_GEMINI_MODELS = [
+  process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-2.5-flash-lite',
+].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
 
-export function resolveGeminiConfig(): { url: string; headers: Record<string, string>; mode: 'vertex_express' | 'ai_studio' } | null {
-  const apiKey = (process.env.VERTEX_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return null;
-
+function buildGeminiCandidate(model: string, apiKey: string): {
+  model: string;
+  url: string;
+  headers: Record<string, string>;
+  mode: 'vertex_express' | 'ai_studio';
+} {
   if (apiKey.startsWith('AQ.')) {
     return {
-      url: VERTEX_EXPRESS_ENDPOINT,
+      model,
+      url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent`,
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
@@ -19,71 +23,102 @@ export function resolveGeminiConfig(): { url: string; headers: Record<string, st
       mode: 'vertex_express',
     };
   }
-
   return {
-    url: `${AI_STUDIO_ENDPOINT}?key=${encodeURIComponent(apiKey)}`,
+    model,
+    url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
     headers: { 'Content-Type': 'application/json' },
     mode: 'ai_studio',
   };
 }
 
+export function resolveGeminiConfig(): { url: string; headers: Record<string, string>; mode: 'vertex_express' | 'ai_studio' } | null {
+  const apiKey = (process.env.VERTEX_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return null;
+  const primary = buildGeminiCandidate(DEFAULT_GEMINI_MODELS[0], apiKey);
+  return { url: primary.url, headers: primary.headers, mode: primary.mode };
+}
+
+export function resolveGeminiCandidates() {
+  const apiKey = (process.env.VERTEX_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return [];
+  return DEFAULT_GEMINI_MODELS.map((m) => buildGeminiCandidate(m, apiKey));
+}
+
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return match ? match[1].trim() : trimmed;
+}
+
 export async function callGeminiJson<T>({
   prompt,
+  systemInstruction,
   imageBase64,
   schema,
   fallback,
+  temperature = 0.25,
 }: {
   prompt: string;
+  systemInstruction?: string;
   imageBase64?: string | null;
-  schema: z.ZodType<T>;
+  schema: z.ZodType<T, z.ZodTypeDef, any>;
   fallback: () => T;
-}): Promise<{ data: T; source: 'gemini' | 'heuristic' }> {
-  const cfg = resolveGeminiConfig();
-  if (!cfg) {
+  temperature?: number;
+}): Promise<{ data: T; source: 'gemini' | 'heuristic'; model?: string }> {
+  const candidates = resolveGeminiCandidates();
+  if (candidates.length === 0) {
     return { data: fallback(), source: 'heuristic' };
   }
 
-  try {
-    const parts: Array<Record<string, any>> = [{ text: prompt }];
-    if (imageBase64 && imageBase64.trim()) {
-      const cleaned = imageBase64.trim();
-      const match = cleaned.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-      const mimeType = match ? match[1] : 'image/jpeg';
-      const b64 = match ? match[2] : cleaned;
-      parts.push({ inlineData: { mimeType, data: b64 } });
-    }
+  const parts: Array<Record<string, any>> = [{ text: prompt }];
+  if (imageBase64 && imageBase64.trim()) {
+    const cleaned = imageBase64.trim();
+    const match = cleaned.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    const mimeType = match ? match[1] : 'image/jpeg';
+    const b64 = match ? match[2] : cleaned;
+    parts.push({ inlineData: { mimeType, data: b64 } });
+  }
 
-    const res = await fetch(cfg.url, {
-      method: 'POST',
-      headers: cfg.headers,
-      body: JSON.stringify({
+  for (const cfg of candidates) {
+    try {
+      const payload: Record<string, any> = {
         contents: [{ role: 'user', parts }],
         generationConfig: {
           responseMimeType: 'application/json',
-          temperature: 0.2,
+          temperature,
         },
-      }),
-    });
+      };
+      if (systemInstruction) {
+        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
 
-    if (!res.ok) {
-      const errSnippet = await res.text().catch(() => '');
-      console.warn(`Gemini (${cfg.mode}) HTTP ${res.status}:`, errSnippet.slice(0, 220));
-      return { data: fallback(), source: 'heuristic' };
-    }
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        headers: cfg.headers,
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(9000),
+      });
 
-    const json = await res.json();
-    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (typeof rawText !== 'string' || !rawText.trim()) {
-      return { data: fallback(), source: 'heuristic' };
-    }
+      if (!res.ok) {
+        const errSnippet = await res.text().catch(() => '');
+        console.warn(`Gemini (${cfg.mode}/${cfg.model}) HTTP ${res.status}:`, errSnippet.slice(0, 180));
+        continue;
+      }
 
-    const parsedJson = JSON.parse(rawText);
-    const validated = schema.safeParse(parsedJson);
-    if (validated.success) {
-      return { data: validated.data, source: 'gemini' };
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (typeof rawText !== 'string' || !rawText.trim()) {
+        continue;
+      }
+
+      const parsedJson = JSON.parse(stripJsonCodeFences(rawText));
+      const validated = schema.safeParse(parsedJson);
+      if (validated.success) {
+        return { data: validated.data, source: 'gemini', model: cfg.model };
+      }
+    } catch (err: any) {
+      console.warn(`Gemini (${cfg.model}) fallback:`, err?.message || err);
     }
-  } catch (err: any) {
-    console.warn('Gemini JSON fallback triggered:', err?.message);
   }
 
   return { data: fallback(), source: 'heuristic' };
@@ -583,4 +618,163 @@ export function heuristicReplyDraft(customerName: string, rating: number, review
     return `Thank you ${name}! Glad you enjoyed the home-style food with us${reviewText ? ' — feedback like yours motivates our kitchen team daily' : ''}. Look forward to serving your next meal.`;
   }
   return `Thank you for honest feedback, ${name}. We are sorry the experience did not meet expectations and have shared your note with our kitchen lead to improve right away.`;
+}
+
+export const ChatAssistantReplySchema = z.object({
+  reply: z.string().min(4),
+  suggested_actions: z
+    .array(
+      z.object({
+        label: z.string().max(40),
+        route: z.string().max(80),
+      })
+    )
+    .max(3)
+    .default([]),
+  escalate_to_ticket: z.boolean().default(false),
+});
+
+export type ChatAssistantReply = z.infer<typeof ChatAssistantReplySchema>;
+
+export function heuristicThaliChatReply(params: {
+  message: string;
+  role: 'customer' | 'provider' | 'guest';
+  activeSubSummary?: string;
+  providerName?: string;
+  supportEmail?: string;
+}): ChatAssistantReply {
+  const q = params.message.toLowerCase();
+  const supportEmail = params.supportEmail || 'support@thali.store';
+
+  if (/\b(qr|scan|code|token|no active|check.?in|pin|redeem)\b/.test(q)) {
+    return {
+      reply:
+        params.role === 'provider'
+          ? 'Open Daily QR & Counter Code in your Partner Hub to share either the scannable QR poster or today’s 6-digit slot PIN. If a customer sees "Pending Verification", approve their payment under Pending Passes; if they see "Wrong Kitchen", ask them to verify the kitchen name on their pass.'
+          : 'You can check in either by scanning the kitchen counter QR or entering the 6-digit daily slot PIN in Check-In. If an active pass fails, verify that the kitchen name matches your pass and that your payment has been approved by the counter.',
+      suggested_actions: [
+        { label: params.role === 'provider' ? 'Open Daily QR' : 'Open QR Check-In', route: params.role === 'provider' ? '/provider/portal' : '/customer/dashboard' },
+      ],
+      escalate_to_ticket: false,
+    };
+  }
+
+  if (/\b(invoice|pdf|receipt|bill|order id|order ref)\b/.test(q)) {
+    return {
+      reply:
+        params.role === 'provider'
+          ? 'Kitchen Registration Receipts and order statements are automatically emailed as PDF attachments and accessible via your Partner workspace.'
+          : 'Official Tax Invoice PDFs (with THL-INV & Order Reference numbers) are emailed on order placement/activation and can be downloaded anytime from your Dashboard or Plans -> Invoice PDF.',
+      suggested_actions: [
+        { label: 'Go to Dashboard & Invoices', route: params.role === 'provider' ? '/provider/portal' : '/customer/dashboard' },
+      ],
+      escalate_to_ticket: false,
+    };
+  }
+
+  if (/\b(upgrade|prorat|credit|plan|switch|extend)\b/.test(q)) {
+    return {
+      reply:
+        params.role === 'provider'
+          ? 'Upgrading lets active subscribers switch tiers while automatically deducting remaining balance credit. Pending upgrades appear in your approvals queue.'
+          : 'When upgrading an active pass, your unused days are automatically credited toward the new plan price plus convenience fee—saving you money without waiting for expiry.',
+      suggested_actions: [
+        { label: 'Compare Plans & Upgrade', route: '/customer/dashboard' },
+      ],
+      escalate_to_ticket: false,
+    };
+  }
+
+  if (/\b(skip|pause|reschedul|deliver|timing|instruction|slot)\b/.test(q)) {
+    return {
+      reply:
+        params.role === 'provider'
+          ? 'Customers can skip, add delivery instructions, or pause upcoming slots directly in their app. All changes reflect immediately in your AI Kitchen Forecast & Delivery Queue.'
+          : 'You can skip upcoming meals, change delivery instructions, or schedule pause dates right inside My Meals / Manage Pass so kitchen preparation stays accurate.',
+      suggested_actions: [
+        { label: params.role === 'provider' ? 'Kitchen Forecast & Queue' : 'Manage My Meals', route: params.role === 'provider' ? '/provider/portal' : '/customer/dashboard' },
+      ],
+      escalate_to_ticket: false,
+    };
+  }
+
+  if (/\b(ticket|support|refund|complain|help|agent|human|care|issue)\b/.test(q)) {
+    return {
+      reply: `You can raise an official ticket right here to receive a 6-digit Support Token routed straight to our Operations Admin Console & ${supportEmail}. Use your 6-digit token anytime to track status & replies.`,
+      suggested_actions: [
+        { label: 'Raise 6-Digit Support Ticket', route: 'create_ticket' },
+        { label: 'Contact & Track Token', route: '/contact' },
+      ],
+      escalate_to_ticket: true,
+    };
+  }
+
+  if (params.role === 'provider') {
+    return {
+      reply: `Hi${params.providerName ? ` ${params.providerName}` : ''}! I can help you manage your 6-digit daily counter PIN, AI menu & forecast tools, 16:9 cover image updates, pending approvals, or raise a partner support token.`,
+      suggested_actions: [
+        { label: 'Partner Workspace', route: '/provider/portal' },
+        { label: 'Raise Support Ticket', route: 'create_ticket' },
+      ],
+      escalate_to_ticket: false,
+    };
+  }
+
+  return {
+    reply: `Namaste! ${params.activeSubSummary ? `Your current pass (${params.activeSubSummary}) is linked. ` : ''}Ask me anything about finding veg/home-style messes nearby, downloading PDF tax invoices, 6-digit counter QR codes, upgrading passes, or getting support help.`,
+    suggested_actions: [
+      { label: 'Explore Kitchens', route: '/explore' },
+      { label: 'Raise 6-Digit Ticket', route: 'create_ticket' },
+    ],
+    escalate_to_ticket: false,
+  };
+}
+
+export async function generateThaliChatReply(params: {
+  message: string;
+  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  role: 'customer' | 'provider' | 'guest';
+  userName?: string;
+  activeSubSummary?: string;
+  providerName?: string;
+  supportEmail?: string;
+  supportPhone?: string;
+}): Promise<{ data: ChatAssistantReply; source: 'gemini' | 'heuristic'; model?: string }> {
+  const historyBlock = (params.history || [])
+    .slice(-6)
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content.slice(0, 260)}`)
+    .join('\n');
+
+  const systemInstruction = `You are Thali AI Concierge — the smart assistant for Thali, India's verified neighborhood mess & daily tiffin subscription platform.
+Rules:
+- Be warm, clear, concise (under 85 words), practical, and never invent fake phone numbers or fake orders.
+- Only cite genuine contact channel: Support Email ${params.supportEmail || 'support@thali.store'}${params.supportPhone ? `, Helpline ${params.supportPhone}` : ''}.
+- Explain real platform mechanics accurately:
+  1) Counter check-in works with either the dynamic QR code OR the kitchen's 6-digit daily slot PIN.
+  2) Every subscription/registration issues a downloadable PDF invoice (THL-INV / THL-REG) and valid Order Reference (THL-ORD).
+  3) Support requests issue a 6-digit Support Token routed directly to Operations Admin Console.
+  4) Plan upgrades calculate pro-rata residual credit automatically.
+- Output strictly JSON matching: { "reply": string, "suggested_actions": [{"label": string, "route": string}], "escalate_to_ticket": boolean }. Valid routes: "/explore", "/customer/dashboard", "/provider/portal", "/contact", "create_ticket".`;
+
+  const prompt = `Caller Role: ${params.role}
+Name: ${params.userName || 'Guest'}
+${params.activeSubSummary ? `Active Subscription: ${params.activeSubSummary}` : ''}
+${params.providerName ? `Kitchen Partner: ${params.providerName}` : ''}
+${historyBlock ? `\nRecent Conversation:\n${historyBlock}\n` : ''}
+Current User Message: "${params.message.slice(0, 500)}"`;
+
+  return callGeminiJson({
+    prompt,
+    systemInstruction,
+    schema: ChatAssistantReplySchema,
+    temperature: 0.35,
+    fallback: () =>
+      heuristicThaliChatReply({
+        message: params.message,
+        role: params.role,
+        activeSubSummary: params.activeSubSummary,
+        providerName: params.providerName,
+        supportEmail: params.supportEmail,
+      }),
+  });
 }

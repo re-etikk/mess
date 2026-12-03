@@ -105,16 +105,38 @@ export async function GET(req: NextRequest) {
   if (priority) query = query.eq('priority', priority);
   if (role === 'customer' || role === 'provider') query = query.eq('requester_role', role);
   if (q) {
-    query = /^[0-9a-f-]{36}$/i.test(q)
-      ? query.eq('id', q)
-      : query.or(`subject.ilike.%${q}%,requester_name.ilike.%${q}%,requester_email.ilike.%${q}%,category.ilike.%${q}%`);
+    const cleanCode = q.replace(/^#/, '');
+    if (/^[0-9a-f-]{36}$/i.test(q)) {
+      query = query.eq('id', q);
+    } else if (/^\d{6}$/.test(cleanCode)) {
+      query = query.or(`ticket_code.eq.${cleanCode},subject.ilike.%#${cleanCode}%`);
+    } else {
+      query = query.or(`subject.ilike.%${q}%,requester_name.ilike.%${q}%,requester_email.ilike.%${q}%,category.ilike.%${q}%`);
+    }
   }
 
-  const { data, error, count } = await query.range(from, from + pageSize - 1);
+  let { data, error, count } = await query.range(from, from + pageSize - 1);
+  if (error && q && /^\d{6}$/.test(q.replace(/^#/, ''))) {
+    const cleanCode = q.replace(/^#/, '');
+    const fbQuery = access.admin
+      .from('support_tickets')
+      .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .ilike('subject', `%#${cleanCode}%`);
+    const fb = await fbQuery.range(from, from + pageSize - 1);
+    data = fb.data;
+    error = fb.error;
+    count = fb.count;
+  }
   if (error) {
     console.error('Support queue load failed:', error.message);
     return NextResponse.json({ success: false, error: 'Support tickets could not be loaded.' }, { status: 503 });
   }
+
+  const enriched = (data ?? []).map((t: any) => {
+    const m = String(t.subject || '').match(/#(\d{6})\b/);
+    return { ...t, ticket_code: t.ticket_code || (m ? m[1] : null) };
+  });
 
   return NextResponse.json(
     {
@@ -122,7 +144,7 @@ export async function GET(req: NextRequest) {
       total: count ?? 0,
       page,
       page_size: pageSize,
-      tickets: data ?? [],
+      tickets: enriched,
     },
     { headers: { 'Cache-Control': 'private, no-store' } }
   );

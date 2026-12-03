@@ -3,7 +3,7 @@ import { evaluatePromoCode } from './promo-engine';
 import { getPlatformAppConfig } from './app-config';
 import type { getAdminClient } from './supabase/admin';
 
-const DEFAULT_UPGRADE_PLATFORM_FEE_PAISE = 2500; // ₹25 Hotstar-style switch convenience charge
+const DEFAULT_UPGRADE_PLATFORM_FEE_PAISE = 2500; // ₹25 pro-rata switch convenience fee
 
 export interface ProratedUpgradeInput {
   currentPlanType: 'fixed_period' | 'meal_credits';
@@ -28,7 +28,7 @@ export interface ProratedUpgradeMath {
 }
 
 /**
- * Pure Hotstar-style dual-consumption bounded proration formula:
+ * Dual-consumption bounded proration formula:
  * - For fixed_period ('Early Plan'): takes max(timeElapsedRatio, mealConsumptionRatio)
  *   so heavy consumers cannot drain credits before upgrading, while idle time decays fairly.
  * - For meal_credits ('Premium Flex'): prorates strictly by remaining unused meal credits

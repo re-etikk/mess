@@ -147,6 +147,8 @@ abstract interface class MessRepository {
 
   Future<Map<String, dynamic>> fetchSubscriptions({required String customerId});
 
+  Future<Map<String, dynamic>> fetchSubscriptionInvoice({required String subscriptionId});
+
   Future<Map<String, dynamic>> manageSubscription({
     required String action,
     required String subscriptionId,
@@ -194,8 +196,20 @@ abstract interface class MessRepository {
   Future<Map<String, dynamic>> fetchAppConfig();
   Future<List<Map<String, dynamic>>> fetchAnnouncements({String audience = 'customer'});
   Future<List<Map<String, dynamic>>> fetchAvailablePromos({String? providerId, String orderContext = 'plan'});
-  Future<List<Map<String, dynamic>>> fetchSupportTickets();
+  Future<List<Map<String, dynamic>>> fetchSupportTickets({String? ticketCode});
+  Future<Map<String, dynamic>> submitSupportTicket({
+    required String name,
+    required String email,
+    required String phone,
+    required String category,
+    required String subject,
+    required String message,
+  });
   Future<void> replySupportTicket({required String ticketId, required String message});
+  Future<Map<String, dynamic>> askAiAssistant({
+    required String message,
+    List<Map<String, String>> history = const [],
+  });
 }
 
 class RepositoryException implements Exception {

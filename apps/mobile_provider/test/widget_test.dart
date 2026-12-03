@@ -8,7 +8,9 @@ import 'package:smart_tiffin_provider/core/theme/thali_partner_theme.dart';
 import 'package:smart_tiffin_provider/core/utils/cover_image_cropper.dart';
 import 'package:smart_tiffin_provider/core/widgets/partner_widgets.dart';
 import 'package:smart_tiffin_provider/features/daily_qr_tab.dart';
+import 'package:smart_tiffin_provider/features/partner_ai_assistant_sheet.dart';
 import 'package:smart_tiffin_provider/features/partner_auth_screens.dart';
+import 'package:smart_tiffin_provider/features/partner_overview_tab.dart';
 import 'package:smart_tiffin_provider/models/models.dart';
 import 'package:smart_tiffin_provider/main.dart';
 
@@ -111,5 +113,46 @@ void main() {
     expect(cropped.$1.dataUrl.startsWith('data:image/png;base64,'), isTrue);
     expect(cropped.$2.width, 512);
     expect(cropped.$2.height, 512);
+  });
+
+  testWidgets('PartnerOverviewTab & PartnerAiAssistantSheet render dynamic carousel & Dark Mode cleanly', (tester) async {
+    const sess = ProviderSession(
+      userId: 'user-ov-dark',
+      providerId: 'prov-ov-dark',
+      businessName: 'Rasoi Partner Kitchen',
+      email: 'rasoi@test.local',
+      token: 'tok-ov-dark',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliPartnerTheme.light,
+        darkTheme: ThaliPartnerTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: PartnerOverviewTab(
+          session: sess,
+          onSignOut: () {},
+          onSwitchTab: (_) {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Rasoi Partner Kitchen'), findsOneWidget);
+    expect(find.text('Launch Your 6-Digit Counter PIN & QR Poster'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliPartnerTheme.light,
+        darkTheme: ThaliPartnerTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: const Scaffold(
+          body: PartnerAiAssistantSheet(session: sess),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Thali Partner AI Desk'), findsOneWidget);
+    expect(find.text('Daily 6-digit PIN & QR guide'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

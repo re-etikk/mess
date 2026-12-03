@@ -5,7 +5,9 @@ import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
 import CustomerPlanUpgradeModal from '@/components/customer/plan-upgrade-modal';
+import CustomerQrCheckinCard from '@/components/customer/CustomerQrCheckinCard';
 import CustomerSupportTicketsPanel from '@/components/customer/CustomerSupportTicketsPanel';
+import PortalWorkspaceShell from '@/components/PortalWorkspaceShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,24 +95,19 @@ export default async function CustomerDashboardPage() {
   const activeProvider = Array.isArray(active?.providers) ? active.providers[0] : active?.providers;
 
   return (
-    <main className="min-h-screen bg-[#fcf8ef] px-4 py-9 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col gap-4 border-b border-amber-950/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Your Thali account</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">Welcome, {displayName}</h1>
-            <p className="mt-2 text-sm text-slate-600">Your active meal passes, pending approvals, and verified visits.</p>
-          </div>
-          <Link
-            href="/explore"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 text-sm font-bold text-white hover:bg-orange-700"
-          >
-            <Store size={17} aria-hidden="true" />
-            Explore messes
-          </Link>
-        </header>
-
-        {/* PENDING APPROVALS NOTICE */}
+    <PortalWorkspaceShell
+      role="customer"
+      userName={displayName}
+      userEmail={user.email || ''}
+      bannerTitle={`Welcome back, ${displayName}`}
+      bannerSubtitle="Manage your active meal passes, download official PDF invoices, scan daily counter QRs, and track support tokens."
+      statusBadge={active ? 'Active Meal Pass Linked' : 'Ready to Explore Kitchens'}
+      actionHref="/explore"
+      actionLabel="Explore Nearby Messes"
+    >
+      <main className="px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          {/* PENDING APPROVALS NOTICE */}
         {pendingList.length > 0 && (
           <section aria-labelledby="pending-heading" className="mt-7">
             <h2 id="pending-heading" className="text-lg font-extrabold text-amber-950 flex items-center gap-2">
@@ -162,10 +159,18 @@ export default async function CustomerDashboardPage() {
                     {activeProvider?.city ? `, ${activeProvider.city}` : ''}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
                     ACTIVE
                   </span>
+                  <a
+                    href={`/api/invoices/${encodeURIComponent(active.id)}?format=pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-9 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:border-[#E23744] hover:text-[#E23744]"
+                  >
+                    Download PDF Invoice
+                  </a>
                   <CustomerPlanUpgradeModal
                     subscription={active}
                     providerId={active.provider_id || activeProvider?.id}
@@ -236,25 +241,20 @@ export default async function CustomerDashboardPage() {
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           <Link
             href="/explore"
-            className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-slate-800 hover:border-amber-300"
+            className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-slate-800 hover:border-[#E23744]"
           >
             <Store size={18} aria-hidden="true" />
             Find a meal nearby
           </Link>
-          <div
-            className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-500"
-            aria-disabled="true"
-          >
-            <ScanLine size={18} aria-hidden="true" />
-            Use mobile app for daily counter QR meal scan & attendance
-          </div>
+          <CustomerQrCheckinCard />
         </div>
 
         <CustomerSupportTicketsPanel
           customerName={displayName}
           customerEmail={user.email || undefined}
         />
-      </div>
-    </main>
+        </div>
+      </main>
+    </PortalWorkspaceShell>
   );
 }

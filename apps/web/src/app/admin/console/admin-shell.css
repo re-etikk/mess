@@ -866,9 +866,203 @@
 .admin-drawer {
   width: min(540px, 100vw);
   height: 100vh;
-  background: #fff;
+  background: var(--admin-card);
   border-left: 1px solid var(--admin-line);
   overflow-y: auto;
   padding: 22px;
   box-shadow: -8px 0 32px rgba(17, 24, 32, 0.14);
+}
+
+/* Smooth page transitions & analytics bars */
+@keyframes adminFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.admin-fade-enter {
+  animation: adminFadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 960px) {
+  .admin-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-bar-track {
+  height: 8px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1efe9;
+}
+
+.admin-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #e23744;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Full Dark Mode Theme for Thali Admin Console */
+.admin-shell.admin-dark {
+  --admin-ink: #f4f4f5;
+  --admin-muted: #9ca3af;
+  --admin-line: #272b36;
+  --admin-bg: #0f1115;
+  --admin-card: #171a21;
+  --admin-orange: #e23744;
+  --admin-amber-soft: rgba(226, 55, 68, 0.16);
+  color-scheme: dark;
+}
+
+.admin-shell.admin-dark ::selection {
+  background: rgba(226, 55, 68, 0.35);
+  color: #ffffff;
+}
+
+.admin-shell.admin-dark .admin-sidebar,
+.admin-shell.admin-dark .admin-topbar,
+.admin-shell.admin-dark .admin-metric-card,
+.admin-shell.admin-dark .admin-panel,
+.admin-shell.admin-dark .admin-table-panel,
+.admin-shell.admin-dark .admin-collapse,
+.admin-shell.admin-dark .admin-mobile-toggle,
+.admin-shell.admin-dark .admin-mobile-close,
+.admin-shell.admin-dark .admin-pagination button {
+  background: var(--admin-card);
+  border-color: var(--admin-line);
+  color: var(--admin-ink);
+}
+
+.admin-shell.admin-dark .admin-topbar {
+  background: rgba(20, 23, 29, 0.94);
+  backdrop-filter: blur(10px);
+}
+
+.admin-shell.admin-dark .admin-brand-mark,
+.admin-shell.admin-dark .admin-workspace-icon {
+  background: rgba(226, 55, 68, 0.18);
+  color: #fda4af;
+}
+
+.admin-shell.admin-dark .admin-workspace,
+.admin-shell.admin-dark .admin-help,
+.admin-shell.admin-dark .admin-data-table th {
+  background: #12151b;
+  border-color: var(--admin-line);
+}
+
+.admin-shell.admin-dark .admin-nav-link {
+  color: #cbd5e1;
+}
+
+.admin-shell.admin-dark .admin-nav-link:hover {
+  background: #1f2430;
+  color: #ffffff;
+}
+
+.admin-shell.admin-dark .admin-nav-link-active {
+  background: rgba(226, 55, 68, 0.18);
+  color: #fca5a5;
+}
+
+.admin-shell.admin-dark .admin-role-pill {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
+.admin-shell.admin-dark .admin-input,
+.admin-shell.admin-dark .admin-select,
+.admin-shell.admin-dark .admin-textarea,
+.admin-shell.admin-dark .admin-search {
+  background: #101318;
+  border-color: #2f3644;
+  color: #f9fafb;
+}
+
+.admin-shell.admin-dark .admin-secondary-button {
+  background: #1e222b;
+  border-color: #323947;
+  color: #e4e4e7;
+}
+
+.admin-shell.admin-dark .admin-secondary-button:hover:not(:disabled) {
+  background: #272c38;
+}
+
+.admin-shell.admin-dark .admin-primary-button {
+  background: #e23744;
+  border-color: #e23744;
+  color: #ffffff;
+}
+
+.admin-shell.admin-dark .admin-primary-button:hover:not(:disabled) {
+  background: #c82332;
+}
+
+.admin-shell.admin-dark .admin-data-table td {
+  border-top-color: #232732;
+  color: #d1d5db;
+}
+
+.admin-shell.admin-dark .admin-data-table td strong,
+.admin-shell.admin-dark .admin-field label,
+.admin-shell.admin-dark .admin-help strong,
+.admin-shell.admin-dark .admin-empty h3 {
+  color: #f3f4f6;
+}
+
+.admin-shell.admin-dark .admin-bar-track {
+  background: #232834;
+}
+
+.admin-shell.admin-dark .admin-status {
+  background: #232733;
+  color: #d4d4d8;
+}
+.admin-shell.admin-dark .admin-status-active,
+.admin-shell.admin-dark .admin-status-succeeded,
+.admin-shell.admin-dark .admin-status-paid,
+.admin-shell.admin-dark .admin-status-resolved {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+.admin-shell.admin-dark .admin-status-expired,
+.admin-shell.admin-dark .admin-status-failed,
+.admin-shell.admin-dark .admin-status-payment_failed,
+.admin-shell.admin-dark .admin-status-suspended,
+.admin-shell.admin-dark .admin-status-blocked,
+.admin-shell.admin-dark .admin-status-rejected,
+.admin-shell.admin-dark .admin-status-urgent {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+.admin-shell.admin-dark .admin-status-pending_payment,
+.admin-shell.admin-dark .admin-status-pending_review,
+.admin-shell.admin-dark .admin-status-refund_pending,
+.admin-shell.admin-dark .admin-status-open,
+.admin-shell.admin-dark .admin-status-high,
+.admin-shell.admin-dark .admin-status-processing,
+.admin-shell.admin-dark .admin-status-waiting_for_user {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+.admin-shell.admin-dark .admin-loading-panel,
+.admin-shell.admin-dark .admin-loading-table div {
+  background: linear-gradient(90deg, #171a21 25%, #20242e 40%, #171a21 65%);
+  background-size: 300% 100%;
 }

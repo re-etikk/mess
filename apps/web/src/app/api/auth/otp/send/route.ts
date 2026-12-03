@@ -3,6 +3,7 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import { randomInt } from 'crypto';
 import { getClientIp } from '@/lib/auth-session';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { renderOtpEmailHtml } from '@/lib/email-templates';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -82,24 +83,15 @@ export async function POST(req: NextRequest) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL || 'Thali Security <onboarding@resend.dev>',
+          from: process.env.RESEND_FROM_EMAIL || 'Thali Security <support@thali.store>',
           to: [identifier],
           subject: `${otpCode} is your Thali verification code`,
           text: `Your Thali verification code is ${otpCode}. Valid for 10 minutes. Do not share with anyone.`,
-          html: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 500px; margin: 0 auto; padding: 28px; background: #ffffff; border: 1px solid #E2E8F0; border-radius: 16px;">
-                <div style="display: flex; align-items: center; margin-bottom: 20px;">
-                  <span style="font-size: 24px; font-weight: 900; color: #FF6B1A;">THALI</span>
-                </div>
-                <h2 style="color: #0F172A; font-size: 20px; font-weight: 800; margin: 0 0 8px 0;">Verify your Thali account</h2>
-                <p style="color: #64748B; font-size: 14px; margin: 0 0 24px 0;">Use the 6-digit one-time code below to verify your changes.</p>
-                <div style="background: #FFF7ED; border: 2px dashed #F97316; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 24px;">
-                  <span style="font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #EA580C; font-family: monospace;">${otpCode}</span>
-                </div>
-                <p style="color: #64748B; font-size: 12px; line-height: 1.5; margin: 0 0 8px 0;">This code is valid for <strong>10 minutes</strong>. Never share this code with anyone.</p>
-                <p style="color: #94A3B8; font-size: 11px; margin: 0;">If you didn't request this code, you can safely ignore this email.</p>
-              </div>
-            `,
+          html: renderOtpEmailHtml({
+            otpCode,
+            purpose,
+            recipientEmail: identifier,
+          }),
         }),
       });
       if (res.ok) {

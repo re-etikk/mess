@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getCurrentMealSlot } from '@/lib/platform-service';
-import { generateCounterQRToken, getIndiaDateString } from '@/lib/crypto';
+import { generateCounterQRToken, generateShortCounterCode, getIndiaDateString } from '@/lib/crypto';
 import { requireProviderOwnership } from '@/lib/provider-auth';
 import { ensurePlanSlotsLinked } from '@/lib/auth-session';
 
@@ -21,6 +21,7 @@ export async function issueProviderQr(req: NextRequest, providerId: string | nul
 
   const date = getIndiaDateString();
   const token = generateCounterQRToken({ providerId, date, slot: mealSlot });
+  const shortCode = generateShortCounterCode({ providerId, date, slot: mealSlot });
 
   const db = getAdminClient();
   if (db) {
@@ -50,6 +51,7 @@ export async function issueProviderQr(req: NextRequest, providerId: string | nul
     {
       success: true,
       token,
+      short_code: shortCode,
       provider_id: providerId,
       date,
       slot: mealSlot,

@@ -142,6 +142,21 @@ export function getIndiaDateString(date: Date = new Date()): string {
   return formatter.format(date);
 }
 
+export function generateShortCounterCode(params: {
+  providerId: string;
+  date?: string;
+  slot?: string;
+}): string {
+  const dateStr = params.date || getIndiaDateString();
+  const slotStr = (params.slot || 'LUNCH').toUpperCase().trim();
+  const digest = crypto
+    .createHmac('sha256', getQrSecret())
+    .update(`THALI_PIN:${params.providerId}:${dateStr}:${slotStr}`)
+    .digest();
+  const codeNum = (digest.readUInt32BE(0) % 900000) + 100000;
+  return String(codeNum);
+}
+
 /**
  * Generates a signed, date-bound Daily Counter QR token for a mess provider.
  * Format: MESS_QR|<providerId>|<YYYY-MM-DD>|<slotOrAll>|<signature>

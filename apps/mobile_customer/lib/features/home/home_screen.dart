@@ -10,6 +10,7 @@ import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
+import '../chat/ai_assistant_sheet.dart';
 import '../mess/mess_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../scan/scan_screen.dart';
@@ -234,6 +235,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ],
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () => ThaliAiAssistantSheet.show(context),
+                        borderRadius: BorderRadius.circular(99),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle),
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.auto_awesome_rounded, size: 19, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1128,6 +1141,7 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1164,6 +1178,8 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
                                     ),
                                   ),
                                 ],
+                                const Spacer(),
+                                if (promo.isNotEmpty) const _RotatingCouponSeal(),
                               ],
                             ),
                             Column(
@@ -1240,6 +1256,61 @@ class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _RotatingCouponSeal extends StatefulWidget {
+  const _RotatingCouponSeal();
+
+  @override
+  State<_RotatingCouponSeal> createState() => _RotatingCouponSealState();
+}
+
+class _RotatingCouponSealState extends State<_RotatingCouponSeal> with SingleTickerProviderStateMixin {
+  late final AnimationController _spinCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  )..forward();
+
+  @override
+  void dispose() {
+    _spinCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.85), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: ThaliColors.primary.withValues(alpha: 0.45),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: RotationTransition(
+        turns: Tween<double>(begin: 0, end: 2).animate(
+          CurvedAnimation(parent: _spinCtrl, curve: Curves.easeInOutSine),
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            'assets/images/coupon-badge.jpg',
+            width: 38,
+            height: 38,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const CircleAvatar(
+              radius: 19,
+              backgroundColor: ThaliColors.primary,
+              child: Icon(Icons.local_offer_rounded, size: 17, color: Colors.white),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

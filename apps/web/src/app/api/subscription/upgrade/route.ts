@@ -8,6 +8,8 @@ import {
   resolveAuthoritativePlan,
   resolveVerifiedUpgradeQuote,
 } from '@/lib/checkout-pricing';
+import { generateOrderAndInvoiceCodes } from '@/lib/pdf-invoice';
+import { sendCustomerInvoiceEmail } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +89,7 @@ export async function POST(req: NextRequest) {
 
     const now = new Date();
     const expiresIso = new Date(now.getTime() + targetPlan.duration_days * 86400000).toISOString();
+    const { invoiceNumber, orderReference } = generateOrderAndInvoiceCodes(newSubId);
 
     platformStore.subscriptions.set(newSubId, {
       id: newSubId,
@@ -110,6 +113,8 @@ export async function POST(req: NextRequest) {
         utr_reference: utrReference,
         upgrade_from_subscription_id: subscriptionId,
         upgrade_details: upgradeDetails,
+        invoice_number: invoiceNumber,
+        order_reference: orderReference,
       } as any),
     });
 
@@ -137,6 +142,8 @@ export async function POST(req: NextRequest) {
           ...baseUpgradeRow,
           duration_days: targetPlan.duration_days,
           upgrade_details: upgradeDetails,
+          invoice_number: invoiceNumber,
+          order_reference: orderReference,
         });
         if (extIns.error) {
           await admin.from('subscriptions').insert(baseUpgradeRow);
@@ -144,6 +151,44 @@ export async function POST(req: NextRequest) {
       } catch (e) {
         console.warn('DB error inserting upgrade sub:', e);
       }
+    }
+
+    let upgEmail = String(auth.email || currentSub.customer_email || currentSub.profiles?.email || '').trim();
+    let upgProviderName = 'Mess Partner';
+    if (admin) {
+      try {
+        const [{ data: pRow }, { data: cProf }] = await Promise.all([
+          admin.from('providers').select('display_name').eq('id', providerId).maybeSingle(),
+          !upgEmail && isUuid.test(customerId)
+            ? admin.from('profiles').select('email').eq('id', customerId).maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        if (pRow?.display_name) upgProviderName = pRow.display_name;
+        if (cProf?.email) upgEmail = cProf.email;
+      } catch {}
+    }
+
+    if (upgEmail && upgEmail.includes('@')) {
+      await Promise.race([
+        sendCustomerInvoiceEmail({
+          to: upgEmail,
+          customerName,
+          customerPhone,
+          providerName: upgProviderName,
+          planName: `${targetPlan.name} (Upgrade)`,
+          subscriptionId: newSubId,
+          invoiceNumber,
+          orderReference,
+          amountInr: payableInr,
+          discountInr: residualCreditPaise / 100,
+          paymentMode,
+          paymentStatus: 'Pending Counter Payment Verification',
+          startsAtIso: now.toISOString(),
+          expiresAtIso: expiresIso,
+          transactionRef: utrReference || orderReference,
+        }).catch(() => null),
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
     }
 
     addPartnerNotification({
@@ -161,6 +206,9 @@ export async function POST(req: NextRequest) {
       success: true,
       message: `Upgrade request submitted. Pay ₹${payableInr.toFixed(0)} at counter for approval.`,
       subscription_id: newSubId,
+      invoice_number: invoiceNumber,
+      order_reference: orderReference,
+      invoice_url: `/api/invoices/${encodeURIComponent(newSubId)}?format=pdf`,
       status: 'pending_payment',
       payable_inr: payableInr,
       upgrade_details: upgradeDetails,

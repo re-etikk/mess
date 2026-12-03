@@ -67,6 +67,8 @@ class AppState extends ChangeNotifier {
 
   String heroHeadline = 'Discover homemade meals near you';
   String heroSubheadline = 'Order a single plate today or save with monthly plans.';
+  String supportEmail = 'support@thali.store';
+  String supportPhone = '';
   bool maintenanceMode = false;
   String maintenanceMessage = '';
   int platformFeeInr = 0;
@@ -307,8 +309,12 @@ class AppState extends ChangeNotifier {
       if (cfg.isNotEmpty) {
         final h = (cfg['hero_title'] ?? cfg['hero_headline'])?.toString().trim() ?? '';
         final sh = (cfg['hero_subtitle'] ?? cfg['hero_subheadline'])?.toString().trim() ?? '';
+        final sEmail = cfg['support_email']?.toString().trim() ?? '';
+        final sPhone = cfg['support_phone']?.toString().trim() ?? '';
         if (h.isNotEmpty) heroHeadline = h;
         if (sh.isNotEmpty) heroSubheadline = sh;
+        if (sEmail.contains('@')) supportEmail = sEmail;
+        supportPhone = sPhone;
         maintenanceMode = (cfg['customer_maintenance'] ?? cfg['maintenance_mode']) == true;
         maintenanceMessage = cfg['maintenance_message']?.toString() ?? '';
         platformFeeInr = ((cfg['platform_fee_paise'] as num?)?.toInt() ?? 0) ~/ 100;

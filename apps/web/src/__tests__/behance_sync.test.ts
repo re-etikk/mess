@@ -10,6 +10,7 @@ import { POST as providerMenuPost } from '../app/api/provider/menu/route';
 import { POST as dailyPurchasePost } from '../app/api/meal/daily_purchase/route';
 import { isKitchenOpenFromRecord } from '../lib/kitchen-status';
 import { computeKitchenForecast, recommendBestPlan, resolveGeminiConfig } from '../lib/ai-service';
+import { getIndiaDateString } from '../lib/crypto';
 import { GET as notificationsGet, PATCH as notificationsPatch } from '../app/api/notifications/route';
 import { POST as registerPost } from '../app/api/auth/register/route';
 import { NextRequest } from 'next/server';
@@ -49,7 +50,7 @@ describe('Thali Behance Zero-Fake-Data Full Sync APIs', () => {
   it('coordinates customer meal reschedule, skip, instruction & partner queue status transitions', async () => {
     const { signSessionToken } = await import('../lib/auth-session');
     const custToken = signSessionToken({ userId: customerId, email: 'aarav@example.com', role: 'customer', name: 'Aarav' });
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getIndiaDateString();
 
     const reqSkip = new NextRequest('https://www.thali.store/api/customer/meals', {
       method: 'POST',

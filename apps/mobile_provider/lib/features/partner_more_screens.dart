@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,6 +17,7 @@ import 'delivery_staff_screen.dart';
 import 'edit_kitchen_profile_screen.dart';
 import 'kitchen_queue_screen.dart';
 import 'notifications_screen.dart';
+import 'partner_ai_assistant_sheet.dart';
 import 'payment_settings_screen.dart';
 import 'pending_approvals_screen.dart';
 import 'reviews_screen.dart';
@@ -298,6 +300,17 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
             child: Column(
               children: [
                 _item(
+                  icon: Icons.auto_awesome_rounded,
+                  title: 'Thali Partner AI Desk',
+                  accent: true,
+                  onTap: () => PartnerAiAssistantSheet.show(
+                    context,
+                    session: _session,
+                    onRaiseTicket: () => _openSupportSheet(context),
+                  ),
+                ),
+                const Divider(height: 1),
+                _item(
                   icon: Icons.support_agent_rounded,
                   title: 'Partner Support',
                   onTap: () => _openSupportSheet(context),
@@ -464,19 +477,33 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
               ),
               const SizedBox(height: 16),
               const Text('Partner Support Request', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: () => launchUrl(Uri.parse('mailto:support@thali.store')),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.mail_outline_rounded, size: 15, color: ThaliColors.primary),
+                      const SizedBox(width: 6),
+                      Text('Direct Desk: support@thali.store', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               TextField(controller: subjectCtrl, decoration: const InputDecoration(hintText: 'Subject')),
               const SizedBox(height: 10),
               TextField(controller: msgCtrl, maxLines: 3, decoration: const InputDecoration(hintText: 'Describe your question...')),
               const SizedBox(height: 14),
               PartnerActionButton(
-                label: 'Send Ticket',
+                label: 'Send Ticket & Get 6-Digit Token',
                 loading: sending,
                 onPressed: () async {
                   if (subjectCtrl.text.trim().isEmpty || msgCtrl.text.trim().isEmpty) return;
                   setSheetState(() => sending = true);
                   try {
-                    await ProviderApiService.submitSupportTicket(
+                    final resp = await ProviderApiService.submitSupportTicket(
                       name: _session.businessName,
                       email: _session.email,
                       phone: '',
@@ -485,8 +512,61 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                       subject: subjectCtrl.text.trim(),
                       message: msgCtrl.text.trim(),
                     );
+                    final ticketCode = resp['ticket_code']?.toString() ?? '';
                     if (ctx.mounted) Navigator.pop(ctx);
-                    if (context.mounted) showPartnerNotice(context, 'Support ticket submitted.');
+                    if (context.mounted) {
+                      if (ticketCode.isNotEmpty) {
+                        await showDialog<void>(
+                          context: context,
+                          builder: (dCtx) => AlertDialog(
+                            title: const Text('Support Token Created'),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Routed to Admin Console & ${resp['support_email'] ?? 'support@thali.store'}.',
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(dCtx).colorScheme.primaryContainer.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    '#$ticketCode',
+                                    style: const TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w900,
+                                      fontFamily: 'monospace',
+                                      letterSpacing: 4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            actions: [
+                              TextButton.icon(
+                                onPressed: () {
+                                  Clipboard.setData(ClipboardData(text: ticketCode));
+                                  Navigator.pop(dCtx);
+                                  showPartnerNotice(context, 'Copied support token #$ticketCode');
+                                },
+                                icon: const Icon(Icons.copy_rounded, size: 16),
+                                label: const Text('Copy Token'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(dCtx),
+                                child: const Text('Done'),
+                              ),
+                            ],
+                          ),
+                        );
+                      } else {
+                        showPartnerNotice(context, 'Support ticket submitted.');
+                      }
+                    }
                   } catch (e) {
                     setSheetState(() => sending = false);
                     if (context.mounted) showPartnerNotice(context, ProviderApiService.friendlyError(e, action: 'submit ticket'), isError: true);
@@ -505,6 +585,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
     bool loading = true;
     bool fetched = false;
     final replyCtrls = <String, TextEditingController>{};
+    final searchCtrl = TextEditingController();
 
     showModalBottomSheet<void>(
       context: context,
@@ -513,18 +594,24 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
-          if (!fetched) {
-            fetched = true;
-            ProviderApiService.fetchSupportTickets().then((rows) {
+          Future<void> runLoad([String? code]) async {
+            setSheetState(() => loading = true);
+            try {
+              final rows = await ProviderApiService.fetchSupportTickets(ticketCode: code);
               if (!ctx.mounted) return;
               setSheetState(() {
                 tickets = rows;
                 loading = false;
               });
-            }).catchError((_) {
+            } catch (_) {
               if (!ctx.mounted) return;
               setSheetState(() => loading = false);
-            });
+            }
+          }
+
+          if (!fetched) {
+            fetched = true;
+            runLoad();
           }
 
           return SafeArea(
@@ -545,6 +632,28 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                   const SizedBox(height: 14),
                   const Text('My Support Tickets', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: searchCtrl,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          decoration: const InputDecoration(
+                            hintText: 'Lookup by 6-digit token',
+                            counterText: '',
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => runLoad(searchCtrl.text.trim()),
+                        child: const Text('Find'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
@@ -553,7 +662,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                   else if (tickets.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 28),
-                      child: Center(child: Text('No support tickets raised yet.', style: TextStyle(color: ctx.muted))),
+                      child: Center(child: Text('No support tickets found.', style: TextStyle(color: ctx.muted))),
                     )
                   else
                     Flexible(
@@ -564,6 +673,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                         itemBuilder: (_, i) {
                           final t = tickets[i];
                           final id = t['id']?.toString() ?? '';
+                          final code = t['ticket_code']?.toString() ?? '';
                           final status = (t['status']?.toString() ?? 'open').replaceAll('_', ' ').toUpperCase();
                           final msgs = (t['messages'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
                           final ctrl = replyCtrls.putIfAbsent(id, TextEditingController.new);
@@ -580,6 +690,21 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                               children: [
                                 Row(
                                   children: [
+                                    if (code.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(right: 6),
+                                        child: InkWell(
+                                          onTap: () {
+                                            Clipboard.setData(ClipboardData(text: code));
+                                            showPartnerNotice(context, 'Copied token #$code');
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                            decoration: BoxDecoration(color: ctx.card, borderRadius: BorderRadius.circular(6), border: Border.all(color: ctx.stroke)),
+                                            child: Text('#$code', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, fontFamily: 'monospace')),
+                                          ),
+                                        ),
+                                      ),
                                     Expanded(
                                       child: Text(t['subject']?.toString() ?? 'Support Ticket', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                                     ),
