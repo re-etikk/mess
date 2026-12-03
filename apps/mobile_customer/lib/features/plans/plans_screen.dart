@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
@@ -501,17 +503,171 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
               style: TextStyle(fontSize: 12, color: context.muted),
             ),
             const SizedBox(height: 12),
-            MessActionButton(
-              label: 'Renew Subscription',
-              secondary: true,
-              height: 42,
-              onPressed: () => _renewMess(sub),
+            Row(
+              children: [
+                Expanded(
+                  child: MessActionButton(
+                    label: 'Renew Pass',
+                    secondary: true,
+                    height: 42,
+                    onPressed: () => _renewMess(sub),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showSubscriptionInvoiceSheet(context, sub),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      side: BorderSide(color: context.stroke),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.receipt_long_rounded, size: 17),
+                    label: const Text('Invoice PDF', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+Future<void> _showSubscriptionInvoiceSheet(BuildContext context, ActiveSubscription sub) async {
+  final state = AppStateScope.of(context, listen: false);
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const Center(child: CircularProgressIndicator()),
+  );
+  Map<String, dynamic>? inv;
+  String? errorMsg;
+  try {
+    inv = await state.repository.fetchSubscriptionInvoice(subscriptionId: sub.id);
+  } catch (e) {
+    errorMsg = e.toString().replaceFirst('RepositoryException: ', '');
+  }
+  if (!context.mounted) return;
+  Navigator.of(context, rootNavigator: true).pop();
+
+  if (errorMsg != null || inv == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(errorMsg ?? 'Could not fetch invoice.')),
+    );
+    return;
+  }
+
+  final invoiceNumber = inv['invoice_number']?.toString() ?? 'THL-INV';
+  final orderRef = inv['order_reference']?.toString() ?? sub.id;
+  final status = inv['status']?.toString() ?? 'Recorded';
+  final amountInr = inv['amount_inr'] ?? sub.priceInr;
+  final payMode = inv['payment_mode']?.toString() ?? 'Recorded';
+  final pdfUrl = inv['pdf_url']?.toString() ?? '';
+
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => Container(
+      decoration: BoxDecoration(
+        color: ctx.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Icon(Icons.receipt_long_rounded, color: ThaliColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Tax Invoice • $invoiceNumber',
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ctx.ink),
+                ),
+              ),
+              IconButton(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: '$invoiceNumber / $orderRef'));
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(content: Text('Invoice & Order Reference copied.')),
+                  );
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                tooltip: 'Copy invoice ref',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: ctx.subtle,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: ctx.stroke),
+            ),
+            child: Column(
+              children: [
+                _invoiceRow(ctx, 'Kitchen', sub.providerName),
+                _invoiceRow(ctx, 'Plan', sub.planName),
+                _invoiceRow(ctx, 'Order Ref', orderRef, mono: true),
+                _invoiceRow(ctx, 'Status', status),
+                _invoiceRow(ctx, 'Payment', payMode),
+                _invoiceRow(ctx, 'Total Amount', '₹${(amountInr is num) ? amountInr.round() : amountInr}', bold: true),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (pdfUrl.isNotEmpty)
+            MessActionButton(
+              label: 'Open Official PDF Invoice',
+              icon: Icons.picture_as_pdf_rounded,
+              onPressed: () async {
+                final uri = Uri.tryParse(pdfUrl);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _invoiceRow(BuildContext context, String label, String value, {bool bold = false, bool mono = false}) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(fontSize: 12.5, color: context.muted)),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+              fontFamily: mono ? 'monospace' : null,
+              color: bold ? ThaliColors.primary : context.ink,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class ManageSubscriptionScreen extends StatefulWidget {
@@ -932,6 +1088,14 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                             if (mounted) Navigator.pop(context);
                           }
                         },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.receipt_long_rounded, color: ThaliColors.primary),
+                        title: const Text('View & Download PDF Invoice', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        subtitle: Text('Order reference, receipt & tax summary', style: TextStyle(fontSize: 12, color: context.muted)),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => _showSubscriptionInvoiceSheet(context, _sub),
                       ),
                       const Divider(height: 1),
                       ListTile(

@@ -248,7 +248,7 @@ export interface GeoFilterParams {
 }
 
 /**
- * Zomato/Swiggy dual-radius discovery isolation:
+ * Dual-radius discovery isolation:
  * - Delivery kitchens reach wider (~12 km default).
  * - Pickup/dine-in-only kitchens stay hyperlocal (~4.5 km default).
  * - Strict city isolation prevents cross-city leaks (e.g. Hyderabad user seeing Noida kitchens).

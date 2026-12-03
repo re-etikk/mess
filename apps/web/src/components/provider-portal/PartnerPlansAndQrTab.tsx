@@ -38,6 +38,7 @@ export default function PartnerPlansAndQrTab({
   // Daily QR state
   const [qrSlot, setQrSlot] = useState<'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER'>('LUNCH');
   const [qrToken, setQrToken] = useState('');
+  const [qrShortCode, setQrShortCode] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [qrLoading, setQrLoading] = useState(false);
 
@@ -50,6 +51,7 @@ export default function PartnerPlansAndQrTab({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.token) {
         setQrToken(data.token);
+        setQrShortCode(String(data.short_code || ''));
         const pngUrl = await QRCode.toDataURL(data.token, { width: 320, margin: 2 });
         setQrDataUrl(pngUrl);
       }
@@ -399,7 +401,15 @@ export default function PartnerPlansAndQrTab({
             {qrLoading ? (
               <p className="py-20 text-xs text-slate-500">Generating encrypted QR...</p>
             ) : qrDataUrl ? (
-              <img src={qrDataUrl} alt={`${qrSlot} Counter QR`} className="mt-4 h-56 w-56 rounded-xl bg-white p-2 shadow-sm" />
+              <>
+                <img src={qrDataUrl} alt={`${qrSlot} Counter QR`} className="mt-4 h-56 w-56 rounded-xl bg-white p-2 shadow-sm" />
+                {qrShortCode && (
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#E23744]/25 bg-white px-4 py-2 shadow-sm dark:bg-[#171A21]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Check-in Code</span>
+                    <span className="font-mono text-lg font-black tracking-[0.22em] text-[#E23744]">{qrShortCode}</span>
+                  </div>
+                )}
+              </>
             ) : (
               <p className="py-20 text-xs text-slate-500">Unavailable</p>
             )}
@@ -415,14 +425,15 @@ export default function PartnerPlansAndQrTab({
             </button>
             <button
               type="button"
-              disabled={!qrToken}
+              disabled={!qrShortCode && !qrToken}
               onClick={() => {
-                void navigator.clipboard.writeText(qrToken);
-                onNotify('Counter QR token copied.');
+                const textToCopy = qrShortCode || qrToken;
+                void navigator.clipboard.writeText(textToCopy);
+                onNotify(qrShortCode ? `6-digit counter code ${qrShortCode} copied.` : 'Counter QR token copied.');
               }}
               className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-300 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              <Copy size={13} /> Copy
+              <Copy size={13} /> {qrShortCode ? 'Copy Code' : 'Copy'}
             </button>
             <a
               href={qrDataUrl || '#'}

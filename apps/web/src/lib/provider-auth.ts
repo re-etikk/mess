@@ -10,7 +10,7 @@ export type ProviderAuthResult =
   | { ok: true; userId: string; providerId: string; isAdmin: boolean; email?: string }
   | { ok: false; status: 400 | 401 | 403 | 503; error: string };
 
-async function checkDbProviderOwnership(
+export async function checkDbProviderOwnership(
   userId: string,
   userEmail: string | undefined,
   targetProviderId: string

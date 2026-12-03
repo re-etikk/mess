@@ -24,6 +24,7 @@ import PartnerPlansAndQrTab from '@/components/provider-portal/PartnerPlansAndQr
 import PartnerApprovalsAndSubscribersTab from '@/components/provider-portal/PartnerApprovalsAndSubscribersTab';
 import PartnerRidersAndFinanceTab from '@/components/provider-portal/PartnerRidersAndFinanceTab';
 import PartnerProfileReviewsChatSupportTab from '@/components/provider-portal/PartnerProfileReviewsChatSupportTab';
+import PortalWorkspaceShell from '@/components/PortalWorkspaceShell';
 import {
   CounterOrderItem,
   DeliveryRider,
@@ -265,7 +266,7 @@ function PartnerPortalInner() {
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
-    router.push('/partner/login');
+    router.push('/');
     router.refresh();
   }
 
@@ -336,123 +337,112 @@ function PartnerPortalInner() {
     { id: 'support', label: 'Chat & Support', icon: <LifeBuoy size={15} /> },
   ];
 
-  return (
-    <div className="min-h-screen bg-[#f7f5f0] text-slate-900">
-      {/* TOP BAR */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-orange-600 text-white font-black">
-              T
-            </div>
-            <div>
-              <h1 className="text-sm font-black text-slate-950">{session.businessName}</h1>
-              <p className="text-[11px] text-slate-500">{userEmail || 'Partner Workspace'}</p>
-            </div>
-          </div>
+  void handleLogout;
+  const headerExtra = (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={togglingStatus}
+        onClick={toggleOpenToday}
+        className={`rounded-full px-3 py-1.5 text-xs font-bold border transition ${
+          isOpenToday
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+            : 'border-slate-900 bg-slate-900 text-white'
+        }`}
+      >
+        {isOpenToday ? 'Serving Today · ON' : 'Closed Today · OFF'}
+      </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => {
+            const next = !showNotifs;
+            setShowNotifs(next);
+            if (next && unreadCount > 0) void markAllNotifsRead();
+          }}
+          className="relative rounded-xl border border-slate-200 dark:border-zinc-700 p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+          title="Partner Notifications"
+        >
+          <Bell size={16} />
+          {unreadCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#E23744] text-[10px] font-black text-white">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+
+        {showNotifs && (
+          <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-[#171A21] p-4 shadow-lg z-50">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-2">
+              <span className="text-xs font-black text-slate-950 dark:text-white">Kitchen Alerts</span>
+              <button type="button" onClick={() => setShowNotifs(false)} className="text-[11px] font-bold text-slate-500">
+                Close
+              </button>
+            </div>
+            {notifications.length === 0 ? (
+              <p className="py-4 text-center text-xs text-slate-500">No recent alerts.</p>
+            ) : (
+              <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto text-xs">
+                {notifications.slice(0, 10).map((n) => (
+                  <li key={n.id} className="rounded-xl bg-slate-50 dark:bg-zinc-900 p-2.5">
+                    <p className="font-bold text-slate-900 dark:text-white">{n.title}</p>
+                    <p className="mt-0.5 text-slate-600 dark:text-slate-300">{n.message}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      {isAdmin && (
+        <Link href="/admin/console" className="hidden md:inline-flex rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+          Admin Console
+        </Link>
+      )}
+    </div>
+  );
+
+  return (
+    <PortalWorkspaceShell
+      role="provider"
+      userName={session.businessName}
+      userEmail={userEmail || 'Partner Workspace'}
+      providerId={session.providerId}
+      bannerTitle={session.businessName}
+      bannerSubtitle="Partner Kitchen Hub — manage live meal queues, daily 6-digit counter codes, menus, approvals, and settlements."
+      statusBadge={isOpenToday ? 'Serving Today · Open' : 'Closed Today'}
+      headerRightExtra={headerExtra}
+    >
+      {/* HORIZONTAL SCROLLABLE MODULE NAV */}
+      <nav aria-label="Partner Modules" className="mx-auto mt-5 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-[#14171D] p-1.5 shadow-sm">
+          {NAV_ITEMS.map((item) => (
             <button
+              key={item.id}
               type="button"
-              disabled={togglingStatus}
-              onClick={toggleOpenToday}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold border transition ${
-                isOpenToday
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-slate-900 bg-slate-900 text-white'
+              onClick={() => setTab(item.id)}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                tab === item.id
+                  ? 'bg-[#E23744] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-950'
               }`}
             >
-              {isOpenToday ? 'Serving Today · ON' : 'Closed Today · OFF'}
+              {item.icon}
+              <span>{item.label}</span>
+              {item.badge ? (
+                <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] font-black text-white">
+                  {item.badge}
+                </span>
+              ) : null}
             </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !showNotifs;
-                  setShowNotifs(next);
-                  if (next && unreadCount > 0) void markAllNotifsRead();
-                }}
-                className="relative rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
-                title="Partner Notifications"
-              >
-                <Bell size={16} />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-600 text-[10px] font-black text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {showNotifs && (
-                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg z-40">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="text-xs font-black text-slate-950">Kitchen Alerts</span>
-                    <button type="button" onClick={() => setShowNotifs(false)} className="text-[11px] font-bold text-slate-500">
-                      Close
-                    </button>
-                  </div>
-                  {notifications.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-slate-500">No recent alerts.</p>
-                  ) : (
-                    <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto text-xs">
-                      {notifications.slice(0, 10).map((n) => (
-                        <li key={n.id} className="rounded-xl bg-slate-50 p-2.5">
-                          <p className="font-bold text-slate-900">{n.title}</p>
-                          <p className="mt-0.5 text-slate-600">{n.message}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {isAdmin && (
-              <Link href="/admin/console" className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                Admin Console
-              </Link>
-            )}
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
-            >
-              <LogOut size={13} /> Sign Out
-            </button>
-          </div>
+          ))}
         </div>
-
-        {/* HORIZONTAL SCROLLABLE NAV */}
-        <nav aria-label="Partner Modules" className="border-t border-slate-100 bg-white">
-          <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                  tab === item.id
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-                {item.badge ? (
-                  <span className="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] font-black text-white">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-        </nav>
-      </header>
+      </nav>
 
       {/* WORKSPACE CONTENT */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-5">
+      <main key={tab} className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-5 thali-page-enter">
         {notice && (
           <div
             role={noticeIsError ? 'alert' : 'status'}
@@ -553,7 +543,7 @@ function PartnerPortalInner() {
           />
         )}
       </main>
-    </div>
+    </PortalWorkspaceShell>
   );
 }
 

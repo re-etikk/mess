@@ -12,6 +12,7 @@ import {
 } from '@/lib/checkout-pricing';
 import { getPlatformAppConfig } from '@/lib/app-config';
 import { normalizeSubscriptionStart } from '@/lib/ist-date';
+import { generateOrderAndInvoiceCodes } from '@/lib/pdf-invoice';
 
 export const dynamic = 'force-dynamic';
 
@@ -240,6 +241,8 @@ export async function POST(req: NextRequest) {
 
     const effectiveStart = normalizeSubscriptionStart(requestedStart, now);
     const expiresAt = new Date(effectiveStart.getTime() + durDays * 24 * 60 * 60 * 1000);
+    const { invoiceNumber, orderReference: fallbackOrderRef } = generateOrderAndInvoiceCodes(createdSubId);
+    const orderId = `cf_thali_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
 
     if (admin && isUuid.test(resolvedCustomerId) && isUuid.test(resolvedProviderId) && isUuid.test(effectivePlanId)) {
       const baseSubRow = {
@@ -271,10 +274,28 @@ export async function POST(req: NextRequest) {
           promo_code: promoResult.code || null,
           discount_paise: verifiedDiscountPaise,
           payment_mode: 'cashfree_online',
+          invoice_number: invoiceNumber,
+          order_reference: orderId || fallbackOrderRef,
           ...(upgradeFromSubId ? { upgrade_from_subscription_id: upgradeFromSubId } : {}),
         });
         if (resExt.error) {
-          await admin.from('subscriptions').insert(baseSubRow);
+          const resFallback = await admin.from('subscriptions').insert({
+            ...baseSubRow,
+            duration_days: durDays,
+            selected_slots: normalizedSlotsPayload,
+            repeat_days: repeatDays.length > 0 ? repeatDays : [1, 2, 3, 4, 5, 6, 7],
+            packaging_preference: packagingPreference || 'reusable_tiffin',
+            fulfillment_mode: effectiveFulfillmentMode,
+            delivery_address: deliveryAddress || null,
+            delivery_instructions: deliveryInstructions || null,
+            promo_code: promoResult.code || null,
+            discount_paise: verifiedDiscountPaise,
+            payment_mode: 'cashfree_online',
+            ...(upgradeFromSubId ? { upgrade_from_subscription_id: upgradeFromSubId } : {}),
+          });
+          if (resFallback.error) {
+            await admin.from('subscriptions').insert(baseSubRow);
+          }
         }
       } catch (err) {
         console.warn('DB error creating pending subscription for Cashfree:', err);
@@ -301,10 +322,13 @@ export async function POST(req: NextRequest) {
       fulfillment_mode: effectiveFulfillmentMode,
       delivery_address: deliveryAddress,
       created_at: now.toISOString(),
-      ...(upgradeFromSubId ? ({ upgrade_from_subscription_id: upgradeFromSubId } as any) : {}),
+      ...({
+        invoice_number: invoiceNumber,
+        order_reference: orderId || fallbackOrderRef,
+        ...(upgradeFromSubId ? { upgrade_from_subscription_id: upgradeFromSubId } : {}),
+      } as any),
     });
 
-    const orderId = `cf_thali_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const amountInr = Number((payablePaise / 100).toFixed(2));
     const returnUrl = `${siteBase}/payment/cashfree/return?order_id=${encodeURIComponent(orderId)}`;
     const notifyUrl = `${siteBase}/api/payments/cashfree/webhook`;

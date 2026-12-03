@@ -214,7 +214,7 @@ export default function Navbar() {
                     title={userEmail}
                   >
                     <User className="w-3.5 h-3.5 text-[#E23744]" />
-                    <span>{signedInRole === 'provider' ? 'Partner Hub' : 'My Dashboard'}</span>
+                    <span>{signedInRole === 'provider' ? 'Open Kitchen Workspace' : 'Open My Workspace'}</span>
                   </Link>
                   <button
                     type="button"

@@ -461,7 +461,7 @@ export async function GET(req: NextRequest) {
         };
       })
       .filter((provider: any) => {
-        // Dual Zomato/Swiggy geo-radius + strict city isolation
+        // Dual geo-radius + strict city isolation
         if (
           !isWithinDiscoveryRange({
             hasUserCoords,

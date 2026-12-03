@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -56,6 +56,30 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
   const { t } = useWebPreferences();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const rootRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const container = rootRef.current;
+    if (!container) return;
+    const targets = container.querySelectorAll<HTMLElement>('.thali-reveal');
+    if (typeof IntersectionObserver === 'undefined') {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12 }
+    );
+    targets.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   const metricsStrip = [
     {
@@ -138,25 +162,25 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
   ];
 
   return (
-    <main className="flex-1 bg-[#FAFAFA] dark:bg-[#0F1115] text-[#1C1C1C] dark:text-slate-100">
+    <main ref={rootRef} className="flex-1 bg-[#FAFAFA] dark:bg-[#0F1115] text-[#1C1C1C] dark:text-slate-100">
       {/* 1. HERO SECTION */}
-      <section className="relative min-h-[760px] flex items-center pt-28 pb-16 overflow-hidden bg-[#121318]">
+      <section className="relative min-h-[95vh] flex items-center pt-28 pb-20 overflow-hidden bg-[#121318]">
         <img
           src="/brand/hero-cover.jpg"
           alt="Fresh Indian spices and kitchen prep backdrop"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-75 scale-[1.02] transition-transform duration-1000"
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(16,18,24,0.92) 0%, rgba(16,18,24,0.82) 52%, rgba(16,18,24,0.62) 100%)',
+              'linear-gradient(90deg, rgba(16,18,24,0.92) 0%, rgba(16,18,24,0.78) 52%, rgba(16,18,24,0.58) 100%)',
           }}
         />
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Hero Copy */}
-          <div className="lg:col-span-7 text-white space-y-6">
+          <div className="lg:col-span-7 text-white space-y-6 thali-hero-rise">
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold tracking-wide text-amber-200 backdrop-blur-sm">
               <UtensilsCrossed className="w-3.5 h-3.5 text-[#E23744]" />
               {t.hero_badge}
@@ -201,8 +225,8 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
           </div>
 
           {/* Right Onboarding Checklist Card */}
-          <div className="lg:col-span-5">
-            <div className="bg-white dark:bg-[#171A21] text-[#1C1C1C] dark:text-slate-100 rounded-2xl p-6 sm:p-7 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] border border-gray-200 dark:border-gray-800">
+          <div className="lg:col-span-5 thali-hero-rise" style={{ animationDelay: '0.12s' }}>
+            <div className="bg-white dark:bg-[#171A21] text-[#1C1C1C] dark:text-slate-100 rounded-2xl p-6 sm:p-7 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] border border-gray-200 dark:border-gray-800 thali-hover-lift">
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
                   <h2 className="text-xl font-extrabold tracking-tight">{t.card_title}</h2>
@@ -250,12 +274,18 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
               </button>
 
               <Link
-                href="/partner/login"
+                href="/partner/login?mode=register"
                 className="w-full py-3.5 rounded-xl bg-[#E23744] hover:bg-[#C2212D] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#E23744]/20 transition"
               >
-                <span>{t.card_cta}</span>
+                <span>Register Your Kitchen Free</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
+              <p className="mt-2.5 text-center text-[11.5px] text-gray-500 dark:text-gray-400">
+                Already partnered?{' '}
+                <Link href="/partner/login" className="font-bold text-[#E23744] hover:underline">
+                  Sign in here
+                </Link>
+              </p>
             </div>
           </div>
         </div>
@@ -281,11 +311,11 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
             <p className="mt-3 text-sm sm:text-base text-gray-600 dark:text-gray-400">{t.steps_sub}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 thali-reveal">
             {onboardingSteps.map((s, idx) => (
               <div
                 key={s.step}
-                className="rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-5 flex flex-col justify-between shadow-sm hover:border-[#E23744]/40 transition"
+                className="thali-hover-lift rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-5 flex flex-col justify-between shadow-sm hover:border-[#E23744]/40 transition"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -311,9 +341,9 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
             <p className="mt-3 text-sm sm:text-base text-gray-600 dark:text-gray-400">{t.apps_sub}</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 thali-reveal">
             {/* Customer Card */}
-            <div className="rounded-3xl border border-gray-200 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#171A21] p-7 sm:p-9 flex flex-col justify-between">
+            <div className="thali-hover-lift rounded-3xl border border-gray-200 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#171A21] p-7 sm:p-9 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#FFF0F0] dark:bg-[#E23744]/15 flex items-center justify-center p-2 border border-[#E23744]/20">
@@ -360,15 +390,15 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
             </div>
 
             {/* Partner Card */}
-            <div className="rounded-3xl border border-gray-800 bg-[#1C1C1C] dark:bg-[#101318] text-white p-7 sm:p-9 flex flex-col justify-between shadow-xl">
+            <div className="thali-hover-lift rounded-3xl border border-gray-800 bg-[#1C1C1C] dark:bg-[#101318] text-white p-7 sm:p-9 flex flex-col justify-between shadow-xl">
               <div>
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#E23744] flex items-center justify-center text-white">
                     <Store className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-extrabold text-white">Thali Partner Hub</h3>
-                    <p className="text-xs font-semibold text-amber-300">Web Command & Partner Mobile App</p>
+                    <h3 className="text-xl font-extrabold text-white">Thali Partner Platform</h3>
+                    <p className="text-xs font-semibold text-amber-300">Kitchen Operations &amp; Partner Mobile App</p>
                   </div>
                 </div>
                 <p className="text-sm text-gray-300 leading-relaxed mb-5">
@@ -391,17 +421,17 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/provider/portal"
+                  href="/partner/login?mode=register"
                   className="px-5 py-3 rounded-xl bg-[#E23744] hover:bg-[#C2212D] text-white text-sm font-bold inline-flex items-center gap-2 transition"
                 >
-                  <span>Open Partner Portal</span>
+                  <span>Register Mess Kitchen</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  href="/partner/login?mode=register"
+                  href="/partner/login"
                   className="px-5 py-3 rounded-xl border border-white/25 hover:bg-white/10 text-white text-sm font-bold transition"
                 >
-                  Register Mess Kitchen
+                  Partner Sign In
                 </Link>
               </div>
             </div>
@@ -417,13 +447,13 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
             <p className="mt-3 text-sm sm:text-base text-gray-600 dark:text-gray-400">{t.tools_sub}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 thali-reveal">
             {partnerTools.map((tool) => {
               const Icon = tool.icon;
               return (
                 <div
                   key={tool.title}
-                  className="rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-6 shadow-sm hover:shadow-md hover:border-[#E23744]/40 transition"
+                  className="thali-hover-lift rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-6 shadow-sm hover:shadow-md hover:border-[#E23744]/40 transition"
                 >
                   <div className="w-11 h-11 rounded-xl bg-[#FFF0F0] dark:bg-[#E23744]/15 text-[#E23744] flex items-center justify-center mb-4">
                     <Icon className="w-5 h-5" />
@@ -485,8 +515,8 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
             <p className="mt-3 text-sm sm:text-base text-gray-600 dark:text-gray-400">{t.pricing_sub}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-7 flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 thali-reveal">
+            <div className="thali-hover-lift rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-7 flex flex-col justify-between">
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   For Trial Diners

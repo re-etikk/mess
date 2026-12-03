@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   ChevronLeft,
@@ -13,9 +13,11 @@ import {
   IndianRupee,
   LayoutDashboard,
   Menu,
+  Moon,
   ShieldCheck,
   SlidersHorizontal,
   Store,
+  Sun,
   Tag,
   Users,
   X,
@@ -88,6 +90,27 @@ export default function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('thali_web_theme');
+      const prefersDark =
+        saved === 'dark' ||
+        (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      setDarkMode(prefersDark);
+      document.documentElement.classList.toggle('dark', prefersDark);
+    } catch {}
+  }, []);
+
+  function toggleAdminTheme() {
+    const next = !darkMode;
+    setDarkMode(next);
+    try {
+      localStorage.setItem('thali_web_theme', next ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', next);
+    } catch {}
+  }
 
   const visibleNav = navItems.filter((item) => !item.allowedRoles || item.allowedRoles.includes(adminRole));
 
@@ -102,7 +125,7 @@ export default function AdminShell({
   }
 
   return (
-    <div className={`admin-shell ${collapsed ? 'admin-shell-collapsed' : ''}`}>
+    <div className={`admin-shell ${darkMode ? 'admin-dark' : ''} ${collapsed ? 'admin-shell-collapsed' : ''}`}>
       {mobileOpen && (
         <button
           type="button"
@@ -218,11 +241,22 @@ export default function AdminShell({
           <div>
             <h1>{titleForPath(pathname)}</h1>
           </div>
+          <button
+            type="button"
+            onClick={toggleAdminTheme}
+            className="admin-secondary-button"
+            style={{ minHeight: 34, padding: '0 11px' }}
+            aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={darkMode ? 'Light Mode' : 'Dark Mode'}
+          >
+            {darkMode ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} />}
+            <span>{darkMode ? 'Light' : 'Dark'}</span>
+          </button>
           <span className="admin-role-pill">
             <ShieldCheck size={14} /> {ROLE_LABELS[adminRole]}
           </span>
         </header>
-        <div className="admin-content">{children}</div>
+        <div key={pathname} className="admin-content admin-fade-enter">{children}</div>
       </div>
     </div>
   );

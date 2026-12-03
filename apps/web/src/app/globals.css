@@ -200,3 +200,67 @@ html.dark [data-thali-portal] a.bg-slate-950 {
   color: #FFFFFF;
 }
 
+@keyframes thaliPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes thaliHeroRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes thaliSlowFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.thali-page-enter {
+  animation: thaliPageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thali-hero-rise {
+  animation: thaliHeroRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thali-hover-lift {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.25s ease;
+}
+
+.thali-hover-lift:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 22px 44px -14px rgba(15, 23, 42, 0.22);
+}
+
+html.dark .thali-hover-lift:hover {
+  box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.6);
+}
+
+.thali-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thali-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+

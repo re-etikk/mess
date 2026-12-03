@@ -73,6 +73,7 @@ export default function PartnerOverviewAndQueueTab({
 }: OverviewAndQueueProps) {
   const [qrSlot, setQrSlot] = useState<'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER'>('LUNCH');
   const [qrToken, setQrToken] = useState('');
+  const [qrShortCode, setQrShortCode] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [qrBusy, setQrBusy] = useState(false);
 
@@ -88,6 +89,7 @@ export default function PartnerOverviewAndQueueTab({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.token) {
         setQrToken(data.token);
+        setQrShortCode(String(data.short_code || ''));
         const imgUrl = await QRCode.toDataURL(data.token, { width: 220, margin: 1 });
         setQrDataUrl(imgUrl);
       }
@@ -170,7 +172,7 @@ export default function PartnerOverviewAndQueueTab({
       <div className="space-y-6">
         {/* TOP METRICS STRIP */}
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="thali-hover-lift rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between text-xs font-bold text-slate-500">
               <span>Today&apos;s Scans</span>
               <ScanLine size={16} className="text-orange-600" />
@@ -181,7 +183,7 @@ export default function PartnerOverviewAndQueueTab({
             <p className="mt-1 text-xs text-slate-500">{metrics?.total_scans ?? 0} total check-ins</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="thali-hover-lift rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between text-xs font-bold text-slate-500">
               <span>Active Subscribers</span>
               <Users size={16} className="text-emerald-700" />
@@ -192,7 +194,7 @@ export default function PartnerOverviewAndQueueTab({
             <p className="mt-1 text-xs text-slate-500">{metrics?.active_plans_count ?? 0} active plans</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="thali-hover-lift rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between text-xs font-bold text-slate-500">
               <span>Pending Counter Cash</span>
               <Clock size={16} className="text-amber-700" />
@@ -205,7 +207,7 @@ export default function PartnerOverviewAndQueueTab({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="thali-hover-lift rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between text-xs font-bold text-slate-500">
               <span>Online Settled</span>
               <Wallet size={16} className="text-slate-700" />
@@ -372,6 +374,11 @@ export default function PartnerOverviewAndQueueTab({
                   <p className="py-16 text-xs text-slate-500">QR token unavailable right now.</p>
                 )}
                 <p className="mt-2 text-[11px] font-semibold text-slate-600">Active Slot: {qrSlot}</p>
+                {qrShortCode && (
+                  <div className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-black tracking-[0.2em] text-[#E23744] font-mono">
+                    PIN: {qrShortCode}
+                  </div>
+                )}
               </div>
               <div className="flex gap-2">
                 <button
@@ -383,14 +390,15 @@ export default function PartnerOverviewAndQueueTab({
                 </button>
                 <button
                   type="button"
-                  disabled={!qrToken}
+                  disabled={!qrShortCode && !qrToken}
                   onClick={() => {
-                    void navigator.clipboard.writeText(qrToken);
-                    onNotify('QR verification token copied.');
+                    const textToCopy = qrShortCode || qrToken;
+                    void navigator.clipboard.writeText(textToCopy);
+                    onNotify(qrShortCode ? `6-digit counter code ${qrShortCode} copied.` : 'QR verification token copied.');
                   }}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:bg-slate-300"
                 >
-                  <Copy size={13} /> Copy Token
+                  <Copy size={13} /> {qrShortCode ? `Copy PIN (${qrShortCode})` : 'Copy Token'}
                 </button>
               </div>
             </div>

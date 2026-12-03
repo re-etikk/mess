@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ArrowUpCircle, CheckCircle2, CreditCard, Sparkles, X } from 'lucide-react';
+import { ArrowUpCircle, Banknote, CheckCircle2, CreditCard, Sparkles, X } from 'lucide-react';
 import { launchCashfreeWebCheckout } from '@/lib/cashfree-client';
 
 interface ActiveSub {
@@ -143,8 +143,8 @@ export default function CustomerPlanUpgradeModal({
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <Sparkles size={18} className="text-purple-600" />
-                  OTT-Style Plan Upgrade
+                  <Sparkles size={18} className="text-[#E23744]" />
+                  Instant Prorated Plan Upgrade
                 </h3>
                 <p className="text-xs text-slate-500">
                   Switch to meal credits or a longer duration plan with instant pro-rata credit for your unused days.
@@ -278,7 +278,7 @@ export default function CustomerPlanUpgradeModal({
                           : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
-                      <span>💵</span>
+                      <Banknote size={15} />
                       <span>Pay Cash at Counter</span>
                     </button>
                   </div>

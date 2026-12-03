@@ -6,6 +6,7 @@ import { cashfreeOrderStore, type PendingCashfreeOrderMeta } from './cashfree';
 import { recordPromoRedemption } from './promo-engine';
 import { ensurePlanSlotsLinked } from './auth-session';
 import { normalizeSubscriptionStart } from './ist-date';
+import { generateOrderAndInvoiceCodes } from './pdf-invoice';
 
 export interface FulfillCashfreeOrderInput {
   orderId: string;
@@ -107,6 +108,7 @@ export async function fulfillCashfreePaidOrder(
   }
 
   let activatedSub: any = null;
+  const codes = generateOrderAndInvoiceCodes(subscriptionId || input.orderId);
 
   if (subscriptionId && (purpose === 'subscription_purchase' || purpose === 'plan_upgrade')) {
     const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
@@ -124,7 +126,7 @@ export async function fulfillCashfreePaidOrder(
           const isUpgrade = purpose === 'plan_upgrade';
           const effectiveStart = isUpgrade ? now : normalizeSubscriptionStart(currentSub.starts_at, now);
           const effectiveExpires = new Date(effectiveStart.getTime() + durationDays * 24 * 60 * 60 * 1000);
-          const { data: updated } = await admin
+          let updRes = await admin
             .from('subscriptions')
             .update({
               status: 'active',
@@ -133,11 +135,28 @@ export async function fulfillCashfreePaidOrder(
               payment_verified_at: now.toISOString(),
               expires_at: effectiveExpires.toISOString(),
               remaining_meal_credits: currentSub.initial_meal_credits ?? meta?.meal_credits ?? null,
+              invoice_number: codes.invoiceNumber,
+              order_reference: input.orderId || codes.orderReference,
             })
             .eq('id', subscriptionId)
             .select('*')
             .single();
-          if (updated) activatedSub = updated;
+          if (updRes.error) {
+            updRes = await admin
+              .from('subscriptions')
+              .update({
+                status: 'active',
+                starts_at: effectiveStart.toISOString(),
+                activated_at: now.toISOString(),
+                payment_verified_at: now.toISOString(),
+                expires_at: effectiveExpires.toISOString(),
+                remaining_meal_credits: currentSub.initial_meal_credits ?? meta?.meal_credits ?? null,
+              })
+              .eq('id', subscriptionId)
+              .select('*')
+              .single();
+          }
+          if (updRes.data) activatedSub = updRes.data;
           if (providerId) await ensurePlanSlotsLinked(admin, providerId);
         }
       } catch (err) {
@@ -157,6 +176,8 @@ export async function fulfillCashfreePaidOrder(
       storeSub.payment_mode = 'online';
       (storeSub as any).cashfree_order_id = input.orderId;
       (storeSub as any).cashfree_payment_id = input.cfPaymentId || '';
+      (storeSub as any).invoice_number = (storeSub as any).invoice_number || codes.invoiceNumber;
+      (storeSub as any).order_reference = (storeSub as any).order_reference || input.orderId || codes.orderReference;
       if (storeSub.plan_type === 'meal_credits') {
         storeSub.remaining_meal_credits = storeSub.initial_meal_credits || meta?.meal_credits || 30;
       }
@@ -260,24 +281,37 @@ export async function fulfillCashfreePaidOrder(
 
   if (recipientEmail && recipientEmail.includes('@')) {
     let resolvedProviderName = (meta as any)?.provider_name || 'Thali Mess Kitchen';
+    let resolvedProviderAddress = '';
     if (admin && providerId) {
       try {
-        const { data: provRow } = await admin.from('providers').select('display_name').eq('id', providerId).maybeSingle();
+        const { data: provRow } = await admin
+          .from('providers')
+          .select('display_name,address_line1,city')
+          .eq('id', providerId)
+          .maybeSingle();
         if (provRow?.display_name) resolvedProviderName = provRow.display_name;
+        resolvedProviderAddress = [provRow?.address_line1, provRow?.city].filter(Boolean).join(', ');
       } catch {}
     }
     await Promise.race([
       sendCustomerInvoiceEmail({
         to: recipientEmail,
         customerName,
+        customerPhone: meta?.customer_phone || '',
         providerName: resolvedProviderName,
+        providerAddress: resolvedProviderAddress,
         planName,
         subscriptionId: subscriptionId || input.orderId,
+        invoiceNumber: activatedSub?.invoice_number || codes.invoiceNumber,
+        orderReference: activatedSub?.order_reference || input.orderId || codes.orderReference,
         amountInr,
+        discountInr: Number(activatedSub?.discount_paise || 0) / 100,
+        promoCode: activatedSub?.promo_code || undefined,
         paymentMode: 'cashfree_online',
         paymentStatus: 'Paid & Active',
         startsAtIso: now.toISOString(),
         expiresAtIso: (activatedSub?.expires_at as string) || new Date(now.getTime() + 30 * 86400000).toISOString(),
+        packagingPreference: activatedSub?.packaging_preference || 'reusable_tiffin',
         transactionRef: input.cfPaymentId || input.orderId,
       }).catch(() => null),
       new Promise((r) => setTimeout(r, 2500)),

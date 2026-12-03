@@ -14,6 +14,7 @@ import {
 
 interface Ticket {
   id: string;
+  ticket_code?: string | null;
   category: string;
   subject: string;
   description: string;
@@ -252,7 +253,7 @@ export default function AdminSupportPage() {
         <form onSubmit={onSearch} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <label className="admin-search">
             <Search size={15} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search subject, name, email or ID" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search #482910 token, subject, name or email" />
           </label>
           <select className="admin-select" style={{ width: 'auto' }} value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
             <option value="">All Roles</option>
@@ -302,17 +303,25 @@ export default function AdminSupportPage() {
                       textAlign: 'left',
                       padding: '13px 15px',
                       border: 0,
-                      borderBottom: '1px solid #f0ede7',
-                      background: active ? '#fff8eb' : '#fff',
+                      borderBottom: '1px solid var(--admin-line)',
+                      background: active ? 'var(--admin-amber-soft)' : 'transparent',
+                      color: 'var(--admin-ink)',
                       cursor: 'pointer',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
                       <span className={`admin-status admin-status-${t.status}`}>{t.status.replaceAll('_', ' ')}</span>
-                      <span className={`admin-status admin-status-${t.priority}`}>{t.priority}</span>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        {t.ticket_code && (
+                          <span style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: 'var(--admin-line)', color: 'var(--admin-ink)' }}>
+                            #{t.ticket_code}
+                          </span>
+                        )}
+                        <span className={`admin-status admin-status-${t.priority}`}>{t.priority}</span>
+                      </div>
                     </div>
-                    <strong style={{ display: 'block', marginTop: 7, fontSize: 13, color: '#18222a' }}>{t.subject}</strong>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 11, color: '#6b7280' }}>
+                    <strong style={{ display: 'block', marginTop: 7, fontSize: 13, color: 'var(--admin-ink)' }}>{t.subject}</strong>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 11, color: 'var(--admin-muted)' }}>
                       <span>
                         {t.requester_name || 'User'} · {(t.requester_role || 'customer').toUpperCase()}
                       </span>
@@ -336,7 +345,31 @@ export default function AdminSupportPage() {
             <div className="admin-page-stack">
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid #f0ede7', paddingBottom: 14 }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 850 }}>{detail.ticket.subject}</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 850 }}>{detail.ticket.subject}</h3>
+                    {detail.ticket.ticket_code && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(String(detail.ticket.ticket_code));
+                          setNotice(`Copied 6-digit support token #${detail.ticket.ticket_code}`);
+                        }}
+                        style={{
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                          fontWeight: 800,
+                          padding: '3px 8px',
+                          borderRadius: 8,
+                          border: '1px solid #e4e4e7',
+                          background: '#fff',
+                          cursor: 'pointer',
+                        }}
+                        title="Click to copy 6-digit support token"
+                      >
+                        Token #{detail.ticket.ticket_code}
+                      </button>
+                    )}
+                  </div>
                   <p style={{ margin: '4px 0 0', fontSize: 12, color: '#5a646d' }}>
                     From <strong>{detail.ticket.requester_name || 'User'}</strong> ({detail.ticket.requester_role || 'customer'}) ·{' '}
                     {detail.ticket.requester_email || 'No email'} · {detail.ticket.requester_phone || 'No phone'}

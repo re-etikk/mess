@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/theme/thali_partner_theme.dart';
 import '../core/widgets/partner_widgets.dart';
@@ -10,6 +14,7 @@ import 'delivery_staff_screen.dart';
 import 'edit_kitchen_profile_screen.dart';
 import 'kitchen_queue_screen.dart';
 import 'notifications_screen.dart';
+import 'partner_ai_assistant_sheet.dart';
 import 'partner_more_screens.dart';
 import 'pending_approvals_screen.dart';
 import 'reviews_screen.dart';
@@ -39,6 +44,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
   DashboardMetrics? _metrics;
   KitchenQueueResponse? _queueSummary;
   Map<String, dynamic>? _forecast;
+  List<Map<String, dynamic>> _announcements = const [];
   int _unreadNotifs = 0;
 
   @override
@@ -68,6 +74,10 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
         final notifRes = await ProviderApiService.fetchNotifications(widget.session.providerId);
         unread = (notifRes['unread_count'] as num?)?.toInt() ?? 0;
       } catch (_) {}
+      List<Map<String, dynamic>> banners = const [];
+      try {
+        banners = await ProviderApiService.fetchPartnerAnnouncements();
+      } catch (_) {}
 
       if (!mounted) return;
       setState(() {
@@ -75,6 +85,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
         _metrics = metrics;
         _queueSummary = queue;
         _forecast = forecast;
+        _announcements = banners;
         _unreadNotifs = unread;
       });
     } catch (e) {
@@ -154,6 +165,14 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Thali Partner AI Desk',
+                    onPressed: () => PartnerAiAssistantSheet.show(
+                      context,
+                      session: widget.session,
+                    ),
+                    icon: const Icon(Icons.auto_awesome_rounded, color: ThaliColors.primary),
                   ),
                   Stack(
                     clipBehavior: Clip.none,
@@ -271,6 +290,11 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                           ),
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    _PartnerPromoBannerCarousel(
+                      announcements: _announcements,
+                      onActionTab: widget.onSwitchTab,
                     ),
 
                     if (m != null && m.coverPath.trim().isEmpty) ...[
@@ -963,6 +987,333 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PartnerPromoBannerCarousel extends StatefulWidget {
+  const _PartnerPromoBannerCarousel({
+    required this.announcements,
+    required this.onActionTab,
+  });
+
+  final List<Map<String, dynamic>> announcements;
+  final ValueChanged<int> onActionTab;
+
+  @override
+  State<_PartnerPromoBannerCarousel> createState() => _PartnerPromoBannerCarouselState();
+}
+
+class _PartnerPromoBannerCarouselState extends State<_PartnerPromoBannerCarousel> {
+  static const List<Map<String, String>> _defaultPartnerSlides = [
+    {
+      'badge': 'PARTNER GROWTH',
+      'title': 'Launch Your 6-Digit Counter PIN & QR Poster',
+      'body': 'Accept instant counter check-ins or verify walk-in subscriber passes in one tap.',
+      'asset': 'assets/images/workspace-partner-banner.jpg',
+      'cta': 'Open Daily QR & Plans',
+    },
+    {
+      'badge': '16:9 BRANDING',
+      'title': 'Upload Crisp Kitchen Cover & Weekly Menu',
+      'body': 'Kitchens with authentic 16:9 thali photography get higher subscriber conversions.',
+      'asset': 'assets/images/hero-cover.jpg',
+      'cta': 'Update Kitchen Cover',
+    },
+  ];
+
+  late final PageController _pageCtrl = PageController(viewportFraction: 1.0);
+  Timer? _autoTimer;
+  int _activeIndex = 0;
+
+  List<Map<String, dynamic>> get _slides {
+    final live = widget.announcements.where((a) {
+      final aud = (a['target_audience']?.toString() ?? 'all').toLowerCase();
+      return aud == 'all' || aud == 'provider';
+    }).toList();
+    if (live.isNotEmpty) return live;
+    return _defaultPartnerSlides.map((d) => Map<String, dynamic>.from(d)).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _restartTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PartnerPromoBannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_activeIndex >= _slides.length) _activeIndex = 0;
+    _restartTimer();
+  }
+
+  void _restartTimer() {
+    _autoTimer?.cancel();
+    if (_slides.length <= 1) return;
+    _autoTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_pageCtrl.hasClients) return;
+      final next = (_activeIndex + 1) % _slides.length;
+      _pageCtrl.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  Widget _buildBackdrop(Map<String, dynamic> slide, int idx) {
+    final imgUrl = (slide['image_url']?.toString() ?? '').trim();
+    final asset = (slide['asset']?.toString() ?? '').trim();
+
+    if (imgUrl.startsWith('data:image/')) {
+      try {
+        return Image.memory(
+          base64Decode(imgUrl.split(',').last),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _assetFallback(asset, idx),
+        );
+      } catch (_) {}
+    } else if (imgUrl.startsWith('http')) {
+      return Image.network(
+        imgUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _assetFallback(asset, idx),
+      );
+    }
+    return _assetFallback(asset, idx);
+  }
+
+  Widget _assetFallback(String asset, int idx) {
+    final path = asset.isNotEmpty
+        ? asset
+        : (idx % 2 == 0 ? 'assets/images/workspace-partner-banner.jpg' : 'assets/images/hero-cover.jpg');
+    return Image.asset(
+      path,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1F2937), Color(0xFFE23744)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slides = _slides;
+    if (slides.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 148,
+          child: PageView.builder(
+            controller: _pageCtrl,
+            itemCount: slides.length,
+            onPageChanged: (idx) {
+              setState(() => _activeIndex = idx);
+              _restartTimer();
+            },
+            itemBuilder: (_, idx) {
+              final b = slides[idx];
+              final badge = (b['badge_text'] ?? b['badge'] ?? 'PARTNER UPDATE').toString().trim();
+              final title = (b['title'] ?? 'Thali Partner Hub').toString();
+              final body = (b['body'] ?? '').toString();
+              final promo = (b['promo_code'] ?? '').toString().trim();
+              final cta = (b['cta'] ?? (promo.isNotEmpty ? 'Tap to copy $promo' : 'Open Dashboard')).toString();
+
+              return GestureDetector(
+                onTap: () {
+                  if (promo.isNotEmpty) {
+                    Clipboard.setData(ClipboardData(text: promo));
+                    showPartnerNotice(context, 'Promo code $promo copied to clipboard.');
+                  } else {
+                    widget.onActionTab(idx == 0 ? 3 : 2);
+                  }
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildBackdrop(b, idx),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              Color(0xEB141210),
+                              Color(0xCC1C1917),
+                              Color(0x661C1917),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: ThaliColors.primary,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    badge.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ),
+                                if (promo.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(99),
+                                      border: Border.all(color: Colors.white.withValues(alpha: 0.32)),
+                                    ),
+                                    child: Text(
+                                      promo,
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white),
+                                    ),
+                                  ),
+                                ],
+                                const Spacer(),
+                                if (promo.isNotEmpty) const _PartnerRotatingCouponSeal(),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                                ),
+                                if (body.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    body,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.86)),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                Text(cta, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.arrow_forward_rounded, size: 13, color: Colors.white),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (slides.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(slides.length, (i) {
+              final active = _activeIndex == i;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: active ? ThaliColors.primary : context.stroke,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PartnerRotatingCouponSeal extends StatefulWidget {
+  const _PartnerRotatingCouponSeal();
+
+  @override
+  State<_PartnerRotatingCouponSeal> createState() => _PartnerRotatingCouponSealState();
+}
+
+class _PartnerRotatingCouponSealState extends State<_PartnerRotatingCouponSeal> with SingleTickerProviderStateMixin {
+  late final AnimationController _spinCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  )..forward();
+
+  @override
+  void dispose() {
+    _spinCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.85), width: 1.5),
+      ),
+      child: RotationTransition(
+        turns: Tween<double>(begin: 0, end: 2).animate(
+          CurvedAnimation(parent: _spinCtrl, curve: Curves.easeInOutSine),
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            'assets/images/coupon-badge.jpg',
+            width: 36,
+            height: 36,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const CircleAvatar(
+              radius: 18,
+              backgroundColor: ThaliColors.primary,
+              child: Icon(Icons.local_offer_rounded, size: 16, color: Colors.white),
+            ),
+          ),
         ),
       ),
     );

@@ -9,6 +9,7 @@ import 'package:mess_customer_app/core/theme/thali_theme.dart';
 import 'package:mess_customer_app/core/widgets/app_state_scope.dart';
 import 'package:mess_customer_app/core/widgets/mess_widgets.dart';
 import 'package:mess_customer_app/features/auth/register_screen.dart';
+import 'package:mess_customer_app/features/chat/ai_assistant_sheet.dart';
 import 'package:mess_customer_app/features/checkout/create_subscription_screen.dart';
 import 'package:mess_customer_app/features/search/search_screen.dart';
 import 'package:mess_customer_app/mess_app.dart';
@@ -58,7 +59,7 @@ class _StubRepository extends HttpMessRepository {
   Future<List<Map<String, dynamic>>> fetchAvailablePromos({String? providerId, String orderContext = 'plan'}) async => const [];
 
   @override
-  Future<List<Map<String, dynamic>>> fetchSupportTickets() async => const [];
+  Future<List<Map<String, dynamic>>> fetchSupportTickets({String? ticketCode}) async => const [];
 
   @override
   Future<List<MessProvider>> searchProviders({
@@ -484,6 +485,45 @@ void main() {
 
     expect(find.text('No matching messes found'), findsOneWidget);
     expect(find.text('Aloo Paratha'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home promo carousel displays coupon medallion & ThaliAiAssistantSheet renders in Dark Mode', (tester) async {
+    final repo = _StubRepository(providers: const []);
+    final appState = AppState(repository: repo);
+    await appState.setThemeMode(ThemeMode.dark);
+    appState.signIn(
+      emailOrPhone: 'kabir@example.com',
+      name: 'Kabir',
+      userId: 'user-ai-test',
+      locality: 'Sector 62',
+      city: 'Noida',
+    );
+    appState.announcements = const [
+      {
+        'id': 'promo-banner-1',
+        'badge_text': 'FESTIVAL PASS',
+        'title': 'Save Rs 50 on Monthly Pass',
+        'body': 'Tap to copy promo code THALI50',
+        'promo_code': 'THALI50',
+        'target_audience': 'customer',
+      }
+    ];
+
+    await tester.pumpWidget(
+      AppStateScope(
+        notifier: appState,
+        child: MaterialApp(
+          theme: ThaliTheme.light,
+          darkTheme: ThaliTheme.dark,
+          themeMode: ThemeMode.dark,
+          home: const Scaffold(body: ThaliAiAssistantSheet()),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Thali AI Assistant'), findsOneWidget);
+    expect(find.text('Where is my PDF invoice?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

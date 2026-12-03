@@ -18,6 +18,7 @@ class DailyQrTab extends StatefulWidget {
 class _DailyQrTabState extends State<DailyQrTab> {
   String _slot = 'LUNCH';
   String _qrToken = '';
+  String _shortCode = '';
   bool _loading = true;
   List<Map<String, dynamic>> _todayRedemptions = [];
 
@@ -35,7 +36,7 @@ class _DailyQrTabState extends State<DailyQrTab> {
     setState(() => _loading = true);
     try {
       ProviderApiService.currentSession ??= widget.session;
-      final token = await ProviderApiService.fetchDailyQrToken(
+      final details = await ProviderApiService.fetchDailyQrDetails(
         widget.session.providerId,
         slot: _slot,
         token: widget.session.token,
@@ -43,7 +44,8 @@ class _DailyQrTabState extends State<DailyQrTab> {
       final scans = await ProviderApiService.fetchAttendance(widget.session.providerId);
       if (mounted) {
         setState(() {
-          _qrToken = token;
+          _qrToken = details['token'] ?? '';
+          _shortCode = details['short_code'] ?? '';
           _todayRedemptions = scans.take(8).toList();
           _loading = false;
         });
@@ -157,20 +159,54 @@ class _DailyQrTabState extends State<DailyQrTab> {
                           dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF1C1917)),
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
+                    if (_shortCode.isNotEmpty && !_loading)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: context.subtle,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.stroke),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '6-DIGIT PIN  ',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: context.muted, letterSpacing: 0.8),
+                            ),
+                            Text(
+                              _shortCode,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 4,
+                                color: ThaliColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     Row(
                       children: [
                         Expanded(
                           child: PartnerActionButton(
-                            label: 'Copy Token',
+                            label: _shortCode.isNotEmpty ? 'Copy Code' : 'Copy Token',
                             secondary: true,
                             height: 42,
                             icon: Icons.copy_rounded,
-                            onPressed: _qrToken.isEmpty
+                            onPressed: (_shortCode.isEmpty && _qrToken.isEmpty)
                                 ? null
                                 : () {
-                                    Clipboard.setData(ClipboardData(text: _qrToken));
-                                    showPartnerNotice(context, 'Counter QR token copied.');
+                                    final payload = _shortCode.isNotEmpty ? _shortCode : _qrToken;
+                                    Clipboard.setData(ClipboardData(text: payload));
+                                    showPartnerNotice(
+                                      context,
+                                      _shortCode.isNotEmpty
+                                          ? '6-digit counter code $payload copied.'
+                                          : 'Counter QR token copied.',
+                                    );
                                   },
                           ),
                         ),

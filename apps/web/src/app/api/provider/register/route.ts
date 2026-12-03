@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getClientIp, signSessionToken } from '@/lib/auth-session';
 import { checkRateLimit } from '@/lib/rate-limiter';
-import { sendProviderApprovalNotice } from '@/lib/notifications';
+import { sendProviderRegistrationEmail } from '@/lib/notifications';
+import { generateOrderAndInvoiceCodes } from '@/lib/pdf-invoice';
 import { platformStore } from '@/lib/platform-service';
 import { getPlatformAppConfig } from '@/lib/app-config';
 import { geocodeAddressText } from '@/lib/geocoding';
@@ -173,12 +174,21 @@ export async function POST(req: NextRequest) {
       created_at: new Date().toISOString(),
     });
 
-    await sendProviderApprovalNotice({
-      provider_name: businessName,
+    const regEmailRes = await sendProviderRegistrationEmail({
+      to: email,
+      ownerName,
+      providerName: businessName,
+      providerId: prov.id,
       phone: phoneE164 || '',
-      email,
-      user_id: userId,
+      city: prov.city || city || locality,
+      address: [addressLine1, locality, city].filter(Boolean).join(', '),
+      supportsPickup,
+      supportsDelivery,
+      requiresApproval,
     }).catch(() => null);
+    const regCodes = generateOrderAndInvoiceCodes(prov.id);
+    const receiptNumber = regEmailRes?.receiptNumber || regCodes.invoiceNumber.replace('THL-INV-', 'THL-REG-');
+    const orderReference = regEmailRes?.orderReference || regCodes.orderReference.replace('THL-ORD-', 'THL-KRN-');
 
     const token = signSessionToken({
       userId,
@@ -193,11 +203,14 @@ export async function POST(req: NextRequest) {
         success: true,
         requires_approval: requiresApproval,
         token,
+        receipt_number: receiptNumber,
+        order_reference: orderReference,
+        receipt_pdf_url: `/api/invoices/${encodeURIComponent(prov.id)}?type=partner_registration&format=pdf`,
         user: { id: userId, email, name: ownerName, role: 'provider', provider_id: prov.id, provider_name: businessName, provider_status: initialStatus },
         provider: prov,
         message: requiresApproval
-          ? 'Kitchen application submitted for admin verification.'
-          : 'Kitchen registered and ready.',
+          ? 'Kitchen application submitted for admin verification. Registration receipt emailed.'
+          : 'Kitchen registered and ready. Official receipt emailed.',
       },
       { status: 201 }
     );

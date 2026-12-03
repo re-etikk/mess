@@ -1,19 +1,20 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/localization/thali_strings.dart';
 import '../../core/models/app_notification.dart';
 import '../../core/repositories/mess_repository.dart';
-import '../../core/services/customer_auth_service.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
+import '../chat/ai_assistant_sheet.dart';
 import '../history/history_screen.dart';
 import '../plans/plans_screen.dart';
 import '../setup/profile_location_setup_screen.dart';
@@ -231,6 +232,17 @@ class ProfileScreen extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
+                    _row(
+                      context,
+                      icon: Icons.auto_awesome_rounded,
+                      title: 'Thali AI Assistant',
+                      subtitle: 'Instant answers on passes, QR & invoices',
+                      onTap: () => ThaliAiAssistantSheet.show(
+                        context,
+                        onRaiseTicket: () => _showSupportSheet(context, state),
+                      ),
+                    ),
+                    const Divider(height: 1),
                     _row(
                       context,
                       icon: Icons.support_agent_outlined,
@@ -526,8 +538,26 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Tell us what happened and our team will respond shortly.',
+                  'Submit a ticket to get a 6-digit support token routed to Admin Console & ${state.supportEmail}.',
                   style: TextStyle(fontSize: 12.5, color: ctx.muted),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      avatar: const Icon(Icons.mail_outline_rounded, size: 15, color: ThaliColors.primary),
+                      label: Text(state.supportEmail, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      onPressed: () => launchUrl(Uri.parse('mailto:${state.supportEmail}')),
+                    ),
+                    if (state.supportPhone.trim().isNotEmpty)
+                      ActionChip(
+                        avatar: const Icon(Icons.call_rounded, size: 15, color: ThaliColors.green),
+                        label: Text(state.supportPhone, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        onPressed: () => launchUrl(Uri.parse('tel:${state.supportPhone.replaceAll(RegExp(r"\s+"), "")}')),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -555,7 +585,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 MessActionButton(
-                  label: 'Send Support Request',
+                  label: 'Send Request & Get 6-Digit Token',
                   loading: submitting,
                   onPressed: () async {
                     final sub = subjectCtrl.text.trim();
@@ -568,28 +598,72 @@ class ProfileScreen extends StatelessWidget {
                     }
                     setSheetState(() => submitting = true);
                     try {
-                      final uri = Uri.parse('${CustomerAuthService.baseUrl}/api/support/ticket');
-                      final res = await http.post(
-                        uri,
-                        headers: {'Content-Type': 'application/json'},
-                        body: jsonEncode({
-                          'name': state.customerName,
-                          'email': state.customerEmail,
-                          'phone': state.customerPhone.isNotEmpty ? state.customerPhone : state.customerId,
-                          'role': 'customer',
-                          'category': category,
-                          'subject': sub,
-                          'message': msg,
-                        }),
-                      ).timeout(const Duration(seconds: 12));
-                      if (res.statusCode >= 400) {
-                        throw Exception('Failed to submit (${res.statusCode}).');
-                      }
+                      final resp = await state.repository.submitSupportTicket(
+                        name: state.customerName,
+                        email: state.customerEmail,
+                        phone: state.customerPhone.isNotEmpty ? state.customerPhone : state.customerId,
+                        category: category,
+                        subject: sub,
+                        message: msg,
+                      );
+                      final ticketCode = resp['ticket_code']?.toString() ?? '';
                       if (ctx.mounted) Navigator.pop(ctx);
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Support request sent successfully.')),
-                        );
+                        if (ticketCode.isNotEmpty) {
+                          await showDialog<void>(
+                            context: context,
+                            builder: (dCtx) => AlertDialog(
+                              title: const Text('Support Token Issued'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Routed to Admin Console & ${resp['support_email'] ?? state.supportEmail}. Keep this 6-digit token to track your request:',
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(dCtx).colorScheme.primaryContainer.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '#$ticketCode',
+                                      style: const TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        fontFamily: 'monospace',
+                                        letterSpacing: 4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              actions: [
+                                TextButton.icon(
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(text: ticketCode));
+                                    Navigator.pop(dCtx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Copied support token #$ticketCode')),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.copy_rounded, size: 16),
+                                  label: const Text('Copy Token'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(dCtx),
+                                  child: const Text('Done'),
+                                ),
+                              ],
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Support request sent successfully.')),
+                          );
+                        }
                       }
                     } catch (e) {
                       setSheetState(() => submitting = false);
@@ -612,6 +686,7 @@ class ProfileScreen extends StatelessWidget {
     bool loading = true;
     bool fetched = false;
     final replyCtrls = <String, TextEditingController>{};
+    final searchCtrl = TextEditingController();
 
     showModalBottomSheet<void>(
       context: context,
@@ -620,18 +695,24 @@ class ProfileScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
-          if (!fetched) {
-            fetched = true;
-            state.repository.fetchSupportTickets().then((rows) {
+          Future<void> runLoad([String? code]) async {
+            setSheetState(() => loading = true);
+            try {
+              final rows = await state.repository.fetchSupportTickets(ticketCode: code);
               if (!ctx.mounted) return;
               setSheetState(() {
                 tickets = rows;
                 loading = false;
               });
-            }).catchError((_) {
+            } catch (_) {
               if (!ctx.mounted) return;
               setSheetState(() => loading = false);
-            });
+            }
+          }
+
+          if (!fetched) {
+            fetched = true;
+            runLoad();
           }
 
           return SafeArea(
@@ -652,6 +733,28 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text('My Support Tickets', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
                   const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: searchCtrl,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          decoration: const InputDecoration(
+                            hintText: 'Lookup by 6-digit token',
+                            counterText: '',
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => runLoad(searchCtrl.text.trim()),
+                        child: const Text('Find'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
@@ -660,7 +763,7 @@ class ProfileScreen extends StatelessWidget {
                   else if (tickets.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 32),
-                      child: Center(child: Text('No support tickets raised yet.', style: TextStyle(color: ctx.muted))),
+                      child: Center(child: Text('No matching support tickets found.', style: TextStyle(color: ctx.muted))),
                     )
                   else
                     Flexible(
@@ -671,6 +774,7 @@ class ProfileScreen extends StatelessWidget {
                         itemBuilder: (_, i) {
                           final t = tickets[i];
                           final id = t['id']?.toString() ?? '';
+                          final code = t['ticket_code']?.toString() ?? '';
                           final status = (t['status']?.toString() ?? 'open').replaceAll('_', ' ').toUpperCase();
                           final promo = t['promo_code_granted']?.toString() ?? '';
                           final resNote = t['resolution_note']?.toString() ?? '';
@@ -689,6 +793,23 @@ class ProfileScreen extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
+                                    if (code.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(right: 6),
+                                        child: InkWell(
+                                          onTap: () {
+                                            Clipboard.setData(ClipboardData(text: code));
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Copied token #$code')),
+                                            );
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                            decoration: BoxDecoration(color: ctx.card, borderRadius: BorderRadius.circular(6), border: Border.all(color: ctx.stroke)),
+                                            child: Text('#$code', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, fontFamily: 'monospace')),
+                                          ),
+                                        ),
+                                      ),
                                     Expanded(
                                       child: Text(
                                         t['subject']?.toString() ?? 'Support Request',

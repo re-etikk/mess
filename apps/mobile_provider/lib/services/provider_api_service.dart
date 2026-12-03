@@ -316,7 +316,7 @@ class ProviderApiService {
     throw Exception(data['error'] ?? 'Failed to load dashboard metrics (HTTP ${response.statusCode}).');
   }
 
-  static Future<String> fetchDailyQrToken(String providerId, {String? slot, String? token}) async {
+  static Future<Map<String, String>> fetchDailyQrDetails(String providerId, {String? slot, String? token}) async {
     final now = DateTime.now();
     final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final slotVal = (slot != null && slot.isNotEmpty)
@@ -336,13 +336,15 @@ class ProviderApiService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final tok = (data['token'] as String?) ?? '';
+        final shortCode = (data['short_code'] as String?) ?? '';
         if (tok.isNotEmpty) {
           try {
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('daily_qr_token_$providerId', tok);
+            await prefs.setString('daily_qr_code_${providerId}_$slotVal', shortCode);
             await prefs.setString('daily_qr_date_$providerId', todayStr);
           } catch (_) {}
-          return tok;
+          return {'token': tok, 'short_code': shortCode};
         }
       }
     } catch (_) {}
@@ -351,11 +353,19 @@ class ProviderApiService {
       final prefs = await SharedPreferences.getInstance();
       final savedDate = prefs.getString('daily_qr_date_$providerId');
       if (savedDate == todayStr) {
-        final cached = prefs.getString('daily_qr_token_$providerId');
-        if (cached != null && cached.isNotEmpty) return cached;
+        final cached = prefs.getString('daily_qr_token_$providerId') ?? '';
+        final cachedCode = prefs.getString('daily_qr_code_${providerId}_$slotVal') ?? '';
+        if (cached.isNotEmpty) return {'token': cached, 'short_code': cachedCode};
       }
     } catch (_) {}
 
+    return const {'token': '', 'short_code': ''};
+  }
+
+  static Future<String> fetchDailyQrToken(String providerId, {String? slot, String? token}) async {
+    final details = await fetchDailyQrDetails(providerId, slot: slot, token: token);
+    final tok = details['token'] ?? '';
+    if (tok.isNotEmpty) return tok;
     throw Exception('Counter QR could not be fetched. Check internet connection and retry.');
   }
 
@@ -1077,7 +1087,7 @@ class ProviderApiService {
     }
   }
 
-  static Future<void> submitSupportTicket({
+  static Future<Map<String, dynamic>> submitSupportTicket({
     required String name,
     required String email,
     required String phone,
@@ -1103,15 +1113,18 @@ class ProviderApiService {
         'category': category,
       }),
     ).timeout(const Duration(seconds: 12));
-    final data = jsonDecode(response.body);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode >= 400 || data['success'] == false) {
       throw Exception(data['error'] ?? 'Failed to submit support ticket');
     }
+    return data;
   }
 
-  static Future<List<Map<String, dynamic>>> fetchSupportTickets() async {
+  static Future<List<Map<String, dynamic>>> fetchSupportTickets({String? ticketCode}) async {
     try {
-      final uri = Uri.parse('$baseUrl/api/support/ticket');
+      final clean = (ticketCode ?? '').replaceAll(RegExp(r'\D'), '');
+      final qp = clean.length == 6 ? '?ticket_code=$clean' : '';
+      final uri = Uri.parse('$baseUrl/api/support/ticket$qp');
       final response = await http.get(uri, headers: _authHeaders()).timeout(const Duration(seconds: 12));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -1135,6 +1148,51 @@ class ProviderApiService {
     if (response.statusCode >= 400 || data['success'] == false) {
       throw Exception(data['error'] ?? 'Failed to send reply');
     }
+  }
+
+  static Future<Map<String, dynamic>> askPartnerAiAssistant({
+    required String message,
+    List<Map<String, String>> history = const [],
+    String? providerId,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/ai/support-chat');
+    final response = await http
+        .post(
+          uri,
+          headers: _authHeaders(json: true),
+          body: jsonEncode({
+            'message': message.trim(),
+            'role': 'provider',
+            if ((providerId ?? currentSession?.providerId ?? '').isNotEmpty)
+              'provider_id': providerId ?? currentSession!.providerId,
+            'history': history,
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode >= 400 || data['success'] == false) {
+      throw Exception(data['error'] ?? 'Assistant is temporarily unavailable');
+    }
+    return data;
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchPartnerAnnouncements() async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/announcements?audience=provider');
+      final response = await http
+          .get(uri, headers: {'Cache-Control': 'no-cache, no-store'})
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic> && data['announcements'] is List) {
+          return (data['announcements'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return [];
   }
 
   static bool? staticKitchenStatus;
