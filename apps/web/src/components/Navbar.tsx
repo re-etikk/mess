@@ -55,7 +55,11 @@ export default function Navbar() {
         }
         setUserEmail(user.email || '');
         const metaRole = String(user.user_metadata?.role || '').toLowerCase();
-        setSignedInRole(metaRole === 'provider' ? 'provider' : 'customer');
+        if (metaRole === 'admin') {
+          setSignedInRole(null);
+        } else {
+          setSignedInRole(metaRole === 'provider' ? 'provider' : 'customer');
+        }
       } catch {}
     })();
     return () => {
@@ -80,8 +84,10 @@ export default function Navbar() {
 
   const transparentHeroBar = isLanding && !scrolled;
 
+  const homeHref = signedInRole ? '/?preview=home' : '/';
+
   const navLinks = [
-    { href: '/', label: t.nav_home },
+    { href: homeHref, label: t.nav_home },
     { href: '/explore', label: t.nav_explore },
     { href: '/#onboarding', label: t.nav_onboarding },
     { href: '/#pricing', label: t.nav_pricing },
@@ -104,7 +110,7 @@ export default function Navbar() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="h-[72px] flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-3 shrink-0 group">
+            <Link href={homeHref} className="flex items-center gap-3 shrink-0 group">
               <img src="/brand/logo.png" alt="Thali Logo" className="w-9 h-9 object-contain" />
               <div className="flex items-center gap-2.5">
                 <span
@@ -291,7 +297,7 @@ export default function Navbar() {
                     onClick={() => setMobileOpen(false)}
                     className="w-full py-2.5 rounded-xl bg-[#E23744] text-white text-center text-sm font-bold"
                   >
-                    {signedInRole === 'provider' ? 'Open Partner Hub' : 'Open My Dashboard'}
+                    {signedInRole === 'provider' ? 'Open Kitchen Workspace' : 'Open My Workspace'}
                   </Link>
                   <button
                     type="button"

@@ -13,7 +13,7 @@ import { checkRateLimit } from '@/lib/rate-limiter';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  let body: { email?: string; phone?: string; password?: string; role?: string };
+  let body: { email?: string; phone?: string; password?: string; role?: string; portal?: string };
   try {
     body = await req.json();
   } catch {
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   const rawIdentifier = (body.email || body.phone || '').trim();
   const password = body.password;
-  const requestedRole = body.role?.trim().toLowerCase();
+  const requestedRole = (body.role || body.portal || '').trim().toLowerCase() || undefined;
 
   if (!rawIdentifier || !password) {
     return NextResponse.json({ success: false, error: 'Email or phone and password are required.' }, { status: 400 });
@@ -195,17 +195,17 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const token =
-    authSession?.access_token ||
-    signSessionToken({
-      userId: authUser.id,
-      email: resolvedEmail,
-      role: resolvedRole,
-      providerId: providerInfo?.id,
-      name: profileInfo?.display_name || resolvedEmail.split('@')[0],
-    });
+  const signedSessionCookie = signSessionToken({
+    userId: authUser.id,
+    email: resolvedEmail,
+    role: resolvedRole,
+    providerId: providerInfo?.id,
+    name: profileInfo?.display_name || resolvedEmail.split('@')[0],
+  });
 
-  return NextResponse.json({
+  const token = authSession?.access_token || signedSessionCookie;
+
+  const res = NextResponse.json({
     success: true,
     user: {
       id: authUser.id,
@@ -226,4 +226,16 @@ export async function POST(req: NextRequest) {
     expires_at: authSession?.expires_at,
     message: 'Login successful.',
   });
+
+  if (resolvedRole === 'customer' || resolvedRole === 'provider') {
+    res.cookies.set('thali_session_token', signedSessionCookie, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 86400,
+      secure: process.env.NODE_ENV === 'production',
+    });
+  }
+
+  return res;
 }

@@ -8,6 +8,7 @@ import { GET as getInvoice } from '../app/api/invoices/[id]/route';
 import { POST as postSupportTicket, GET as getSupportTicket } from '../app/api/support/ticket/route';
 import { inMemorySupportTickets } from '../lib/support-store';
 import { POST as postAiChat } from '../app/api/ai/support-chat/route';
+import { resolveHomeRedirectTarget } from '../lib/home-redirect';
 
 describe('Thali V5: Short Counter PIN, Genuine PDF Invoices, 6-Digit Support Tokens & AI Chatbot', () => {
   beforeEach(() => {
@@ -179,5 +180,56 @@ describe('Thali V5: Short Counter PIN, Genuine PDF Invoices, 6-Digit Support Tok
     expect(typeof json.reply).toBe('string');
     expect(json.reply.length).toBeGreaterThan(10);
     expect(Array.isArray(json.suggested_actions)).toBe(true);
+  });
+
+  it('keeps `/` on Home when admin session lacks valid gate cookie, and redirects verified workspaces cleanly', async () => {
+    // 1. Stale Supabase admin session without valid `thali_admin_session` gate cookie MUST NOT redirect to `/admin/console`
+    const ungatedAdmin = await resolveHomeRedirectTarget({
+      getCookie: async () => undefined,
+      verifyAdminGate: async () => null,
+      verifySession: () => null,
+      checkAdmin: async () => ({ ok: true, userId: 'admin-1' }),
+      getSupabaseUser: async () => ({ id: 'admin-1', user_metadata: { role: 'admin' } }),
+    });
+    expect(ungatedAdmin).toBeNull();
+
+    // 2. Stale admin user_roles record with blank metadata and no gate cookie also stays on Home
+    const staleAdminRole = await resolveHomeRedirectTarget({
+      getCookie: async () => undefined,
+      verifyAdminGate: async () => null,
+      verifySession: () => null,
+      checkAdmin: async () => ({ ok: true, userId: 'admin-2' }),
+      getSupabaseUser: async () => ({ id: 'admin-2', user_metadata: {} }),
+    });
+    expect(staleAdminRole).toBeNull();
+
+    // 3. Verified `thali_admin_session` cookie matching userId redirects straight to `/admin/console`
+    const unlockedAdmin = await resolveHomeRedirectTarget({
+      getCookie: async (name) => (name === 'thali_admin_session' ? 'valid-gate' : undefined),
+      verifyAdminGate: async (tok) => (tok === 'valid-gate' ? { userId: 'admin-1' } : null),
+      verifySession: () => null,
+      checkAdmin: async () => ({ ok: true, userId: 'admin-1' }),
+      getSupabaseUser: async () => ({ id: 'admin-1', user_metadata: { role: 'admin' } }),
+    });
+    expect(unlockedAdmin).toBe('/admin/console');
+
+    // 4. Customer and Partner sessions redirect to their respective isolated workspaces
+    const partnerTarget = await resolveHomeRedirectTarget({
+      getCookie: async (name) => (name === 'thali_session_token' ? 'partner-tok' : undefined),
+      verifyAdminGate: async () => null,
+      verifySession: () => ({ role: 'provider' }),
+      checkAdmin: async () => ({ ok: false }),
+      getSupabaseUser: async () => null,
+    });
+    expect(partnerTarget).toBe('/provider/portal');
+
+    const customerTarget = await resolveHomeRedirectTarget({
+      getCookie: async () => undefined,
+      verifyAdminGate: async () => null,
+      verifySession: () => null,
+      checkAdmin: async () => ({ ok: false }),
+      getSupabaseUser: async () => ({ id: 'cust-1', user_metadata: { role: 'customer' } }),
+    });
+    expect(customerTarget).toBe('/customer/dashboard');
   });
 });

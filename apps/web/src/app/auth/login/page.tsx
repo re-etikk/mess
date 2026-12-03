@@ -21,10 +21,13 @@ export default function LoginPage() {
     setError('');
     try {
       const supabase = createClient();
-      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
       if (authError) throw authError;
       const nextPath = new URLSearchParams(window.location.search).get('next');
-      const safeNext = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/provider/portal';
+      const role = String(data.user?.user_metadata?.role || '').toLowerCase();
+      const roleDefault =
+        role === 'provider' ? '/provider/portal' : role === 'admin' ? '/admin/login' : '/customer/dashboard';
+      const safeNext = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : roleDefault;
       router.replace(safeNext);
       router.refresh();
     } catch (err) {

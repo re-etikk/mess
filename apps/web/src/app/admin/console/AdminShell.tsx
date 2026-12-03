@@ -241,6 +241,14 @@ export default function AdminShell({
           <div>
             <h1>{titleForPath(pathname)}</h1>
           </div>
+          <Link
+            href="/?preview=home"
+            className="admin-secondary-button"
+            style={{ minHeight: 34, padding: '0 11px' }}
+            title="Preview public Thali storefront"
+          >
+            <span>View Home</span>
+          </Link>
           <button
             type="button"
             onClick={toggleAdminTheme}

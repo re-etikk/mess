@@ -109,7 +109,7 @@ function AdminLoginForm() {
     <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#0F1115] text-[#1C1C1C] dark:text-slate-100 flex flex-col justify-between">
       <header className="border-b border-gray-200/80 dark:border-gray-800 bg-white/80 dark:bg-[#14171D]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/?preview=home" className="flex items-center gap-2.5 group">
             <img src="/brand/logo.png" alt="Thali Logo" className="w-8 h-8 object-contain" />
             <div className="flex flex-col leading-none">
               <span className="text-xl font-black tracking-tight text-[#1C1C1C] dark:text-white">thali</span>
@@ -276,7 +276,7 @@ function AdminLoginForm() {
           </form>
 
           <div className="mt-6 pt-5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-            <Link href="/" className="font-semibold hover:text-[#1C1C1C] dark:hover:text-white transition">
+            <Link href="/?preview=home" className="font-semibold hover:text-[#1C1C1C] dark:hover:text-white transition">
               Back to Thali Home
             </Link>
             <Link href="/partner/login" className="font-semibold text-[#E23744] hover:underline">

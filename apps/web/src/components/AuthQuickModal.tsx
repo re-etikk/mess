@@ -38,6 +38,7 @@ export default function AuthQuickModal({ open, initialTab = 'customer', onClose 
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           password,
+          role: tab === 'partner' ? 'provider' : 'customer',
           portal: tab === 'partner' ? 'provider' : 'customer',
         }),
       });
