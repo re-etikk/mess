@@ -200,8 +200,8 @@ export default function PartnerPlansAndQrTab({
               onChange={(e) => setPlanType(e.target.value as any)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
             >
-              <option value="fixed_period">Fixed Duration Pass</option>
-              <option value="meal_credits">Flex Meal Credits Pass</option>
+              <option value="fixed_period">Early Plan (Monthly / Fixed Schedule)</option>
+              <option value="meal_credits">Premium Flex Plan (Count Rollover)</option>
               <option value="daily">Daily Trial Pass</option>
             </select>
             <input
@@ -305,6 +305,15 @@ export default function PartnerPlansAndQrTab({
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-bold text-slate-950">{p.name}</p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        p.plan_type === 'meal_credits'
+                          ? 'bg-amber-50 text-amber-800'
+                          : 'bg-orange-50 text-orange-800'
+                      }`}
+                    >
+                      {p.plan_type === 'meal_credits' ? 'Premium Flex' : 'Early Plan'}
+                    </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                         p.published !== false ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'

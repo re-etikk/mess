@@ -110,6 +110,7 @@ class HttpMessRepository implements MessRepository {
     double? lat,
     double? lng,
     String? dietary,
+    String? city,
   }) async {
     final qp = <String, String>{};
     if (query.trim().isNotEmpty) qp['q'] = query.trim();
@@ -118,6 +119,7 @@ class HttpMessRepository implements MessRepository {
       qp['lng'] = lng.toString();
     }
     if (dietary != null && dietary.isNotEmpty) qp['dietary'] = dietary;
+    if (city != null && city.trim().isNotEmpty) qp['city'] = city.trim();
 
     final uri = Uri.parse('$baseUrl/api/mess/search').replace(queryParameters: qp.isEmpty ? null : qp);
     http.Response response;
@@ -334,6 +336,17 @@ class HttpMessRepository implements MessRepository {
     throw RepositoryException(message, code: code);
   }
 
+  String _formatIstIso(DateTime dt) {
+    final local = dt.toLocal();
+    final off = local.timeZoneOffset;
+    final sign = off.isNegative ? '-' : '+';
+    final absMin = off.inMinutes.abs();
+    final oh = (absMin ~/ 60).toString().padLeft(2, '0');
+    final om = (absMin % 60).toString().padLeft(2, '0');
+    String p2(int n) => n.toString().padLeft(2, '0');
+    return '${local.year}-${p2(local.month)}-${p2(local.day)}T${p2(local.hour)}:${p2(local.minute)}:${p2(local.second)}$sign$oh:$om';
+  }
+
   @override
   Future<ActiveSubscription> purchasePlan({
     required MealPlan plan,
@@ -379,7 +392,7 @@ class HttpMessRepository implements MessRepository {
               if (deliveryAddress != null && deliveryAddress.isNotEmpty) 'delivery_address': deliveryAddress,
               if (promoCode != null && promoCode.isNotEmpty) 'promo_code': promoCode,
               'discount_paise': discountPaise,
-              if (startsAt != null) 'starts_at': startsAt.toIso8601String(),
+              if (startsAt != null) 'starts_at': _formatIstIso(startsAt),
             }),
           )
           .timeout(const Duration(seconds: 12));
@@ -546,7 +559,7 @@ class HttpMessRepository implements MessRepository {
             if (deliveryInstructions != null && deliveryInstructions.isNotEmpty) 'delivery_instructions': deliveryInstructions,
             'fulfillment_mode': fulfillmentMode,
             if (deliveryAddress != null && deliveryAddress.isNotEmpty) 'delivery_address': deliveryAddress,
-            if (startsAt != null) 'starts_at': startsAt.toIso8601String(),
+            if (startsAt != null) 'starts_at': _formatIstIso(startsAt),
           }),
         )
         .timeout(const Duration(seconds: 15));
@@ -942,6 +955,20 @@ class HttpMessRepository implements MessRepository {
       return (data['predictions'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     }
     return [];
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchPlaceDetails(String placeId) async {
+    if (placeId.trim().isEmpty) return {};
+    final uri = Uri.parse('$baseUrl/api/location/autocomplete?place_id=${Uri.encodeComponent(placeId.trim())}');
+    try {
+      final response = await http.get(uri).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['address'] as Map<String, dynamic>? ?? {};
+      }
+    } catch (_) {}
+    return {};
   }
 
   @override

@@ -54,18 +54,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: quoteRes.error }, { status: quoteRes.status });
     }
 
-    const { currentSub, remainingDays, residualCreditPaise, payablePaise } = quoteRes;
+    const {
+      currentSub,
+      totalDays,
+      elapsedDays,
+      remainingDays,
+      mealsConsumed,
+      usedValuePaise,
+      residualCreditPaise,
+      upgradeFeePaise,
+      payablePaise,
+    } = quoteRes;
+    const targetPriceInr = Math.round(targetPlan.price_paise / 100);
+    const payableInr = Math.round(payablePaise / 100);
 
     return NextResponse.json({
       success: true,
       quote: {
         current_plan_name: currentSub.plan_name || currentSub.plan_name_snapshot || 'Current Pass',
         target_plan_name: targetPlan.name,
+        total_days: totalDays,
+        elapsed_days: elapsedDays,
         days_remaining: remainingDays,
+        meals_consumed: mealsConsumed,
+        remaining_credits: currentSub.remaining_meal_credits ?? null,
         current_price_inr: Math.round(Number(currentSub.price_paid_paise || 0) / 100),
-        target_price_inr: Math.round(targetPlan.price_paise / 100),
+        used_value_inr: Math.round(usedValuePaise / 100),
+        target_price_inr: targetPriceInr,
+        target_plan_price_inr: targetPriceInr,
         residual_credit_inr: Math.round(residualCreditPaise / 100),
-        payable_inr: Math.round(payablePaise / 100),
+        upgrade_fee_inr: Math.round(upgradeFeePaise / 100),
+        payable_inr: payableInr,
+        upgrade_payable_inr: payableInr,
         payable_paise: payablePaise,
       },
     });

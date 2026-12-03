@@ -297,10 +297,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Row(
-                        children: const [
-                          Icon(Icons.search_rounded, size: 19, color: ThaliColors.muted),
-                          SizedBox(width: 9),
-                          Text('Search messes or areas', style: TextStyle(fontSize: 13.5, color: ThaliColors.muted, fontWeight: FontWeight.w500)),
+                        children: [
+                          const Icon(Icons.search_rounded, size: 19, color: ThaliColors.muted),
+                          const SizedBox(width: 9),
+                          Text(appState.t('search_hint'), style: const TextStyle(fontSize: 13.5, color: ThaliColors.muted, fontWeight: FontWeight.w500)),
                         ],
                       ),
                     ),
@@ -314,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              appState.heroHeadline,
+                              appState.localeCode == 'en' ? appState.heroHeadline : appState.t('greeting'),
                               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, height: 1.15),
                             ),
                             const SizedBox(height: 4),
@@ -417,26 +417,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         trailingIcon: Icons.keyboard_arrow_down_rounded,
                         selected: _sortBy.isNotEmpty,
                         onTap: _openSortSheet,
-                      ),
-                      const SizedBox(width: 8),
-                      _FilterChipButton(
-                        label: '3+',
-                        trailingStar: true,
-                        selected: _minRating == 3,
-                        onTap: () {
-                          setState(() => _minRating = _minRating == 3 ? null : 3);
-                          _loadProviders();
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _FilterChipButton(
-                        label: '4+',
-                        trailingStar: true,
-                        selected: _minRating == 4,
-                        onTap: () {
-                          setState(() => _minRating = _minRating == 4 ? null : 4);
-                          _loadProviders();
-                        },
                       ),
                       const SizedBox(width: 8),
                       _FilterChipButton(
@@ -945,7 +925,6 @@ class _FilterChipButton extends StatelessWidget {
     this.selected = false,
     this.icon,
     this.trailingIcon,
-    this.trailingStar = false,
   });
 
   final String label;
@@ -953,7 +932,6 @@ class _FilterChipButton extends StatelessWidget {
   final bool selected;
   final IconData? icon;
   final IconData? trailingIcon;
-  final bool trailingStar;
 
   @override
   Widget build(BuildContext context) {
@@ -978,10 +956,6 @@ class _FilterChipButton extends StatelessWidget {
               label,
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? ThaliColors.primary : ThaliColors.ink),
             ),
-            if (trailingStar) ...[
-              const SizedBox(width: 3),
-              const Icon(Icons.star_rounded, size: 13.5, color: ThaliColors.amber),
-            ],
             if (trailingIcon != null) ...[
               const SizedBox(width: 3),
               Icon(trailingIcon, size: 15, color: selected ? ThaliColors.primary : ThaliColors.ink),

@@ -9,6 +9,7 @@ interface ActiveSub {
   provider_id?: string;
   plan_name_snapshot?: string;
   plan_type_snapshot?: string;
+  price_paid_paise?: number;
   remaining_meal_credits?: number | null;
   expires_at?: string;
 }
@@ -37,7 +38,15 @@ export default function CustomerPlanUpgradeModal({
       .then((r) => r.json())
       .catch(() => ({}))
       .then((pData) => {
-        setPlans(pData?.plans || []);
+        const allPlans = Array.isArray(pData?.plans) ? pData.plans : [];
+        const currentPaid = Number(subscription.price_paid_paise || 0);
+        const higherPlans = allPlans
+          .filter((p: any) => Number(p.price_paise || 0) > currentPaid)
+          .sort((a: any, b: any) => Number(a.price_paise || 0) - Number(b.price_paise || 0));
+        setPlans(higherPlans);
+        if (higherPlans.length > 0 && !selectedPlanId) {
+          setSelectedPlanId(higherPlans[0].id);
+        }
         setLoading(false);
       });
   }, [open, providerId]);
@@ -156,7 +165,7 @@ export default function CustomerPlanUpgradeModal({
                 <h4 className="text-lg font-black text-slate-900">Upgrade Request Submitted!</h4>
                 <p className="text-xs text-slate-600 max-w-sm mx-auto">
                   Your upgrade request has been sent to the mess partner. Pay the net difference of ₹
-                  {quote?.upgrade_payable_inr ?? 0} in cash at the mess counter. Once verified by the mess, your upgraded pass will activate!
+                  {quote?.payable_inr ?? quote?.upgrade_payable_inr ?? 0} in cash at the mess counter. Once verified by the mess, your upgraded pass will activate!
                 </p>
                 <button
                   type="button"
@@ -178,7 +187,7 @@ export default function CustomerPlanUpgradeModal({
                   {loading ? (
                     <p className="text-slate-500">Loading available plans...</p>
                   ) : plans.length === 0 ? (
-                    <p className="text-slate-500">No alternate plans found for this mess partner.</p>
+                    <p className="text-slate-500">You are already on this kitchen&apos;s highest tier plan.</p>
                   ) : (
                     <div className="space-y-2">
                       {plans.map((p) => {
@@ -220,20 +229,26 @@ export default function CustomerPlanUpgradeModal({
                   <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-4 space-y-2">
                     <p className="font-extrabold text-purple-950 flex items-center gap-1.5">
                       <Sparkles size={14} className="text-purple-600" />
-                      Pro-Rata Calculation Breakdown
+                      Prorated Switch Breakdown ({quote.days_remaining ?? 0} days left)
                     </p>
                     <div className="flex justify-between text-slate-700">
-                      <span>Target Plan Price:</span>
-                      <span className="font-bold">₹{quote.target_plan_price_inr}</span>
+                      <span>New Plan Value:</span>
+                      <span className="font-bold">₹{quote.target_price_inr ?? quote.target_plan_price_inr ?? 0}</span>
                     </div>
                     <div className="flex justify-between text-emerald-800 font-medium">
-                      <span>Unused Days/Credits Deducted:</span>
-                      <span>-₹{quote.residual_credit_inr}</span>
+                      <span>Remaining Value Credit ({quote.meals_consumed ?? 0} meals eaten):</span>
+                      <span>-₹{quote.residual_credit_inr ?? 0}</span>
                     </div>
+                    {(quote.upgrade_fee_inr ?? 0) > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Upgrade Platform Charge:</span>
+                        <span className="font-semibold">+₹{quote.upgrade_fee_inr}</span>
+                      </div>
+                    )}
                     <div className="border-t border-purple-200/80 pt-2 flex justify-between items-center">
-                      <span className="font-black text-slate-900">Net Payable Difference:</span>
+                      <span className="font-black text-slate-900">Net Payable Now:</span>
                       <span className="text-lg font-black text-purple-800">
-                        ₹{quote.upgrade_payable_inr}
+                        ₹{quote.payable_inr ?? quote.upgrade_payable_inr ?? 0}
                       </span>
                     </div>
                   </div>

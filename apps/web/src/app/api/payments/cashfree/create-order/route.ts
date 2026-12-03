@@ -11,6 +11,7 @@ import {
   resolveVerifiedUpgradeQuote,
 } from '@/lib/checkout-pricing';
 import { getPlatformAppConfig } from '@/lib/app-config';
+import { normalizeSubscriptionStart } from '@/lib/ist-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -237,9 +238,7 @@ export async function POST(req: NextRequest) {
         ? crypto.randomUUID()
         : `sub-cf-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
-    const requestedStartDt = requestedStart ? new Date(requestedStart) : now;
-    const effectiveStart =
-      isNaN(requestedStartDt.getTime()) || requestedStartDt.getTime() < now.getTime() ? now : requestedStartDt;
+    const effectiveStart = normalizeSubscriptionStart(requestedStart, now);
     const expiresAt = new Date(effectiveStart.getTime() + durDays * 24 * 60 * 60 * 1000);
 
     if (admin && isUuid.test(resolvedCustomerId) && isUuid.test(resolvedProviderId) && isUuid.test(effectivePlanId)) {
@@ -257,6 +256,7 @@ export async function POST(req: NextRequest) {
         remaining_meal_credits: initialCredits,
         starts_at: effectiveStart.toISOString(),
         expires_at: expiresAt.toISOString(),
+        ...(upgradeFromSubId ? { upgrade_from_subscription_id: upgradeFromSubId } : {}),
       };
       try {
         const resExt = await admin.from('subscriptions').insert({

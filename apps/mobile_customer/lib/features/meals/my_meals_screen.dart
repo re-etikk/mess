@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,6 +13,7 @@ import '../../core/services/customer_auth_service.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
+import '../../core/widgets/thali_google_map_view.dart';
 import '../chat/customer_chat_screen.dart';
 import '../scan/scan_screen.dart';
 
@@ -28,6 +31,10 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
 
   bool _hasActiveSubscription = false;
   bool _isBreakDay = false;
+  bool _isPaused = false;
+  String? _upcomingStartDate;
+  int _lastTabIndex = -1;
+  int _lastSubCount = -1;
   int _skipAllowance = 2;
   int _skipsUsed = 0;
   int _remainingSkips = 2;
@@ -39,6 +46,21 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadMeals());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final appState = AppStateScope.of(context);
+    final tabChangedToMe = appState.currentTab == 1 && _lastTabIndex != 1;
+    final subCountChanged = _lastSubCount != -1 && _lastSubCount != appState.activeSubscriptions.length;
+    _lastTabIndex = appState.currentTab;
+    _lastSubCount = appState.activeSubscriptions.length;
+    if ((tabChangedToMe || subCountChanged) && !_loading) {
+      Future.microtask(() {
+        if (mounted) _loadMeals();
+      });
+    }
   }
 
   String _isoDate(DateTime d) =>
@@ -81,6 +103,8 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
       setState(() {
         _hasActiveSubscription = res['has_active_subscription'] == true;
         _isBreakDay = res['is_break_day'] == true;
+        _isPaused = res['is_paused'] == true;
+        _upcomingStartDate = res['upcoming_start_date']?.toString();
         _skipAllowance = (res['skip_allowance'] as num?)?.toInt() ?? 2;
         _skipsUsed = (res['skips_used'] as num?)?.toInt() ?? 0;
         _remainingSkips = (res['remaining_skips'] as num?)?.toInt() ??
@@ -435,9 +459,9 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                               ),
                             ],
                           )
-                        : !_hasActiveSubscription
+                        : !_hasActiveSubscription && _meals.isEmpty
                             ? _buildNoSubscriptionState(appState)
-                            : _isBreakDay || _meals.isEmpty
+                            : (_isBreakDay || _meals.isEmpty)
                                 ? _buildBreakDayState(appState)
                                 : ListView(
                                     physics: const AlwaysScrollableScrollPhysics(
@@ -503,6 +527,19 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
   }
 
   Widget _buildBreakDayState(dynamic appState) {
+    final upcoming = _upcomingStartDate;
+    final hasUpcoming = upcoming != null && upcoming.isNotEmpty;
+    final title = hasUpcoming
+        ? 'Pass begins on $upcoming'
+        : _isPaused
+            ? 'Subscription paused on ${formatDate(_selectedDate)}'
+            : 'No meals on ${formatDate(_selectedDate)}';
+    final subtitle = hasUpcoming
+        ? 'Your active meal plan starts on $upcoming. You can switch to that date or order a single meal today.'
+        : _isPaused
+            ? 'Your meal pass is currently paused for this date. Resume anytime in Subscriptions.'
+            : 'This date is marked as a pause window or non-delivery weekday on your subscription.';
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 118),
@@ -522,17 +559,30 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'No meals on ${formatDate(_selectedDate)}',
+                title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'This date is marked as a pause window or non-delivery weekday on your subscription.',
+              Text(
+                subtitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: ThaliColors.muted, height: 1.45),
+                style: const TextStyle(fontSize: 13, color: ThaliColors.muted, height: 1.45),
               ),
               const SizedBox(height: 18),
+              if (hasUpcoming) ...[
+                MessActionButton(
+                  label: 'Jump to Start Date ($upcoming)',
+                  onPressed: () async {
+                    final parsed = DateTime.tryParse(upcoming);
+                    if (parsed != null) {
+                      setState(() => _selectedDate = parsed);
+                      await _loadMeals();
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
               MessActionButton(
                 label: 'Manage Subscription',
                 secondary: true,
@@ -1417,8 +1467,27 @@ class _MealManageScreenState extends State<MealManageScreen> {
                               borderRadius: BorderRadius.circular(11),
                               child: Stack(
                                 children: [
-                                  const Positioned.fill(
-                                    child: CustomPaint(painter: _VectorStreetMapPainter()),
+                                  Positioned.fill(
+                                    child: ThaliGoogleMapView(
+                                      initialLat: _meal.riderLat ?? _meal.providerLat ?? appState.userLat ?? 28.6273,
+                                      initialLng: _meal.riderLng ?? _meal.providerLng ?? appState.userLng ?? 77.3649,
+                                      zoom: 14,
+                                      interactive: false,
+                                      markers: {
+                                        if (_meal.providerLat != null && _meal.providerLng != null)
+                                          Marker(
+                                            markerId: const MarkerId('kitchen'),
+                                            position: LatLng(_meal.providerLat!, _meal.providerLng!),
+                                            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+                                          ),
+                                        if (_meal.riderLat != null && _meal.riderLng != null)
+                                          Marker(
+                                            markerId: const MarkerId('rider'),
+                                            position: LatLng(_meal.riderLat!, _meal.riderLng!),
+                                            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+                                          ),
+                                      },
+                                    ),
                                   ),
                                   Positioned(
                                     right: 6,
@@ -1431,17 +1500,6 @@ class _MealManageScreenState extends State<MealManageScreen> {
                                         border: Border.all(color: ThaliColors.stroke),
                                       ),
                                       child: const Icon(Icons.open_in_full_rounded, size: 12, color: ThaliColors.ink),
-                                    ),
-                                  ),
-                                  Center(
-                                    child: Container(
-                                      padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(
-                                        color: ThaliColors.primary,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 2),
-                                      ),
-                                      child: const Icon(Icons.storefront_rounded, size: 14, color: Colors.white),
                                     ),
                                   ),
                                 ],
@@ -1909,13 +1967,53 @@ class _SkipConfirmScreenState extends State<_SkipConfirmScreen> {
   }
 }
 
-class _ExtendedMapScreen extends StatelessWidget {
+class _ExtendedMapScreen extends StatefulWidget {
   const _ExtendedMapScreen({required this.meal, required this.customerLocation});
   final DailyMealItem meal;
   final String customerLocation;
 
   @override
+  State<_ExtendedMapScreen> createState() => _ExtendedMapScreenState();
+}
+
+class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
+  late DailyMealItem _meal;
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _meal = widget.meal;
+    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) => _refreshTracking());
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshTracking() async {
+    if (!mounted) return;
+    final st = AppStateScope.of(context, listen: false);
+    if (st.customerId.isEmpty) return;
+    try {
+      final res = await st.repository.fetchCustomerMeals(customerId: st.customerId, dateStr: _meal.serviceDate);
+      final list = (res['meals'] as List?) ?? const [];
+      for (final raw in list) {
+        final item = DailyMealItem.fromJson(Map<String, dynamic>.from(raw as Map));
+        if (item.id == _meal.id || (item.subscriptionId == _meal.subscriptionId && item.slot == _meal.slot)) {
+          if (mounted) setState(() => _meal = item);
+          break;
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
+    final meal = _meal;
     final st = meal.status.toLowerCase();
     final stepIndex = st == 'delivered' || st == 'redeemed'
         ? 3
@@ -1924,10 +2022,17 @@ class _ExtendedMapScreen extends StatelessWidget {
             : st == 'preparing'
                 ? 1
                 : 0;
+    final centerLat = meal.riderLat ?? meal.providerLat ?? appState.userLat ?? 28.6273;
+    final centerLng = meal.riderLng ?? meal.providerLng ?? appState.userLng ?? 77.3649;
 
     return Scaffold(
       backgroundColor: ThaliColors.scaffold,
-      appBar: AppBar(title: Text('${meal.slotLabel} Tracking')),
+      appBar: AppBar(
+        title: Text('${meal.slotLabel} Live Tracking'),
+        actions: [
+          IconButton(onPressed: _refreshTracking, icon: const Icon(Icons.refresh_rounded)),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -1958,18 +2063,45 @@ class _ExtendedMapScreen extends StatelessWidget {
           CardSurface(
             padding: EdgeInsets.zero,
             child: SizedBox(
-              height: 220,
+              height: 260,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(13),
                 child: Stack(
                   children: [
-                    const Positioned.fill(
-                      child: CustomPaint(painter: _VectorStreetMapPainter()),
+                    Positioned.fill(
+                      child: ThaliGoogleMapView(
+                        initialLat: centerLat,
+                        initialLng: centerLng,
+                        zoom: 14.5,
+                        markers: {
+                          if (meal.providerLat != null && meal.providerLng != null)
+                            Marker(
+                              markerId: const MarkerId('kitchen'),
+                              position: LatLng(meal.providerLat!, meal.providerLng!),
+                              infoWindow: InfoWindow(title: meal.providerName, snippet: 'Kitchen'),
+                              icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+                            ),
+                          if (appState.userLat != null && appState.userLng != null)
+                            Marker(
+                              markerId: const MarkerId('customer'),
+                              position: LatLng(appState.userLat!, appState.userLng!),
+                              infoWindow: const InfoWindow(title: 'Your Drop Location'),
+                              icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+                            ),
+                          if (meal.riderLat != null && meal.riderLng != null)
+                            Marker(
+                              markerId: const MarkerId('rider'),
+                              position: LatLng(meal.riderLat!, meal.riderLng!),
+                              infoWindow: InfoWindow(title: meal.riderName ?? 'Rider', snippet: 'Live GPS'),
+                              icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+                            ),
+                        },
+                      ),
                     ),
                     Positioned(
-                      left: 16,
-                      bottom: 14,
-                      right: 16,
+                      left: 12,
+                      bottom: 12,
+                      right: 12,
                       child: CardSurface(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         child: Row(
@@ -1982,27 +2114,30 @@ class _ExtendedMapScreen extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '${meal.providerName}${meal.providerLocality.isNotEmpty ? ' · ${meal.providerLocality}' : ''}${customerLocation.isNotEmpty ? ' -> $customerLocation' : ''}',
+                                    '${meal.providerName}${meal.providerLocality.isNotEmpty ? ' · ${meal.providerLocality}' : ''}${widget.customerLocation.isNotEmpty ? ' -> ${widget.customerLocation}' : ''}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.ink),
                                   ),
                                   if (meal.riderLat != null && meal.riderLng != null)
                                     Text(
-                                      'Live rider GPS: ${meal.riderLat!.toStringAsFixed(4)}, ${meal.riderLng!.toStringAsFixed(4)}',
+                                      'Live rider GPS · Updated recently',
                                       style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: ThaliColors.green),
                                     ),
                                 ],
                               ),
                             ),
-                            if (meal.riderLat != null && meal.riderLng != null)
-                              TextButton(
-                                onPressed: () => launchUrl(
-                                  Uri.parse('https://www.google.com/maps/search/?api=1&query=${meal.riderLat},${meal.riderLng}'),
-                                  mode: LaunchMode.externalApplication,
-                                ),
-                                child: const Text('Maps', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
-                              ),
+                            TextButton(
+                              onPressed: () {
+                                final lat = meal.riderLat ?? meal.providerLat;
+                                final lng = meal.riderLng ?? meal.providerLng;
+                                final uri = (lat != null && lng != null)
+                                    ? Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng')
+                                    : Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${meal.providerName} ${meal.providerLocality}')}');
+                                launchUrl(uri, mode: LaunchMode.externalApplication);
+                              },
+                              child: const Text('Maps', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
+                            ),
                           ],
                         ),
                       ),
@@ -2088,54 +2223,4 @@ class _ExtendedMapScreen extends StatelessWidget {
       ],
     );
   }
-}
-
-class _VectorStreetMapPainter extends CustomPainter {
-  const _VectorStreetMapPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bg = Paint()..color = const Color(0xFFF3F4F6);
-    canvas.drawRect(Offset.zero & size, bg);
-
-    final blockPaint = Paint()..color = const Color(0xFFE5E7EB);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.1, size.height * 0.14, size.width * 0.25, size.height * 0.24), const Radius.circular(6)),
-      blockPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.54, size.height * 0.12, size.width * 0.32, size.height * 0.26), const Radius.circular(6)),
-      blockPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.14, size.height * 0.56, size.width * 0.34, size.height * 0.26), const Radius.circular(6)),
-      blockPaint,
-    );
-
-    final road = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 7
-      ..style = PaintingStyle.stroke;
-    final roadPath = Path()
-      ..moveTo(0, size.height * 0.48)
-      ..quadraticBezierTo(size.width * 0.45, size.height * 0.38, size.width, size.height * 0.54);
-    canvas.drawPath(roadPath, road);
-
-    final vRoad = Path()
-      ..moveTo(size.width * 0.46, 0)
-      ..lineTo(size.width * 0.52, size.height);
-    canvas.drawPath(vRoad, road);
-
-    final route = Paint()
-      ..color = ThaliColors.primary
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke;
-    final routePath = Path()
-      ..moveTo(size.width * 0.24, size.height * 0.44)
-      ..quadraticBezierTo(size.width * 0.45, size.height * 0.38, size.width * 0.68, size.height * 0.5);
-    canvas.drawPath(routePath, route);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

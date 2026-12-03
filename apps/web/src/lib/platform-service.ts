@@ -44,6 +44,7 @@ export interface SubscriptionData {
   status: 'active' | 'expired' | 'cancelled' | 'pending_payment';
   starts_at: string;
   expires_at: string;
+  duration_days?: number;
   remaining_meal_credits?: number | null;
   initial_meal_credits?: number | null;
   price_paid_paise: number;

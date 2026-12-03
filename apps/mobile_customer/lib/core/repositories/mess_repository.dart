@@ -18,6 +18,7 @@ abstract interface class MessRepository {
     double? lat,
     double? lng,
     String? dietary,
+    String? city,
   });
 
   Future<MessProvider?> getProvider(String providerId);
@@ -161,6 +162,7 @@ abstract interface class MessRepository {
   });
 
   Future<List<Map<String, dynamic>>> searchLocations(String query);
+  Future<Map<String, dynamic>> fetchPlaceDetails(String placeId);
   Future<Map<String, dynamic>> reverseGeocode(double lat, double lng);
   Future<List<Map<String, dynamic>>> fetchAddresses(String customerId);
   Future<void> saveAddress(Map<String, dynamic> address);

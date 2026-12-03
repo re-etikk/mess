@@ -5,6 +5,8 @@ import { getAdminClient, noStoreFetch } from '@/lib/supabase/admin';
 import { sanitizePostgrestSearch } from '@/lib/auth-session';
 import { platformStore } from '@/lib/platform-service';
 import { getIstWeekday, isKitchenOpenFromRecord, isUndefinedColumnError } from '@/lib/kitchen-status';
+import { getPlatformAppConfig } from '@/lib/app-config';
+import { isWithinDiscoveryRange, scoreDishQueryMatch } from '@/lib/dish-search-engine';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -120,10 +122,12 @@ export async function GET(req: NextRequest) {
     }
 
     const applySearchFilters = (q: any) => {
-      if (city) {
+      // Only push city filter into SQL when user has NO GPS coordinates;
+      // when GPS lat/lng exist, Haversine dual geo-radius handles cross-sector boundaries without false empties.
+      if (!hasUserCoords && city) {
         const safeCity = sanitizePostgrestSearch(city);
         if (safeCity) {
-          q = q.ilike('city', `%${safeCity}%`);
+          q = q.or(`city.ilike.%${safeCity}%,locality.ilike.%${safeCity}%`);
         }
       }
       if (area) {
@@ -134,6 +138,10 @@ export async function GET(req: NextRequest) {
       }
       return q;
     };
+
+    const appCfg = await getPlatformAppConfig(supabase);
+    const deliveryRadiusKm = Number(appCfg.delivery_radius_km ?? 12.0);
+    const pickupRadiusKm = Number(appCfg.pickup_radius_km ?? 4.5);
 
     const primaryRes = await applySearchFilters(
       supabase
@@ -195,9 +203,17 @@ export async function GET(req: NextRequest) {
       .map((provider: any) => {
         const pId = provider.id;
         const pItems = allItems.filter((i: any) => i.provider_id === pId);
-        const pSlots = allSlots
-          .filter((s: any) => s.provider_id === pId && String(s.name || '').trim().toLowerCase() !== 'all')
-          .sort((a: any, b: any) => (SLOT_ORDER[String(a.name).toLowerCase()] ?? 99) - (SLOT_ORDER[String(b.name).toLowerCase()] ?? 99));
+        const slotSeenNames = new Set<string>();
+        const dedupedSlots = [];
+        for (const s of allSlots.filter((x: any) => x.provider_id === pId && String(x.name || '').trim().toLowerCase() !== 'all')) {
+          const k = String(s.name || '').trim().toLowerCase();
+          if (slotSeenNames.has(k)) continue;
+          slotSeenNames.add(k);
+          dedupedSlots.push(s);
+        }
+        const pSlots = dedupedSlots.sort(
+          (a: any, b: any) => (SLOT_ORDER[String(a.name).toLowerCase()] ?? 99) - (SLOT_ORDER[String(b.name).toLowerCase()] ?? 99)
+        );
         const pHours = allHours.filter((h: any) => h.provider_id === pId);
         const pReviews = allReviews.filter((r: any) => r.provider_id === pId);
         const dbSubCount = allSubs.filter((s: any) => s.provider_id === pId).length;
@@ -320,6 +336,19 @@ export async function GET(req: NextRequest) {
         const startingMealPrice =
           minPaiseCandidates.length > 0 ? Math.max(1, Math.round(Math.min(...minPaiseCandidates) / 100)) : null;
 
+        const searchCorpus = [
+          provider.display_name || '',
+          provider.description || '',
+          provider.locality || '',
+          provider.city || '',
+          ...menus.flatMap((m: any) => [
+            m.slot || '',
+            ...(m.items_included || []),
+            ...(m.items_extra || []).map((e: any) => e.name || ''),
+          ]),
+        ];
+        const queryScore = query ? scoreDishQueryMatch(query, searchCorpus) : 1;
+
         return {
           ...provider,
           rating: avgRating,
@@ -333,28 +362,34 @@ export async function GET(req: NextRequest) {
           menus,
           timings,
           meal_slots: pSlots,
+          _search_score: queryScore,
         };
       })
       .filter((provider: any) => {
-        if (query) {
-          const q = query.toLowerCase();
-          const textMatch =
-            (provider.display_name && provider.display_name.toLowerCase().includes(q)) ||
-            (provider.description && provider.description.toLowerCase().includes(q)) ||
-            (provider.locality && provider.locality.toLowerCase().includes(q)) ||
-            (provider.city && provider.city.toLowerCase().includes(q));
-          const dishMatch = (provider.menus || []).some(
-            (m: any) =>
-              (m.items_included || []).some((x: string) => x.toLowerCase().includes(q)) ||
-              (m.items_extra || []).some((x: any) => String(x.name || '').toLowerCase().includes(q))
-          );
-          if (!textMatch && !dishMatch) return false;
+        // Dual Zomato/Swiggy geo-radius + strict city isolation
+        if (
+          !isWithinDiscoveryRange({
+            hasUserCoords,
+            userCity: city,
+            providerCity: String(provider.city || ''),
+            providerLocality: String(provider.locality || ''),
+            supportsDelivery: provider.supports_delivery === true,
+            distanceKm: provider.distance_km ?? null,
+            deliveryRadiusKm,
+            pickupRadiusKm,
+          })
+        ) {
+          return false;
+        }
+        if (query && (provider._search_score ?? 0) <= 0) {
+          return false;
         }
         if (dietary && dietary !== 'all') {
           const types = (provider.dietary_types as string[]) || [];
           if (types.length > 0) {
-            if (dietary === 'veg' && !types.some((t) => t === 'vegetarian' || t === 'vegan' || t === 'jain')) return false;
-            if (dietary === 'non_veg' && !types.includes('non_vegetarian')) return false;
+            if ((dietary === 'veg' || dietary === 'vegetarian') && !types.some((t) => t === 'vegetarian' || t === 'vegan' || t === 'jain')) return false;
+            if ((dietary === 'non_veg' || dietary === 'non_vegetarian') && !types.includes('non_vegetarian')) return false;
+            if (dietary === 'jain' && !types.includes('jain')) return false;
           }
         }
         if (slotFilter) {
@@ -380,21 +415,23 @@ export async function GET(req: NextRequest) {
     } else if (sortBy === 'distance') {
       results.sort((a: any, b: any) => (a.distance_km ?? 999999) - (b.distance_km ?? 999999));
     } else {
-      // Honest multi-signal ML relevance ranking: open kitchens first, featured spotlight, Bayesian rating + distance + completeness
+      // Honest multi-signal ML relevance ranking: open kitchens, query semantic score, featured spotlight, Bayesian rating + real distance
       const mlScore = (p: any): number => {
         const openBoost = p.is_open_today ? 1000 : 0;
+        const semanticBoost = query ? (Number(p._search_score || 0) * 350) : 0;
         const featuredBoost = p.is_featured === true ? 250 + Math.max(0, 100 - Number(p.featured_rank || 100)) : 0;
         const revCount = Number(p.total_reviews || 0);
         const bayesianRating = revCount > 0 && p.rating != null
           ? (Number(p.rating) * revCount + 3.8 * 2) / (revCount + 2)
           : 3.6;
-        const distPenalty = p.distance_km != null ? Math.min(20, Number(p.distance_km) * 1.5) : 5;
+        const distPenalty = p.distance_km != null ? Math.min(24, Number(p.distance_km) * 2.0) : 25;
         const menuRichness = Math.min(5, (p.menus || []).filter((m: any) => (m.items_included || []).length > 0).length);
         const coverBoost = p.cover_path ? 3 : 0;
-        return openBoost + featuredBoost + bayesianRating * 10 + menuRichness * 2 + coverBoost - distPenalty;
+        return openBoost + semanticBoost + featuredBoost + bayesianRating * 10 + menuRichness * 2 + coverBoost - distPenalty;
       };
       results.sort((a: any, b: any) => mlScore(b) - mlScore(a));
     }
+    results = results.map(({ _search_score, ...rest }: any) => rest);
 
     return NextResponse.json(
       {

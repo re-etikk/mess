@@ -113,19 +113,20 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                 const SizedBox(height: 10),
                 TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Short Description')),
                 const SizedBox(height: 12),
-                const Text('Plan Model', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                const Text('Plan Tier & Model', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 6,
                   children: [
                     ChoiceChip(
-                      label: const Text('Fixed Period'),
+                      label: const Text('Early Plan (Fixed)'),
                       selected: planType == 'fixed_period',
                       selectedColor: ThaliColors.primarySoft,
                       onSelected: (_) => setSheetState(() => planType = 'fixed_period'),
                     ),
                     ChoiceChip(
-                      label: const Text('Meal Tracker'),
+                      label: const Text('Premium Flex (Count Rollover)'),
                       selected: planType == 'meal_credits',
                       selectedColor: ThaliColors.primarySoft,
                       onSelected: (_) => setSheetState(() => planType = 'meal_credits'),
@@ -280,7 +281,7 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                               final name = p['name']?.toString() ?? 'Plan';
                               final price = ((p['price_inr'] ?? p['price'] ?? 0) as num).round();
                               final days = (p['duration_days'] as num?)?.toInt() ?? 30;
-                              final type = p['plan_type']?.toString() == 'meal_credits' ? 'Meal Tracker' : 'Fixed Period';
+                              final type = p['plan_type']?.toString() == 'meal_credits' ? 'Premium Flex (Counts)' : 'Early Plan (Fixed)';
                               final credits = (p['meal_credits'] as num?)?.toInt();
 
                               return CardSurface(

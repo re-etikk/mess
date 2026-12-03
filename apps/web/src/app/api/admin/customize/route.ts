@@ -13,8 +13,11 @@ const ConfigUpdateSchema = z.object({
   active_cities: z.array(z.string().trim().min(2).max(40)).max(50).optional(),
   default_commission_bps: z.number().int().min(0).max(5000).optional(),
   platform_fee_paise: z.number().int().min(0).max(50000).optional(),
+  upgrade_platform_fee_paise: z.number().int().min(0).max(25000).optional(),
   default_delivery_fee_paise: z.number().int().min(0).max(50000).optional(),
   free_delivery_above_paise: z.number().int().min(0).max(500000).optional(),
+  delivery_radius_km: z.number().min(1).max(100).optional(),
+  pickup_radius_km: z.number().min(0.5).max(50).optional(),
   require_provider_approval: z.boolean().optional(),
   customer_maintenance: z.boolean().optional(),
   partner_maintenance: z.boolean().optional(),
@@ -59,6 +62,7 @@ export async function PATCH(req: NextRequest) {
   const touchesMoney =
     d.default_commission_bps !== undefined ||
     d.platform_fee_paise !== undefined ||
+    d.upgrade_platform_fee_paise !== undefined ||
     d.default_delivery_fee_paise !== undefined ||
     d.free_delivery_above_paise !== undefined;
   if (touchesMoney && !hasAdminCapability(access.adminRole, 'billing.manage')) {
@@ -76,8 +80,11 @@ export async function PATCH(req: NextRequest) {
     active_cities: d.active_cities ?? current.active_cities,
     default_commission_bps: d.default_commission_bps ?? current.default_commission_bps,
     platform_fee_paise: d.platform_fee_paise ?? current.platform_fee_paise,
+    upgrade_platform_fee_paise: d.upgrade_platform_fee_paise ?? current.upgrade_platform_fee_paise,
     default_delivery_fee_paise: d.default_delivery_fee_paise ?? current.default_delivery_fee_paise,
     free_delivery_above_paise: d.free_delivery_above_paise ?? current.free_delivery_above_paise,
+    delivery_radius_km: d.delivery_radius_km ?? current.delivery_radius_km,
+    pickup_radius_km: d.pickup_radius_km ?? current.pickup_radius_km,
     require_provider_approval: d.require_provider_approval ?? current.require_provider_approval,
     customer_maintenance: d.customer_maintenance ?? current.customer_maintenance,
     partner_maintenance: d.partner_maintenance ?? current.partner_maintenance,

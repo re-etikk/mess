@@ -76,6 +76,8 @@ export default function PartnerApprovalsAndSubscribersTab({
         onNotify(`${item.customer_name}'s pass is now Active!`);
         await onRefresh();
       }
+    } catch (err: any) {
+      onNotify(err?.message || 'Network error approving counter payment.', true);
     } finally {
       setBusyId(null);
     }
@@ -97,6 +99,8 @@ export default function PartnerApprovalsAndSubscribersTab({
         onNotify(`Declined ${item.customer_name}'s request.`);
         await onRefresh();
       }
+    } catch (err: any) {
+      onNotify(err?.message || 'Network error declining counter payment.', true);
     } finally {
       setBusyId(null);
     }
@@ -268,17 +272,17 @@ export default function PartnerApprovalsAndSubscribersTab({
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => rejectPending(item)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
                     >
-                      <X size={14} /> Decline
+                      <X size={14} /> {busyId === item.id ? 'Processing...' : 'Decline'}
                     </button>
                     <button
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => approvePending(item)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
                     >
-                      <Check size={14} /> Confirm Cash &amp; Activate
+                      <Check size={14} /> {busyId === item.id ? 'Activating...' : 'Confirm Cash & Activate'}
                     </button>
                   </div>
                 </article>

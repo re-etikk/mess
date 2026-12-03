@@ -5,6 +5,7 @@ import { checkRateLimit } from '@/lib/rate-limiter';
 import { sendProviderApprovalNotice } from '@/lib/notifications';
 import { platformStore } from '@/lib/platform-service';
 import { getPlatformAppConfig } from '@/lib/app-config';
+import { geocodeAddressText } from '@/lib/geocoding';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,6 +103,16 @@ export async function POST(req: NextRequest) {
     const requiresApproval = appCfg.require_provider_approval !== false;
     const initialStatus: 'pending_review' | 'active' = requiresApproval ? 'pending_review' : 'active';
 
+    let geoLat: number | null = typeof body.latitude === 'number' && Number.isFinite(body.latitude) ? body.latitude : null;
+    let geoLng: number | null = typeof body.longitude === 'number' && Number.isFinite(body.longitude) ? body.longitude : null;
+    if (geoLat == null || geoLng == null) {
+      const geo = await geocodeAddressText([addressLine1, locality, city, state, pincode !== '000000' ? pincode : ''].filter(Boolean).join(', ')).catch(() => null);
+      if (geo) {
+        geoLat = geo.latitude;
+        geoLng = geo.longitude;
+      }
+    }
+
     const { data: prov, error: provErr } = await admin
       .from('providers')
       .insert({
@@ -115,6 +126,8 @@ export async function POST(req: NextRequest) {
         city: city || locality,
         state,
         pincode,
+        latitude: geoLat,
+        longitude: geoLng,
         supports_pickup: supportsPickup,
         supports_delivery: supportsDelivery,
         status: initialStatus,

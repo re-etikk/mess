@@ -111,4 +111,78 @@ class ThaliTheme {
         ),
         dividerTheme: const DividerThemeData(color: ThaliColors.stroke, thickness: 1, space: 1),
       );
+
+  static ThemeData get dark => ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        fontFamily: 'Urbanist',
+        scaffoldBackgroundColor: const Color(0xFF0F1117),
+        cardColor: const Color(0xFF1A1C24),
+        dividerColor: const Color(0xFF2B2E3B),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: ThaliColors.primary,
+          brightness: Brightness.dark,
+          primary: ThaliColors.primary,
+          onPrimary: Colors.white,
+          secondary: ThaliColors.ink,
+          surface: const Color(0xFF1A1C24),
+          onSurface: const Color(0xFFF3F4F8),
+          surfaceContainerHighest: const Color(0xFF232632),
+          outline: const Color(0xFF2B2E3B),
+          error: ThaliColors.red,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF15171F),
+          foregroundColor: Color(0xFFF3F4F8),
+          elevation: 0,
+          scrolledUnderElevation: 0.4,
+          centerTitle: false,
+          iconTheme: IconThemeData(color: Color(0xFFF3F4F8)),
+          titleTextStyle: TextStyle(
+            fontFamily: 'Urbanist',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFF3F4F8),
+            letterSpacing: -0.2,
+          ),
+        ),
+        textTheme: const TextTheme(
+          displaySmall: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFFF3F4F8), letterSpacing: -0.6),
+          headlineSmall: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFFF3F4F8), letterSpacing: -0.4),
+          titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFFF3F4F8), letterSpacing: -0.2),
+          titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFFF3F4F8)),
+          bodyLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFFD0D4E0)),
+          bodyMedium: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFC4C8D6)),
+          bodySmall: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF98A0B5)),
+          labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF1A1C24),
+          hintStyle: const TextStyle(color: Color(0xFF838AA0), fontSize: 13.5, fontWeight: FontWeight.w500),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF2B2E3B)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF2B2E3B)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: ThaliColors.primary, width: 1.6),
+          ),
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: Color(0xFF1A1C24),
+          surfaceTintColor: Colors.transparent,
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: const Color(0xFF1A1C24),
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFF2B2E3B), thickness: 1, space: 1),
+      );
 }

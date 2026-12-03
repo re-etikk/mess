@@ -114,24 +114,33 @@ export async function POST(req: NextRequest) {
     });
 
     if (admin && isUuid.test(customerId) && isUuid.test(targetPlan.id)) {
+      const baseUpgradeRow = {
+        id: newSubId,
+        customer_id: customerId,
+        provider_id: providerId,
+        plan_id: targetPlan.id,
+        status: 'pending_payment',
+        plan_type_snapshot: targetPlan.plan_type,
+        plan_name_snapshot: targetPlan.name,
+        terms_version_snapshot: targetPlan.terms_version,
+        price_paid_paise: payablePaise,
+        initial_meal_credits: targetPlan.meal_credits,
+        remaining_meal_credits: targetPlan.meal_credits,
+        starts_at: now.toISOString(),
+        expires_at: expiresIso,
+        payment_mode: paymentMode,
+        delivery_instructions: currentSub.delivery_instructions || null,
+        upgrade_from_subscription_id: subscriptionId,
+      };
       try {
-        await admin.from('subscriptions').insert({
-          id: newSubId,
-          customer_id: customerId,
-          provider_id: providerId,
-          plan_id: targetPlan.id,
-          status: 'pending_payment',
-          plan_type_snapshot: targetPlan.plan_type,
-          plan_name_snapshot: targetPlan.name,
-          terms_version_snapshot: targetPlan.terms_version,
-          price_paid_paise: payablePaise,
-          initial_meal_credits: targetPlan.meal_credits,
-          remaining_meal_credits: targetPlan.meal_credits,
-          starts_at: now.toISOString(),
-          expires_at: expiresIso,
-          payment_mode: paymentMode,
-          delivery_instructions: currentSub.delivery_instructions || null,
+        const extIns = await admin.from('subscriptions').insert({
+          ...baseUpgradeRow,
+          duration_days: targetPlan.duration_days,
+          upgrade_details: upgradeDetails,
         });
+        if (extIns.error) {
+          await admin.from('subscriptions').insert(baseUpgradeRow);
+        }
       } catch (e) {
         console.warn('DB error inserting upgrade sub:', e);
       }

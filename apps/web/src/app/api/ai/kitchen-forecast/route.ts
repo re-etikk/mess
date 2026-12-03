@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
           .then((r) => r, () => ({ data: [] as any[] })),
         admin
           .from('meal_redemptions')
-          .select('id,customer_id,redeemed_at,meal_bookings(service_date,meal_slots(name))')
+          .select('id,customer_id,subscription_id,meal_slot_id,redeemed_at,meal_slots:meal_slot_id(name),meal_bookings(service_date,meal_slots(name))')
           .eq('provider_id', providerId)
           .gte('redeemed_at', sinceIso)
           .then((r) => r, () => ({ data: [] as any[] })),

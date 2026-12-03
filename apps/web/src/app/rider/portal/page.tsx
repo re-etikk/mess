@@ -25,7 +25,7 @@ export default function RiderPortalPage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [riderName, setRiderName] = useState('');
   const [providerName, setProviderName] = useState('');
-  const [slot, setSlot] = useState<'BREAKFAST' | 'LUNCH' | 'DINNER'>('LUNCH');
+  const [slot, setSlot] = useState<'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER'>('LUNCH');
   const [orders, setOrders] = useState<RiderOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -37,8 +37,8 @@ export default function RiderPortalPage() {
 
   useEffect(() => {
     const hr = new Date().getHours();
-    const initialSlot: 'BREAKFAST' | 'LUNCH' | 'DINNER' =
-      hr < 11 ? 'BREAKFAST' : hr < 16 ? 'LUNCH' : 'DINNER';
+    const initialSlot: 'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER' =
+      hr < 11 ? 'BREAKFAST' : hr < 16 ? 'LUNCH' : hr < 19 ? 'SNACKS' : 'DINNER';
     setSlot(initialSlot);
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -302,8 +302,8 @@ export default function RiderPortalPage() {
       </header>
 
       <div className="max-w-md mx-auto px-4 mt-4 space-y-3">
-        <div className="grid grid-cols-3 gap-2">
-          {(['BREAKFAST', 'LUNCH', 'DINNER'] as const).map((s) => (
+        <div className="grid grid-cols-4 gap-1.5">
+          {(['BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'] as const).map((s) => (
             <button
               key={s}
               onClick={() => {

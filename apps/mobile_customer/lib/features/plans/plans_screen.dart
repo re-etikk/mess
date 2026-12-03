@@ -422,7 +422,10 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                     label: 'Upgrade',
                     secondary: true,
                     height: 44,
-                    onPressed: () => PlanUpgradeSheet.show(context, sub),
+                    onPressed: () async {
+                      await PlanUpgradeSheet.show(context, sub);
+                      if (mounted) await _refreshSubscriptions();
+                    },
                   ),
                 ),
               ],
@@ -913,9 +916,16 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                       ListTile(
                         leading: const Icon(Icons.upgrade_rounded, color: ThaliColors.primary),
                         title: const Text('Upgrade Plan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                        subtitle: const Text('Switch to another plan at this mess', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                        subtitle: const Text('Switch to a higher tier with balance credit', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
                         trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => PlanUpgradeSheet.show(context, _sub),
+                        onTap: () async {
+                          await PlanUpgradeSheet.show(context, _sub);
+                          if (mounted) {
+                            final st = AppStateScope.of(context, listen: false);
+                            await st.refreshSubscriptionsFromServer();
+                            if (mounted) Navigator.pop(context);
+                          }
+                        },
                       ),
                       const Divider(height: 1),
                       ListTile(

@@ -14,10 +14,12 @@ class CreateSubscriptionScreen extends StatefulWidget {
     super.key,
     required this.provider,
     this.forceSubscriptionMode,
+    this.initialPlan,
   });
 
   final MessProvider provider;
   final bool? forceSubscriptionMode;
+  final MealPlan? initialPlan;
 
   @override
   State<CreateSubscriptionScreen> createState() => _CreateSubscriptionScreenState();
@@ -30,7 +32,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
 
   MealPlan? _selectedPlan;
   final Set<int> _deliveryDays = {1, 2, 3, 4, 5, 6}; // Mon..Sat
-  DateTime _startDate = DateTime.now().add(const Duration(days: 1));
+  late DateTime _startDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   final Map<String, String> _preferredTimes = {
     'breakfast': '07:30 AM - 08:30 AM',
     'lunch': '12:00 PM - 01:00 PM',
@@ -43,6 +45,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
   int _expectedWeeklySkips = 1;
   Map<String, dynamic>? _aiRecommendation;
   bool _loadingRecommendation = false;
+  final _addressController = TextEditingController();
   final _instructionsController = TextEditingController();
   final _promoController = TextEditingController();
   List<Map<String, dynamic>> _availablePromos = const [];
@@ -65,7 +68,9 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
     if (!widget.provider.supportsDelivery) {
       _packaging = 'dine_in';
     }
-    if (widget.provider.plans.isNotEmpty) {
+    if (widget.initialPlan != null) {
+      _selectedPlan = widget.initialPlan;
+    } else if (widget.provider.plans.isNotEmpty) {
       _selectedPlan = _pickSensibleDefaultPlan(widget.provider.plans);
     }
   }
@@ -135,6 +140,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
 
   @override
   void dispose() {
+    _addressController.dispose();
     _instructionsController.dispose();
     _promoController.dispose();
     super.dispose();
@@ -156,9 +162,10 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
               children: [
                 const Text('Choose start delivery day', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
                 const SizedBox(height: 12),
-                for (int i = 0; i < 6; i++) ...[
+                for (int i = 0; i < 7; i++) ...[
                   Builder(builder: (_) {
-                    final d = DateTime(now.year, now.month, now.day + i + 1);
+                    final d = DateTime(now.year, now.month, now.day + i);
+                    final isToday = i == 0;
                     final isSel = temp.year == d.year && temp.month == d.month && temp.day == d.day;
                     return InkWell(
                       onTap: () => setModalState(() => temp = d),
@@ -171,7 +178,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          formatDate(d),
+                          isToday ? 'Today · ${formatDate(d)} (Starts Immediately)' : formatDate(d),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -256,6 +263,13 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
     return slotsMap;
   }
 
+  String _resolvedDeliveryAddress(AppState state) {
+    final detail = _addressController.text.trim();
+    if (detail.isEmpty) return state.location;
+    if (state.location.isEmpty) return detail;
+    return '$detail, ${state.location}';
+  }
+
   Future<void> _submitSingleMealOrder(int netTotalInr) async {
     final state = AppStateScope.of(context);
     if (state.mealCart.isEmpty) return;
@@ -277,7 +291,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           packagingPreference: _packaging,
           deliveryInstructions: _instructionsController.text.trim(),
           fulfillmentMode: _fulfillmentMode,
-          deliveryAddress: _fulfillmentMode == 'delivery' ? state.location : null,
+          deliveryAddress: _fulfillmentMode == 'delivery' ? _resolvedDeliveryAddress(state) : null,
           startsAt: DateTime.now(),
         );
         setState(() {
@@ -295,7 +309,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           selectedSlots: slotsMap,
           packagingPreference: _packaging,
           fulfillmentMode: _fulfillmentMode,
-          deliveryAddress: _fulfillmentMode == 'delivery' ? state.location : null,
+          deliveryAddress: _fulfillmentMode == 'delivery' ? _resolvedDeliveryAddress(state) : null,
           deliveryInstructions: _instructionsController.text.trim(),
           promoCode: _appliedPromo,
         );
@@ -339,7 +353,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           packagingPreference: _packaging,
           deliveryInstructions: _instructionsController.text.trim(),
           fulfillmentMode: _fulfillmentMode,
-          deliveryAddress: _fulfillmentMode == 'delivery' ? state.location : null,
+          deliveryAddress: _fulfillmentMode == 'delivery' ? _resolvedDeliveryAddress(state) : null,
           startsAt: _startDate,
         );
         final subMap = verified['subscription'] as Map<String, dynamic>?;
@@ -358,7 +372,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           packagingPreference: _packaging,
           deliveryInstructions: _instructionsController.text.trim(),
           fulfillmentMode: _fulfillmentMode,
-          deliveryAddress: _fulfillmentMode == 'delivery' ? state.location : null,
+          deliveryAddress: _fulfillmentMode == 'delivery' ? _resolvedDeliveryAddress(state) : null,
           promoCode: _appliedPromo,
           discountPaise: _discountInr * 100,
           startsAt: _startDate,
@@ -633,37 +647,55 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
             ),
         if (multiDayPlans.isNotEmpty) ...[
           const SizedBox(height: 8),
-          CardSurface(
-            color: ThaliColors.primarySoft.withValues(alpha: 0.45),
-            borderColor: ThaliColors.primary.withValues(alpha: 0.28),
-            onTap: () {
-              setState(() {
-                _isSubscriptionMode = true;
-                _discountInr = 0;
-                _appliedPromo = '';
-                _promoMessage = null;
-              });
-              _refreshRecommendation();
-            },
-            padding: const EdgeInsets.all(13),
-            child: Row(
-              children: [
-                const Icon(Icons.calendar_month_outlined, size: 20, color: ThaliColors.primary),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Eat daily at this kitchen?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                      Text('Optional · Compare weekly or monthly plans to save', style: TextStyle(fontSize: 11.5, color: ThaliColors.body)),
-                    ],
+          Builder(builder: (_) {
+            final bestPlan = multiDayPlans.reduce((a, b) => a.price < b.price ? a : b);
+            final singlePerPlate = (state.mealCart.values.where((e) => e.total > 0).isNotEmpty
+                    ? state.mealCart.values.where((e) => e.total > 0).first.basePrice
+                    : (widget.provider.startingMealPrice ?? 80))
+                .clamp(20, 500);
+            final planPerMeal = bestPlan.effectivePerMealInr ?? singlePerPlate;
+            final monthlyEstSave = ((singlePerPlate - planPerMeal) * (bestPlan.includedMeals ?? bestPlan.durationDays)).clamp(0, 50000);
+            return CardSurface(
+              color: ThaliColors.primarySoft.withValues(alpha: 0.45),
+              borderColor: ThaliColors.primary.withValues(alpha: 0.28),
+              onTap: () {
+                setState(() {
+                  _isSubscriptionMode = true;
+                  _selectedPlan = bestPlan;
+                  _discountInr = 0;
+                  _appliedPromo = '';
+                  _promoMessage = null;
+                });
+                _refreshRecommendation();
+              },
+              padding: const EdgeInsets.all(13),
+              child: Row(
+                children: [
+                  const Icon(Icons.savings_outlined, size: 20, color: ThaliColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          monthlyEstSave > 0
+                              ? 'Switch to ${bestPlan.tierDisplayName} & save ~₹$monthlyEstSave'
+                              : 'Order daily here? Compare Early & Premium passes',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                        ),
+                        Text(
+                          'Optional · Just ₹$planPerMeal/meal with ${bestPlan.name} (Today-only stays active above)',
+                          style: const TextStyle(fontSize: 11.5, color: ThaliColors.body),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const Text('View Plans', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: ThaliColors.primary),
-              ],
-            ),
-          ),
+                  const Text('Compare', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: ThaliColors.primary),
+                ],
+              ),
+            );
+          }),
         ],
       ],
     );
@@ -701,14 +733,14 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        if (state.mealCart.isNotEmpty) ...[
-          const Text('Preferred Meal Slots', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        if (state.mealCart.values.any((e) => e.total > 0)) ...[
+          const Text('Selected Daily Slots (Carry Over)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
-              for (final item in state.mealCart.values)
+              for (final item in state.mealCart.values.where((e) => e.total > 0))
                 Chip(
                   label: Text('${item.slotLabel} ×${item.quantity}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                   backgroundColor: ThaliColors.card,
@@ -718,7 +750,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        const Text('Choose Your Plan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        const Text('Choose Your Pass', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
         const SizedBox(height: 8),
         if (widget.provider.plans.isEmpty)
           const CardSurface(child: Text('No subscription plans published by this mess yet.', style: TextStyle(color: ThaliColors.muted)))
@@ -742,8 +774,33 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                          Text(p.description.isNotEmpty ? p.description : p.durationLabel, style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted)),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: p.type == SubscriptionType.mealTracker ? ThaliColors.amberSoft : ThaliColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  p.tierDisplayName,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: p.type == SubscriptionType.mealTracker ? ThaliColors.amberDark : ThaliColors.primaryDark,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '${p.description.isNotEmpty ? p.description : p.durationLabel}${p.effectivePerMealInr != null ? ' · ~₹${p.effectivePerMealInr}/meal' : ''}',
+                            style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                          ),
                         ],
                       ),
                     ),
@@ -868,10 +925,10 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: const Icon(Icons.home_outlined, color: ThaliColors.primary),
-                title: Text(widget.provider.supportsDelivery ? 'Delivery Area' : 'Kitchen Location', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                title: Text(_fulfillmentMode == 'delivery' ? 'Delivery Pin & Area' : 'Kitchen Location', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 subtitle: Text(
-                  widget.provider.supportsDelivery
-                      ? (state.location.isEmpty ? 'Set location' : state.location)
+                  _fulfillmentMode == 'delivery'
+                      ? (state.location.isEmpty ? 'Tap to drop pin on Google Maps' : '${state.location}${state.userLat != null ? ' (Map Pin Set)' : ''}')
                       : (widget.provider.address ?? widget.provider.area),
                 ),
                 trailing: widget.provider.supportsDelivery ? const Icon(Icons.chevron_right_rounded) : null,
@@ -879,6 +936,16 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                     ? () => Navigator.push(context, messRoute(const ProfileLocationSetupScreen(locationOnly: true)))
                     : null,
               ),
+              if (_fulfillmentMode == 'delivery') ...[
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _addressController,
+                  decoration: const InputDecoration(
+                    labelText: 'Flat / Hostel / House No. & Landmark',
+                    hintText: 'e.g. Room 204, Krishna Hostel, Gate 2',
+                  ),
+                ),
+              ],
               if (_isSubscriptionMode) ...[
                 const Divider(),
                 ListTile(

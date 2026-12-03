@@ -7,8 +7,11 @@ export interface PlatformAppConfig {
   active_cities: string[];
   default_commission_bps: number;
   platform_fee_paise: number;
+  upgrade_platform_fee_paise: number;
   default_delivery_fee_paise: number;
   free_delivery_above_paise: number;
+  delivery_radius_km: number;
+  pickup_radius_km: number;
   require_provider_approval: boolean;
   customer_maintenance: boolean;
   partner_maintenance: boolean;
@@ -34,8 +37,11 @@ export const DEFAULT_APP_CONFIG: PlatformAppConfig = {
   active_cities: ['Noida', 'Bengaluru', 'Delhi', 'Gurugram', 'Pune', 'Hyderabad'],
   default_commission_bps: 0,
   platform_fee_paise: 0,
+  upgrade_platform_fee_paise: 2500,
   default_delivery_fee_paise: 0,
   free_delivery_above_paise: 0,
+  delivery_radius_km: 12.0,
+  pickup_radius_km: 4.5,
   require_provider_approval: true,
   customer_maintenance: false,
   partner_maintenance: false,
@@ -90,6 +96,10 @@ function mergeConfig(base: PlatformAppConfig, raw: Record<string, any>): Platfor
       raw.default_commission_bps !== undefined ? Math.max(0, Number(raw.default_commission_bps)) : base.default_commission_bps,
     platform_fee_paise:
       raw.platform_fee_paise !== undefined ? Math.max(0, Number(raw.platform_fee_paise)) : base.platform_fee_paise,
+    upgrade_platform_fee_paise:
+      raw.upgrade_platform_fee_paise !== undefined
+        ? Math.max(0, Number(raw.upgrade_platform_fee_paise))
+        : base.upgrade_platform_fee_paise,
     default_delivery_fee_paise:
       raw.default_delivery_fee_paise !== undefined
         ? Math.max(0, Number(raw.default_delivery_fee_paise))
@@ -98,6 +108,14 @@ function mergeConfig(base: PlatformAppConfig, raw: Record<string, any>): Platfor
       raw.free_delivery_above_paise !== undefined
         ? Math.max(0, Number(raw.free_delivery_above_paise))
         : base.free_delivery_above_paise,
+    delivery_radius_km:
+      raw.delivery_radius_km !== undefined && Number(raw.delivery_radius_km) > 0
+        ? Math.min(100, Number(raw.delivery_radius_km))
+        : base.delivery_radius_km,
+    pickup_radius_km:
+      raw.pickup_radius_km !== undefined && Number(raw.pickup_radius_km) > 0
+        ? Math.min(50, Number(raw.pickup_radius_km))
+        : base.pickup_radius_km,
     require_provider_approval:
       typeof raw.require_provider_approval === 'boolean' ? raw.require_provider_approval : base.require_provider_approval,
     customer_maintenance:

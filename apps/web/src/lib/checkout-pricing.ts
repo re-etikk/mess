@@ -1,6 +1,79 @@
 import { platformStore } from './platform-service';
 import { evaluatePromoCode } from './promo-engine';
+import { getPlatformAppConfig } from './app-config';
 import type { getAdminClient } from './supabase/admin';
+
+const DEFAULT_UPGRADE_PLATFORM_FEE_PAISE = 2500; // ₹25 Hotstar-style switch convenience charge
+
+export interface ProratedUpgradeInput {
+  currentPlanType: 'fixed_period' | 'meal_credits';
+  pricePaidPaise: number;
+  durationDays: number;
+  elapsedDays: number;
+  remainingDays: number;
+  mealsConsumed: number;
+  dailyMealLimit?: number;
+  initialMealCredits?: number | null;
+  remainingMealCredits?: number | null;
+  targetPlanPricePaise: number;
+  upgradeFeePaise?: number;
+}
+
+export interface ProratedUpgradeMath {
+  usedValuePaise: number;
+  residualCreditPaise: number;
+  upgradeFeePaise: number;
+  payablePaise: number;
+  unusedFraction: number;
+}
+
+/**
+ * Pure Hotstar-style dual-consumption bounded proration formula:
+ * - For fixed_period ('Early Plan'): takes max(timeElapsedRatio, mealConsumptionRatio)
+ *   so heavy consumers cannot drain credits before upgrading, while idle time decays fairly.
+ * - For meal_credits ('Premium Flex'): prorates strictly by remaining unused meal credits
+ *   within validity window.
+ * - Adds small configurable upgrade platform fee (default ₹25).
+ */
+export function computeProratedUpgradeQuote(input: ProratedUpgradeInput): ProratedUpgradeMath {
+  const paid = Math.max(0, Math.round(input.pricePaidPaise));
+  const totalDays = Math.max(1, Math.round(input.durationDays));
+  const elapsed = Math.min(totalDays, Math.max(0, input.elapsedDays));
+  const remainingDays = Math.max(0, input.remainingDays);
+  const consumed = Math.max(0, Math.round(input.mealsConsumed));
+  const feePaise = Math.max(0, Math.round(input.upgradeFeePaise ?? DEFAULT_UPGRADE_PLATFORM_FEE_PAISE));
+
+  let unusedFraction = 0;
+  if (remainingDays > 0 && paid > 0) {
+    if (input.currentPlanType === 'meal_credits') {
+      const initialCredits = Math.max(1, Math.round(input.initialMealCredits ?? 30));
+      const remCredits = Math.min(
+        initialCredits,
+        Math.max(0, Math.round(input.remainingMealCredits ?? initialCredits - consumed))
+      );
+      unusedFraction = remCredits / initialCredits;
+    } else {
+      const dailyLimit = Math.min(4, Math.max(1, Math.round(input.dailyMealLimit ?? 2)));
+      const timeUsedRatio = elapsed / totalDays;
+      const mealUsedRatio = consumed / (totalDays * dailyLimit);
+      const effectiveUsed = Math.min(1, Math.max(timeUsedRatio, mealUsedRatio));
+      unusedFraction = Math.max(0, 1 - effectiveUsed);
+    }
+  }
+
+  const usedValuePaise = Math.round(paid * (1 - unusedFraction));
+  const residualCreditPaise = Math.max(0, paid - usedValuePaise);
+  const gapPaise = Math.max(0, Math.round(input.targetPlanPricePaise) - residualCreditPaise);
+  const payablePaise = Math.max(feePaise, gapPaise + feePaise);
+
+  return {
+    usedValuePaise,
+    residualCreditPaise,
+    upgradeFeePaise: feePaise,
+    payablePaise,
+    unusedFraction,
+  };
+}
 
 type AdminClient = NonNullable<ReturnType<typeof getAdminClient>>;
 
@@ -141,33 +214,74 @@ export async function resolveVerifiedUpgradeQuote({
     return { ok: false as const, status: 400 as const, error: 'Only active subscriptions can be upgraded.' };
   }
 
+  const pricePaidPaise = Math.max(0, Number(currentSub.price_paid_paise || 0));
+  if (targetPlan.price_paise <= pricePaidPaise) {
+    return {
+      ok: false as const,
+      status: 400 as const,
+      error: `Upgrade must select a higher-tier plan priced above ₹${Math.round(pricePaidPaise / 100)}.`,
+    };
+  }
+
   const now = Date.now();
   const expiresMs = currentSub.expires_at ? new Date(currentSub.expires_at).getTime() : now;
   const startsMs = currentSub.starts_at ? new Date(currentSub.starts_at).getTime() : now - 30 * 86400000;
   const remainingMs = Math.max(0, expiresMs - now);
   const remainingDays = Math.ceil(remainingMs / 86400000);
   const totalDays = Math.max(1, Number(currentSub.duration_days || 0) || Math.ceil((expiresMs - startsMs) / 86400000));
-  const pricePaidPaise = Math.max(0, Number(currentSub.price_paid_paise || 0));
+  const elapsedMs = Math.max(0, now - startsMs);
+  const elapsedDays = Math.min(totalDays, Math.floor(elapsedMs / 86400000));
 
-  let unusedFraction = 0;
-  const pType = currentSub.plan_type || currentSub.plan_type_snapshot;
-  if (pType === 'meal_credits') {
-    const remainingCredits = Number(currentSub.remaining_meal_credits ?? 0);
-    const initialCredits = Math.max(1, Number(currentSub.initial_meal_credits ?? 30));
-    unusedFraction = Math.min(1, Math.max(0, remainingCredits / initialCredits));
-  } else {
-    unusedFraction = Math.min(1, Math.max(0, remainingDays / totalDays));
+  let mealsConsumed = 0;
+  let dailyLimit = 2;
+  if (admin && subscriptionId) {
+    try {
+      const [{ count: redCount }, { data: planMeta }] = await Promise.all([
+        admin
+          .from('meal_redemptions')
+          .select('id', { count: 'exact', head: true })
+          .eq('subscription_id', subscriptionId),
+        currentSub.plan_id
+          ? admin.from('subscription_plans').select('daily_meal_limit').eq('id', currentSub.plan_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      mealsConsumed = Number(redCount || 0);
+      if (planMeta?.daily_meal_limit) {
+        dailyLimit = Number(planMeta.daily_meal_limit);
+      }
+    } catch {}
   }
 
-  const residualCreditPaise = Math.round(pricePaidPaise * unusedFraction);
-  const payablePaise = Math.max(0, targetPlan.price_paise - residualCreditPaise);
+  const pType: 'fixed_period' | 'meal_credits' =
+    (currentSub.plan_type || currentSub.plan_type_snapshot) === 'meal_credits' ? 'meal_credits' : 'fixed_period';
+  const appCfg = await getPlatformAppConfig(admin);
+  const upgradeFeePaise = Math.max(0, Number(appCfg.upgrade_platform_fee_paise ?? DEFAULT_UPGRADE_PLATFORM_FEE_PAISE));
+
+  const math = computeProratedUpgradeQuote({
+    currentPlanType: pType,
+    pricePaidPaise,
+    durationDays: totalDays,
+    elapsedDays,
+    remainingDays,
+    mealsConsumed,
+    dailyMealLimit: dailyLimit,
+    initialMealCredits: currentSub.initial_meal_credits,
+    remainingMealCredits: currentSub.remaining_meal_credits,
+    targetPlanPricePaise: targetPlan.price_paise,
+    upgradeFeePaise,
+  });
 
   return {
     ok: true as const,
     currentSub,
+    totalDays,
+    elapsedDays,
     remainingDays,
-    residualCreditPaise,
-    payablePaise,
+    mealsConsumed,
+    usedValuePaise: math.usedValuePaise,
+    residualCreditPaise: math.residualCreditPaise,
+    upgradeFeePaise: math.upgradeFeePaise,
+    payablePaise: math.payablePaise,
   };
 }
 

@@ -151,8 +151,11 @@ export async function GET(req: NextRequest) {
       if (s.starts_at && new Date(s.starts_at).getTime() > serviceStartMs) return false;
       if (s.expires_at && new Date(s.expires_at).getTime() < serviceEndMs) return false;
       const cfg = s.selected_slots;
-      if (cfg && typeof cfg === 'object' && Object.keys(cfg).length > 0 && !cfg[slotFilter.toLowerCase()]) {
-        return false;
+      if (cfg && typeof cfg === 'object' && Object.keys(cfg).length > 0) {
+        const slotEntry = cfg[slotFilter.toLowerCase()];
+        if (!slotEntry || (typeof slotEntry === 'object' && slotEntry.enabled === false)) {
+          return false;
+        }
       }
       const rDays =
         Array.isArray(s.repeat_days) && s.repeat_days.length > 0

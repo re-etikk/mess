@@ -136,7 +136,11 @@ class CustomerAuthService {
         name: user['name']?.toString() ?? '',
         token: data['token']?.toString() ?? '',
         refreshToken: data['refresh_token']?.toString() ?? '',
-        needsProfileSetup: (user['name']?.toString().trim().isEmpty ?? true),
+        foodPreference: user['food_preference']?.toString() ?? 'veg',
+        locality: user['locality']?.toString() ?? '',
+        city: user['city']?.toString() ?? '',
+        needsProfileSetup: (user['name']?.toString().trim().isEmpty ?? true) ||
+            (user['locality']?.toString().trim().isEmpty ?? true),
       );
     }
     throw Exception(data['error'] ?? data['message'] ?? 'Login failed. Please check credentials.');

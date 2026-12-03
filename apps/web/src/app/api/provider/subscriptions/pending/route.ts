@@ -39,6 +39,10 @@ export async function GET(req: NextRequest) {
           price_paid_paise,
           initial_meal_credits,
           remaining_meal_credits,
+          duration_days,
+          starts_at,
+          upgrade_from_subscription_id,
+          upgrade_details,
           created_at,
           profiles:customer_id (
             display_name,
@@ -51,7 +55,7 @@ export async function GET(req: NextRequest) {
 
       if (!error && dbSubs) {
         for (const sub of dbSubs) {
-          if (sub.payment_mode === 'online') continue;
+          if (sub.payment_mode === 'online' || sub.payment_mode === 'cashfree_online') continue;
           seenIds.add(sub.id);
           const profile = Array.isArray(sub.profiles) ? sub.profiles[0] : sub.profiles;
           pendingList.push({
@@ -65,8 +69,12 @@ export async function GET(req: NextRequest) {
             plan_type: sub.plan_type_snapshot || 'fixed_period',
             price_paise: sub.price_paid_paise || 0,
             price_inr: (sub.price_paid_paise || 0) / 100,
+            duration_days: sub.duration_days || 30,
+            starts_at: sub.starts_at,
             status: sub.status,
             payment_mode: sub.payment_mode || 'counter_cash',
+            upgrade_from_subscription_id: sub.upgrade_from_subscription_id || null,
+            upgrade_details: sub.upgrade_details || null,
             created_at: sub.created_at,
           });
         }
@@ -78,7 +86,13 @@ export async function GET(req: NextRequest) {
 
   // 2. Check platformStore
   for (const [id, sub] of platformStore.subscriptions.entries()) {
-    if (sub.provider_id === providerId && sub.status === 'pending_payment' && !seenIds.has(id)) {
+    if (
+      sub.provider_id === providerId &&
+      sub.status === 'pending_payment' &&
+      sub.payment_mode !== 'online' &&
+      (sub as any).payment_mode !== 'cashfree_online' &&
+      !seenIds.has(id)
+    ) {
       seenIds.add(id);
       pendingList.push({
         id: sub.id,

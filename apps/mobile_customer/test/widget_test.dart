@@ -65,6 +65,7 @@ class _StubRepository extends HttpMessRepository {
     double? lat,
     double? lng,
     String? dietary,
+    String? city,
   }) async =>
       const [];
 
@@ -264,14 +265,16 @@ void main() {
     expect(find.text('Order Meal'), findsOneWidget);
     expect(find.text('₹30'), findsAtLeastNWidgets(2));
     expect(find.text('Review Order'), findsOneWidget);
-    expect(find.text('Choose Your Plan'), findsNothing);
+    expect(find.text('Choose Your Pass'), findsNothing);
     expect(find.text('Delivery / Dining Days'), findsNothing);
 
-    await tester.tap(find.text('View Plans'));
+    final browsePlansFinder = find.text('Compare');
+    await tester.ensureVisible(browsePlansFinder);
+    await tester.tap(browsePlansFinder);
     await tester.pumpAndSettle();
 
     expect(find.text('Create Subscription'), findsOneWidget);
-    expect(find.text('Choose Your Plan'), findsOneWidget);
+    expect(find.text('Choose Your Pass'), findsOneWidget);
     expect(find.text('Delivery / Dining Days'), findsOneWidget);
   });
 

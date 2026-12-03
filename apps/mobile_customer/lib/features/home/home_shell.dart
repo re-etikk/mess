@@ -11,15 +11,17 @@ class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   static const _tabs = [
-    (label: 'Explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded),
-    (label: 'My meals', icon: Icons.room_service_outlined, activeIcon: Icons.room_service_rounded),
-    (label: 'Subscriptions', icon: Icons.credit_score_outlined, activeIcon: Icons.credit_score_rounded),
+    (key: 'explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded),
+    (key: 'my_meals', icon: Icons.room_service_outlined, activeIcon: Icons.room_service_rounded),
+    (key: 'subscriptions', icon: Icons.credit_score_outlined, activeIcon: Icons.credit_score_rounded),
   ];
 
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final idx = appState.currentTab.clamp(0, 2);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     const pages = <Widget>[
       HomeScreen(),
@@ -28,7 +30,7 @@ class HomeShell extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           IndexedStack(index: idx, children: pages),
@@ -41,9 +43,9 @@ class HomeShell extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: ThaliColors.card,
+                  color: theme.cardColor,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: ThaliColors.stroke),
+                  border: Border.all(color: isDark ? theme.dividerColor : ThaliColors.stroke),
                   boxShadow: const [
                     BoxShadow(color: Color(0x1E18181B), blurRadius: 20, offset: Offset(0, 8)),
                   ],
@@ -77,7 +79,7 @@ class HomeShell extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                tab.label,
+                                appState.t(tab.key),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
