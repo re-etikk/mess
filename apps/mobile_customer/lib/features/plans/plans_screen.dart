@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -76,15 +77,15 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
     final pastSubs = appState.pastSubscriptions;
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Container(
-              decoration: const BoxDecoration(
-                color: ThaliColors.card,
-                border: Border(bottom: BorderSide(color: ThaliColors.stroke)),
+              decoration: BoxDecoration(
+                color: context.card,
+                border: Border(bottom: BorderSide(color: context.stroke)),
               ),
               child: Column(
                 children: [
@@ -95,15 +96,15 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                         if (Navigator.canPop(context))
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.chevron_left_rounded, size: 24, color: ThaliColors.ink),
+                            icon: Icon(Icons.chevron_left_rounded, size: 24, color: context.ink),
                           ),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Your Subscriptions',
                             style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
-                              color: ThaliColors.ink,
+                              color: context.ink,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -111,7 +112,7 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                         IconButton(
                           tooltip: 'Meal redemption log',
                           onPressed: () => Navigator.push(context, messRoute(const HistoryScreen())),
-                          icon: const Icon(Icons.receipt_long_outlined, color: ThaliColors.ink, size: 21),
+                          icon: Icon(Icons.receipt_long_outlined, color: context.ink, size: 21),
                         ),
                       ],
                     ),
@@ -119,7 +120,7 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                   TabBar(
                     controller: _tabController,
                     labelColor: ThaliColors.primary,
-                    unselectedLabelColor: ThaliColors.muted,
+                    unselectedLabelColor: context.muted,
                     indicatorColor: ThaliColors.primary,
                     indicatorWeight: 2.5,
                     dividerColor: Colors.transparent,
@@ -218,13 +219,13 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
               ),
               const SizedBox(height: 6),
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: ThaliColors.muted, height: 1.45),
+                style: TextStyle(fontSize: 13.5, color: context.muted, height: 1.45),
               ),
               const SizedBox(height: 20),
               MessActionButton(
@@ -265,17 +266,17 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                         onTap: () => _openProviderProfile(sub),
                         child: Text(
                           sub.providerName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: ThaliColors.ink,
+                            color: context.ink,
                           ),
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         '${sub.planName}${sub.providerLocality.isNotEmpty ? ' · ${sub.providerLocality}' : ''}',
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: context.muted),
                       ),
                     ],
                   ),
@@ -283,10 +284,10 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: sub.isPaused ? ThaliColors.amberSoft : ThaliColors.greenSoft,
+                    color: sub.isPaused ? context.amberSoft : context.greenSoft,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: sub.isPaused ? ThaliColors.amberBorder : ThaliColors.greenBorder,
+                      color: sub.isPaused ? context.amberBorder : context.greenBorder,
                     ),
                   ),
                   child: Text(
@@ -294,7 +295,7 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: sub.isPaused ? ThaliColors.amberDark : ThaliColors.greenDark,
+                      color: sub.isPaused ? context.amberInk : context.greenInk,
                     ),
                   ),
                 ),
@@ -306,7 +307,7 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 7,
-                backgroundColor: ThaliColors.subtle,
+                backgroundColor: context.subtle,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   sub.isPaused ? ThaliColors.amber : ThaliColors.primary,
                 ),
@@ -318,17 +319,17 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
               children: [
                 Text(
                   '${sub.daysRemaining} days left',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink),
                 ),
                 if (sub.totalMeals != null)
                   Text(
                     '${sub.mealsRemaining ?? 0} of ${sub.totalMeals} meals left',
-                    style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                    style: TextStyle(fontSize: 12, color: context.muted),
                   )
                 else
                   Text(
                     'Skip Days: $remainingSkips/${sub.skipAllowance}',
-                    style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                    style: TextStyle(fontSize: 12, color: context.muted),
                   ),
               ],
             ),
@@ -336,9 +337,9 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
             Container(
               padding: const EdgeInsets.all(11),
               decoration: BoxDecoration(
-                color: ThaliColors.scaffold,
+                color: context.scaffold,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ThaliColors.stroke),
+                border: Border.all(color: context.stroke),
               ),
               child: Row(
                 children: [
@@ -346,28 +347,28 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Meals included', style: TextStyle(fontSize: 11, color: ThaliColors.muted)),
+                        Text('Meals included', style: TextStyle(fontSize: 11, color: context.muted)),
                         const SizedBox(height: 2),
                         Text(
                           sub.slotIds.isNotEmpty
                               ? sub.slotIds.map((s) => s[0].toUpperCase() + s.substring(1)).join(', ')
                               : 'All slots',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink),
                         ),
                       ],
                     ),
                   ),
-                  Container(width: 1, height: 26, color: ThaliColors.stroke),
+                  Container(width: 1, height: 26, color: context.stroke),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Renews / Ends', style: TextStyle(fontSize: 11, color: ThaliColors.muted)),
+                        Text('Renews / Ends', style: TextStyle(fontSize: 11, color: context.muted)),
                         const SizedBox(height: 2),
                         Text(
                           formatDate(sub.endDate),
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink),
                         ),
                       ],
                     ),
@@ -380,18 +381,18 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: ThaliColors.amberSoft,
+                  color: context.amberSoft,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ThaliColors.amberBorder),
+                  border: Border.all(color: context.amberBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.pause_circle_outline_rounded, size: 17, color: ThaliColors.amberDark),
+                    Icon(Icons.pause_circle_outline_rounded, size: 17, color: context.amberInk),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Paused ${formatDate(sub.pauseStartDate!)} - ${formatDate(sub.pauseEndDate!)}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.amberInk),
                       ),
                     ),
                   ],
@@ -466,12 +467,12 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                     children: [
                       Text(
                         sub.providerName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         sub.planName,
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: context.muted),
                       ),
                     ],
                   ),
@@ -479,16 +480,16 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isCancelled ? ThaliColors.redSoft : ThaliColors.subtle,
+                    color: isCancelled ? context.redSoft : context.subtle,
                     borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: isCancelled ? ThaliColors.redBorder : ThaliColors.stroke),
+                    border: Border.all(color: isCancelled ? context.redBorder : context.stroke),
                   ),
                   child: Text(
                     isCancelled ? 'Cancelled' : 'Expired',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: isCancelled ? ThaliColors.red : ThaliColors.body,
+                      color: isCancelled ? context.redInk : context.body,
                     ),
                   ),
                 ),
@@ -497,7 +498,7 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
             const SizedBox(height: 10),
             Text(
               'Period: ${formatDate(sub.startDate)} - ${formatDate(sub.endDate)}',
-              style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+              style: TextStyle(fontSize: 12, color: context.muted),
             ),
             const SizedBox(height: 12),
             MessActionButton(
@@ -647,7 +648,7 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
         if (!didPop) Navigator.pop(context, _changed);
       },
       child: Scaffold(
-        backgroundColor: ThaliColors.scaffold,
+        backgroundColor: context.scaffold,
         appBar: AppBar(
           leading: IconButton(
             onPressed: () => Navigator.pop(context, _changed),
@@ -675,17 +676,17 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                               children: [
                                 Text(
                                   _sub.providerName,
-                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(_sub.planName, style: const TextStyle(fontSize: 13, color: ThaliColors.muted)),
+                                Text(_sub.planName, style: TextStyle(fontSize: 13, color: context.muted)),
                               ],
                             ),
                           ),
                           if (_sub.priceInr > 0)
                             Text(
                               rupee(_sub.priceInr),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink),
                             ),
                         ],
                       ),
@@ -695,7 +696,7 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                         child: LinearProgressIndicator(
                           value: progress,
                           minHeight: 8,
-                          backgroundColor: ThaliColors.subtle,
+                          backgroundColor: context.subtle,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             _sub.isPaused ? ThaliColors.amber : ThaliColors.primary,
                           ),
@@ -707,11 +708,11 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                         children: [
                           Text(
                             'Started ${formatDate(_sub.startDate)}',
-                            style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                            style: TextStyle(fontSize: 12, color: context.muted),
                           ),
                           Text(
                             'Renews ${formatDate(_sub.endDate)}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ink),
                           ),
                         ],
                       ),
@@ -744,16 +745,16 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Pause & Vacation Hold',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         _sub.isPaused && _sub.pauseStartDate != null && _sub.pauseEndDate != null
                             ? 'Paused from ${formatDate(_sub.pauseStartDate!)} to ${formatDate(_sub.pauseEndDate!)}. Validity is extended automatically.'
                             : 'Travelling or away? Pause your plan and extend your end date.',
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted, height: 1.4),
+                        style: TextStyle(fontSize: 12.5, color: context.muted, height: 1.4),
                       ),
                       const SizedBox(height: 12),
                       if (_sub.isPaused)
@@ -782,14 +783,14 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Repeat Days',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Toggle the weekdays your meals should be scheduled.',
-                        style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: context.muted),
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -813,10 +814,10 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                               height: 38,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: active ? ThaliColors.primary : ThaliColors.subtle,
+                                color: active ? ThaliColors.primary : context.subtle,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: active ? ThaliColors.primary : ThaliColors.stroke,
+                                  color: active ? ThaliColors.primary : context.stroke,
                                 ),
                               ),
                               child: Text(
@@ -824,7 +825,7 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  color: active ? Colors.white : ThaliColors.body,
+                                  color: active ? Colors.white : context.body,
                                 ),
                               ),
                             ),
@@ -853,21 +854,21 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Payment & Renewal',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Mode: ${_sub.paymentMode == 'counter_cash' ? 'Pay Cash at Counter' : 'Cashfree Online'}',
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: context.muted),
                       ),
                       const SizedBox(height: 8),
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         activeColor: ThaliColors.primary,
                         title: const Text('Renewal Reminder Alerts', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                        subtitle: const Text('Notify before plan expiry', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                        subtitle: Text('Notify before plan expiry', style: TextStyle(fontSize: 12, color: context.muted)),
                         value: _autoRenewal,
                         onChanged: (v) => setState(() => _autoRenewal = v),
                       ),
@@ -876,13 +877,13 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                         contentPadding: EdgeInsets.zero,
                         activeColor: ThaliColors.primary,
                         title: const Text('WhatsApp Meal Updates', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                        subtitle: const Text('Menu changes and dispatch alerts', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                        subtitle: Text('Menu changes and dispatch alerts', style: TextStyle(fontSize: 12, color: context.muted)),
                         value: _whatsappUpdates,
                         onChanged: (v) => setState(() => _whatsappUpdates = v),
                       ),
                       const Divider(height: 1),
                       const SizedBox(height: 10),
-                      const Text('Remind Before Expiry', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                      Text('Remind Before Expiry', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -891,7 +892,12 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                           return ChoiceChip(
                             label: Text('$d day${d == 1 ? '' : 's'}'),
                             selected: active,
-                            selectedColor: ThaliColors.primarySoft,
+                            selectedColor: context.primarySoft,
+                            backgroundColor: context.card,
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: active ? ThaliColors.primary : context.ink,
+                            ),
                             onSelected: (_) => setState(() => _reminderDays = d),
                           );
                         }).toList(),
@@ -916,7 +922,7 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                       ListTile(
                         leading: const Icon(Icons.upgrade_rounded, color: ThaliColors.primary),
                         title: const Text('Upgrade Plan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                        subtitle: const Text('Switch to a higher tier with balance credit', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                        subtitle: Text('Switch to a higher tier with balance credit', style: TextStyle(fontSize: 12, color: context.muted)),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () async {
                           await PlanUpgradeSheet.show(context, _sub);
@@ -929,7 +935,7 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: const Icon(Icons.chat_bubble_outline_rounded, color: ThaliColors.ink),
+                        leading: Icon(Icons.chat_bubble_outline_rounded, color: context.ink),
                         title: const Text('Message Kitchen', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.push(
@@ -946,7 +952,7 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
                           'Cancel Subscription',
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: ThaliColors.red),
                         ),
-                        subtitle: const Text('Stop upcoming deliveries and archive plan', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                        subtitle: Text('Stop upcoming deliveries and archive plan', style: TextStyle(fontSize: 12, color: context.muted)),
                         trailing: const Icon(Icons.chevron_right_rounded, color: ThaliColors.red),
                         onTap: _openCancelFlow,
                       ),
@@ -966,25 +972,29 @@ class _ManageSubscriptionScreenState extends State<ManageSubscriptionScreen> {
     );
   }
 
-  Widget _metricCell(String label, String val) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
-          const SizedBox(height: 2),
-          Text(val, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-        ],
+  Widget _metricCell(String label, String val) => Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 11, color: context.muted)),
+            const SizedBox(height: 2),
+            Text(val, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink)),
+          ],
+        ),
       );
 
-  Widget _presetChip(String label, VoidCallback onTap) => OutlinedButton(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          side: const BorderSide(color: ThaliColors.stroke),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+  Widget _presetChip(String label, VoidCallback onTap) => Builder(
+        builder: (context) => OutlinedButton(
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            side: BorderSide(color: context.stroke),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+          ),
+          child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ink)),
         ),
-        child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
       );
 }
 
@@ -1027,11 +1037,18 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
       initialDateRange: DateTimeRange(start: _startDate, end: _endDate),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: ThaliColors.primary,
-            onPrimary: Colors.white,
-            onSurface: ThaliColors.ink,
-          ),
+          colorScheme: ctx.isDark
+              ? ColorScheme.dark(
+                  primary: ThaliColors.primary,
+                  onPrimary: Colors.white,
+                  surface: ctx.card,
+                  onSurface: ctx.ink,
+                )
+              : const ColorScheme.light(
+                  primary: ThaliColors.primary,
+                  onPrimary: Colors.white,
+                  onSurface: ThaliColors.ink,
+                ),
         ),
         child: child ?? const SizedBox.shrink(),
       ),
@@ -1122,7 +1139,7 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
     final extendedEnd = widget.subscription.endDate.add(Duration(days: _pauseDays));
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Pause Subscription')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
@@ -1137,15 +1154,15 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
                   placeholderBuilder: (_) => const Icon(Icons.date_range_rounded, size: 54, color: ThaliColors.primary),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Select pause window',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Paused days automatically extend your subscription end date.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 12.5, color: context.muted),
                 ),
               ],
             ),
@@ -1163,11 +1180,11 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Pause Dates', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                        Text('Pause Dates', style: TextStyle(fontSize: 12, color: context.muted)),
                         const SizedBox(height: 3),
                         Text(
                           '${formatDate(_startDate)}  ->  ${formatDate(_endDate)} ($_pauseDays days)',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink),
                         ),
                       ],
                     ),
@@ -1177,7 +1194,7 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text('Reason for pause', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+            Text('Reason for pause', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1187,7 +1204,12 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
                 return ChoiceChip(
                   label: Text(r),
                   selected: active,
-                  selectedColor: ThaliColors.primarySoft,
+                  selectedColor: context.primarySoft,
+                  backgroundColor: context.card,
+                  labelStyle: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: active ? ThaliColors.primary : context.ink,
+                  ),
                   onSelected: (_) => setState(() => _reason = r),
                 );
               }).toList(),
@@ -1203,7 +1225,7 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Review Pause Impact', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                  Text('Review Pause Impact', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.ink)),
                   const SizedBox(height: 12),
                   _kv('Mess Kitchen', widget.subscription.providerName),
                   _kv('Pause Window', '${formatDate(_startDate)} - ${formatDate(_endDate)}'),
@@ -1240,14 +1262,16 @@ class _PauseSubscriptionScreenState extends State<_PauseSubscriptionScreen> {
     );
   }
 
-  Widget _kv(String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(k, style: const TextStyle(fontSize: 13, color: ThaliColors.muted)),
-            Text(v, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-          ],
+  Widget _kv(String k, String v) => Builder(
+        builder: (context) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(k, style: TextStyle(fontSize: 13, color: context.muted)),
+              Text(v, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink)),
+            ],
+          ),
         ),
       );
 }
@@ -1313,7 +1337,7 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
   Widget build(BuildContext context) {
     if (_step == 2) {
       return Scaffold(
-        backgroundColor: ThaliColors.card,
+        backgroundColor: context.card,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -1324,22 +1348,22 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
                   width: 78,
                   height: 78,
                   decoration: BoxDecoration(
-                    color: ThaliColors.redSoft,
+                    color: context.redSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: ThaliColors.redBorder),
+                    border: Border.all(color: context.redBorder),
                   ),
                   child: const Icon(Icons.check_rounded, size: 40, color: ThaliColors.red),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Subscription Cancelled',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Your ${widget.subscription.planName} at ${widget.subscription.providerName} has been moved to Past Subscriptions.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13.5, color: ThaliColors.muted, height: 1.45),
+                  style: TextStyle(fontSize: 13.5, color: context.muted, height: 1.45),
                 ),
                 const Spacer(),
                 MessActionButton(
@@ -1354,7 +1378,7 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
     }
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Cancel Subscription')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -1365,26 +1389,26 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Before you cancel',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'You still have ${widget.subscription.daysRemaining} day(s) remaining on ${widget.subscription.planName} at ${widget.subscription.providerName}.',
-                    style: const TextStyle(fontSize: 13.5, color: ThaliColors.body, height: 1.45),
+                    style: TextStyle(fontSize: 13.5, color: context.body, height: 1.45),
                   ),
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: ThaliColors.amberSoft,
+                      color: context.amberSoft,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: ThaliColors.amberBorder),
+                      border: Border.all(color: context.amberBorder),
                     ),
-                    child: const Text(
+                    child: Text(
                       'If you are only travelling temporarily, consider pausing your plan so your remaining days extend automatically.',
-                      style: TextStyle(fontSize: 12.5, color: ThaliColors.amberDark, height: 1.4),
+                      style: TextStyle(fontSize: 12.5, color: context.amberInk, height: 1.4),
                     ),
                   ),
                 ],
@@ -1403,14 +1427,14 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
               onPressed: () => setState(() => _step = 1),
             ),
           ] else ...[
-            const Text(
+            Text(
               'Why are you cancelling?',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Your feedback helps kitchens improve daily meal quality.',
-              style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+              style: TextStyle(fontSize: 12.5, color: context.muted),
             ),
             const SizedBox(height: 14),
             ..._reasons.map((r) {
@@ -1419,15 +1443,15 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: CardSurface(
                   onTap: () => setState(() => _reason = r),
-                  color: active ? ThaliColors.primarySoft : ThaliColors.card,
-                  borderColor: active ? ThaliColors.primary : ThaliColors.stroke,
+                  color: active ? context.primarySoft : context.card,
+                  borderColor: active ? ThaliColors.primary : context.stroke,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     children: [
                       Icon(
                         active ? Icons.radio_button_checked : Icons.radio_button_off,
                         size: 20,
-                        color: active ? ThaliColors.primary : ThaliColors.muted,
+                        color: active ? ThaliColors.primary : context.muted,
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -1435,7 +1459,7 @@ class _CancelSubscriptionScreenState extends State<_CancelSubscriptionScreen> {
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: active ? ThaliColors.primaryDark : ThaliColors.ink,
+                          color: active ? ThaliColors.primary : context.ink,
                         ),
                       ),
                     ],

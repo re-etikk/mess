@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/provider_api_service.dart';
 import 'customer_chats_screen.dart';
 import 'delivery_staff_screen.dart';
+import 'edit_kitchen_profile_screen.dart';
 import 'kitchen_queue_screen.dart';
 import 'notifications_screen.dart';
 import 'partner_more_screens.dart';
@@ -149,7 +150,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                           localityLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 11.5, color: context.muted),
                         ),
                       ],
                     ),
@@ -180,7 +181,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                           );
                           _loadAll();
                         },
-                        icon: const Icon(Icons.notifications_none_rounded, color: ThaliColors.ink),
+                        icon: Icon(Icons.notifications_none_rounded, color: context.ink),
                       ),
                       if (_unreadNotifs > 0)
                         Positioned(
@@ -209,14 +210,14 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: ThaliColors.primarySoft,
+                        color: context.primarySoft,
                         shape: BoxShape.circle,
-                        border: Border.all(color: ThaliColors.stroke),
+                        border: Border.all(color: context.stroke),
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         widget.session.businessName.isNotEmpty ? widget.session.businessName[0].toUpperCase() : 'K',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.primary),
                       ),
                     ),
                   ),
@@ -252,13 +253,13 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                               children: [
                                 Text(
                                   _isOpenToday ? 'Kitchen is Open Today' : 'Kitchen Closed Today',
-                                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink),
                                 ),
                                 Text(
                                   _isOpenToday
                                       ? 'Visible in customer search · Current slot: ${m?.currentSlot ?? 'LUNCH'}'
                                       : 'Paused from taking new orders today',
-                                  style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                  style: TextStyle(fontSize: 11.5, color: context.muted),
                                 ),
                               ],
                             ),
@@ -272,11 +273,57 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                       ),
                     ),
 
+                    if (m != null && m.coverPath.trim().isEmpty) ...[
+                      const SizedBox(height: 12),
+                      CardSurface(
+                        color: context.primarySoft,
+                        borderColor: ThaliColors.primary.withValues(alpha: 0.35),
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            partnerRoute(EditKitchenProfileScreen(session: widget.session)),
+                          );
+                          _loadAll();
+                        },
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: context.card,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.add_a_photo_outlined, color: ThaliColors.primary, size: 20),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Add Kitchen Cover Photo (16:9)',
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.ink),
+                                  ),
+                                  Text(
+                                    'Recommended 1200×675 px banner to attract more diners',
+                                    style: TextStyle(fontSize: 11.5, color: context.muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, color: ThaliColors.primary),
+                          ],
+                        ),
+                      ),
+                    ],
+
                     if ((m?.pendingCashCount ?? 0) > 0) ...[
                       const SizedBox(height: 12),
                       CardSurface(
-                        color: ThaliColors.amberSoft,
-                        borderColor: ThaliColors.amberBorder,
+                        color: context.amberSoft,
+                        borderColor: context.amberBorder,
                         onTap: () async {
                           await Navigator.push(
                             context,
@@ -289,7 +336,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
-                            const Icon(Icons.pending_actions_rounded, color: ThaliColors.amberDark, size: 22),
+                            Icon(Icons.pending_actions_rounded, color: context.amberInk, size: 22),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -297,16 +344,16 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                                 children: [
                                   Text(
                                     '${m!.pendingCashCount} Pending Cash Approval${m.pendingCashCount == 1 ? '' : 's'}',
-                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ThaliColors.amberDark),
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.amberInk),
                                   ),
                                   Text(
                                     'Collect ${rupee(m.pendingCashInr)} at counter to activate passes',
-                                    style: const TextStyle(fontSize: 11.5, color: ThaliColors.amberDark),
+                                    style: TextStyle(fontSize: 11.5, color: context.amberInk),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded, color: ThaliColors.amberDark),
+                            Icon(Icons.chevron_right_rounded, color: context.amberInk),
                           ],
                         ),
                       ),
@@ -409,13 +456,13 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              _queueChip('Scheduled', _queueSummary?.scheduled ?? 0, ThaliColors.blueSoft, ThaliColors.blue),
+                              _queueChip('Scheduled', _queueSummary?.scheduled ?? 0, context.blueSoft, context.blueInk),
                               const SizedBox(width: 8),
-                              _queueChip('Preparing', _queueSummary?.preparing ?? 0, ThaliColors.amberSoft, ThaliColors.amberDark),
+                              _queueChip('Preparing', _queueSummary?.preparing ?? 0, context.amberSoft, context.amberInk),
                               const SizedBox(width: 8),
-                              _queueChip('Out/Ready', _queueSummary?.outCount ?? 0, ThaliColors.greenSoft, ThaliColors.greenDark),
+                              _queueChip('Out/Ready', _queueSummary?.outCount ?? 0, context.greenSoft, context.greenInk),
                               const SizedBox(width: 8),
-                              _queueChip('Done', _queueSummary?.delivered ?? 0, ThaliColors.subtle, ThaliColors.ink),
+                              _queueChip('Done', _queueSummary?.delivered ?? 0, context.subtle, context.ink),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -508,12 +555,12 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                     SectionHeader(title: 'Recent Counter Check-Ins (${m?.recentRedemptions.length ?? 0})'),
                     const SizedBox(height: 8),
                     if (m == null || m.recentRedemptions.isEmpty)
-                      const CardSurface(
-                        padding: EdgeInsets.all(18),
+                      CardSurface(
+                        padding: const EdgeInsets.all(18),
                         child: Text(
                           'No meal redemptions recorded yet today.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 12.5, color: context.muted),
                         ),
                       )
                     else
@@ -531,11 +578,11 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                                       children: [
                                         Text(
                                           r['customer_name']?.toString() ?? 'Subscriber',
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink),
                                         ),
                                         Text(
                                           r['slot']?.toString() ?? 'LUNCH',
-                                          style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                          style: TextStyle(fontSize: 11.5, color: context.muted),
                                         ),
                                       ],
                                     ),
@@ -563,7 +610,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
     final churn = ((f['churn_alerts'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
     return CardSurface(
-      color: ThaliColors.primarySoft.withValues(alpha: 0.4),
+      color: context.primarySoft.withValues(alpha: 0.65),
       borderColor: ThaliColors.primary.withValues(alpha: 0.28),
       padding: const EdgeInsets.all(15),
       child: Column(
@@ -571,20 +618,20 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
         children: [
           Row(
             children: [
-              const Icon(Icons.kitchen_outlined, size: 17, color: ThaliColors.ink),
+              Icon(Icons.kitchen_outlined, size: 17, color: context.ink),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Today\'s Kitchen Plan',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: ThaliColors.greenSoft, borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: context.greenSoft, borderRadius: BorderRadius.circular(99)),
                 child: Text(
                   'Saved ${rupee(wasteSaved)}',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.greenDark),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.greenInk),
                 ),
               ),
             ],
@@ -592,7 +639,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
           const SizedBox(height: 6),
           Text(
             'Cook ~$totalPlates plates total today ($totalSkipped skip${totalSkipped == 1 ? '' : 's'} subtracted).',
-            style: const TextStyle(fontSize: 12.5, color: ThaliColors.body),
+            style: TextStyle(fontSize: 12.5, color: context.body),
           ),
           if (slots.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -608,9 +655,9 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                     decoration: BoxDecoration(
-                      color: ThaliColors.card,
+                      color: context.card,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: ThaliColors.stroke),
+                      border: Border.all(color: context.stroke),
                     ),
                     child: Column(
                       children: [
@@ -618,15 +665,15 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: context.muted),
                         ),
                         const SizedBox(height: 2),
-                        Text('$plates', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                        Text('$plates', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                         Text(
                           '${pkp}P/${dlv}D',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 9.5, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 9.5, color: context.muted),
                         ),
                       ],
                     ),
@@ -643,17 +690,17 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
               onTap: () => Navigator.push(context, partnerRoute(SubscribersScreen(session: widget.session))),
               child: Row(
                 children: [
-                  const Icon(Icons.notifications_active_outlined, size: 16, color: ThaliColors.amberDark),
+                  Icon(Icons.notifications_active_outlined, size: 16, color: context.amberInk),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Retention Watch (${churn.length}): ${churn.first['customer_name'] ?? 'Subscriber'} - ${churn.first['risk_reason'] ?? 'Needs renewal follow-up'}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.amberInk),
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 17, color: ThaliColors.amberDark),
+                  Icon(Icons.chevron_right_rounded, size: 17, color: context.amberInk),
                 ],
               ),
             ),
@@ -700,7 +747,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                 maxY: ceiling,
                 barTouchData: BarTouchData(
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => ThaliColors.ink,
+                    getTooltipColor: (_) => context.isDark ? context.subtle : ThaliColors.ink,
                     tooltipPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     tooltipRoundedRadius: 8,
                     getTooltipItem: (group, gIdx, rod, rIdx) {
@@ -725,7 +772,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                         if (idx < 0 || idx >= trend.length) return const SizedBox.shrink();
                         return Text(
                           trend[idx]['label']?.toString() ?? '',
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: context.muted),
                         );
                       },
                     ),
@@ -739,7 +786,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                   drawVerticalLine: false,
                   horizontalInterval: (ceiling / 4).clamp(1.0, 999.0).toDouble(),
                   getDrawingHorizontalLine: (v) => FlLine(
-                    color: ThaliColors.stroke,
+                    color: context.stroke,
                     strokeWidth: 0.6,
                     dashArray: [4, 4],
                   ),
@@ -827,7 +874,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
   }
 
   Widget _legendRow(String label, int count, Color color) {
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? ThaliColors.body;
+    final bodyColor = context.body;
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Row(
@@ -857,14 +904,14 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: ThaliColors.muted)),
+              Text(title, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.muted)),
               Icon(icon, size: 16, color: ThaliColors.primary),
             ],
           ),
           const SizedBox(height: 8),
           Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
           const SizedBox(height: 2),
-          Text(sub, style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
+          Text(sub, style: TextStyle(fontSize: 11, color: context.muted)),
         ],
       ),
     );
@@ -889,32 +936,34 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
     required String sub,
     required VoidCallback onTap,
   }) {
-    return CardSurface(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: ThaliColors.primarySoft,
-              borderRadius: BorderRadius.circular(9),
+    return Builder(
+      builder: (context) => CardSurface(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: context.primarySoft,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, size: 18, color: ThaliColors.primary),
             ),
-            child: Icon(icon, size: 18, color: ThaliColors.primary),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink)),
+                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: context.muted)),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

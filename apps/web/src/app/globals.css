@@ -3,26 +3,200 @@
 @tailwind utilities;
 
 :root {
-  --background: #FDFBF7;
-  --foreground: #0F172A;
+  color-scheme: light;
+  --thali-bg: #FAFAFA;
+  --thali-surface: #FFFFFF;
+  --thali-ink: #1C1C1C;
+  --thali-brand: #E23744;
+  --thali-brand-dark: #C2212D;
+}
+
+html.dark {
+  color-scheme: dark;
+  --thali-bg: #0F1115;
+  --thali-surface: #171A21;
+  --thali-ink: #F3F4F6;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--thali-bg);
+  color: var(--thali-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 
-/* Indian Warm Aesthetic Custom Scrollbar */
+::selection {
+  background: rgba(226, 55, 68, 0.18);
+  color: #1C1C1C;
+}
+
+html.dark ::selection {
+  background: rgba(226, 55, 68, 0.35);
+  color: #FFFFFF;
+}
+
+input,
+textarea,
+select {
+  caret-color: #E23744;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #E23744;
+  outline-offset: 2px;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #F8F4EB;
+  background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #D97706;
+  background: rgba(156, 163, 175, 0.45);
   border-radius: 9999px;
 }
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Unified Thali portal styling (Light + Dark mode parity across customer, partner & checkout pages) */
+[data-thali-portal] .bg-\[\#fcf8ef\],
+[data-thali-portal] .bg-\[\#f7f6f2\],
+[data-thali-portal] .bg-\[\#faf6ee\],
+[data-thali-portal] .bg-\[\#faf8f4\],
+[data-thali-portal] .bg-\[\#fefcf8\] {
+  background-color: #FAFAFA;
+}
+
+[data-thali-portal] .bg-orange-600,
+[data-thali-portal] .bg-amber-600 {
+  background-color: #E23744;
+}
+
+[data-thali-portal] .hover\:bg-orange-700:hover,
+[data-thali-portal] .hover\:bg-amber-700:hover {
+  background-color: #C2212D;
+}
+
+html.dark [data-thali-portal] .bg-\[\#fcf8ef\],
+html.dark [data-thali-portal] .bg-\[\#f7f6f2\],
+html.dark [data-thali-portal] .bg-\[\#faf6ee\],
+html.dark [data-thali-portal] .bg-\[\#faf8f4\],
+html.dark [data-thali-portal] .bg-\[\#fefcf8\] {
+  background-color: #0F1115;
+}
+
+html.dark [data-thali-portal] .bg-white {
+  background-color: #171A21;
+}
+
+html.dark [data-thali-portal] .bg-slate-50 {
+  background-color: #111318;
+}
+
+html.dark [data-thali-portal] .bg-slate-100 {
+  background-color: #1C2029;
+}
+
+html.dark [data-thali-portal] .bg-amber-50,
+html.dark [data-thali-portal] .bg-amber-50\/80,
+html.dark [data-thali-portal] .bg-amber-50\/30,
+html.dark [data-thali-portal] .bg-orange-50 {
+  background-color: rgba(226, 55, 68, 0.12);
+}
+
+html.dark [data-thali-portal] .bg-emerald-50,
+html.dark [data-thali-portal] .bg-emerald-50\/50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark [data-thali-portal] .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
+html.dark [data-thali-portal] .text-slate-950,
+html.dark [data-thali-portal] .text-slate-900,
+html.dark [data-thali-portal] .text-slate-800 {
+  color: #F3F4F6;
+}
+
+html.dark [data-thali-portal] .text-slate-700,
+html.dark [data-thali-portal] .text-slate-600 {
+  color: #D1D5DB;
+}
+
+html.dark [data-thali-portal] .text-slate-500,
+html.dark [data-thali-portal] .text-slate-400 {
+  color: #9CA3AF;
+}
+
+html.dark [data-thali-portal] .text-amber-950,
+html.dark [data-thali-portal] .text-amber-900,
+html.dark [data-thali-portal] .text-amber-800,
+html.dark [data-thali-portal] .text-amber-700 {
+  color: #FCA5A5;
+}
+
+html.dark [data-thali-portal] .text-emerald-950,
+html.dark [data-thali-portal] .text-emerald-900,
+html.dark [data-thali-portal] .text-emerald-800 {
+  color: #6EE7B7;
+}
+
+html.dark [data-thali-portal] .text-red-800,
+html.dark [data-thali-portal] .text-red-700 {
+  color: #FCA5A5;
+}
+
+html.dark [data-thali-portal] .border-slate-200,
+html.dark [data-thali-portal] .border-slate-300,
+html.dark [data-thali-portal] .border-slate-100,
+html.dark [data-thali-portal] .border-amber-200,
+html.dark [data-thali-portal] .border-amber-200\/80,
+html.dark [data-thali-portal] .border-amber-100,
+html.dark [data-thali-portal] .border-amber-950\/10 {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark [data-thali-portal] input,
+html.dark [data-thali-portal] select,
+html.dark [data-thali-portal] textarea {
+  background-color: #101318;
+  color: #F9FAFB;
+  border-color: #2D3340;
+}
+
+html.dark [data-thali-portal] button.bg-slate-900,
+html.dark [data-thali-portal] a.bg-slate-900,
+html.dark [data-thali-portal] button.bg-slate-950,
+html.dark [data-thali-portal] a.bg-slate-950 {
+  background-color: #E23744;
+  color: #FFFFFF;
+}
+

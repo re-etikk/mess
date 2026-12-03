@@ -59,6 +59,7 @@ class DashboardMetrics {
     this.reviewsCount = 0,
     this.locality = '',
     this.city = '',
+    this.coverPath = '',
   });
 
   final int todayScans;
@@ -76,6 +77,7 @@ class DashboardMetrics {
   final int reviewsCount;
   final String locality;
   final String city;
+  final String coverPath;
 }
 
 class KitchenQueueItem {

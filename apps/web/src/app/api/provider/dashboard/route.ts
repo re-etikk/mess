@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 
     const todayWeekday = getIstWeekday(now);
     const [provPrimary, { data: dbSlots }, subs, pendingSubs, plans, scans, revRes, { data: todayHour }] = await Promise.all([
-      client.from('providers').select('id,display_name,status,timezone,locality,city,is_accepting_orders').eq('id', providerId).maybeSingle(),
+      client.from('providers').select('id,display_name,status,timezone,locality,city,cover_path,is_accepting_orders').eq('id', providerId).maybeSingle(),
       client.from('meal_slots').select('id,name,starts_at_local,ends_at_local,active').eq('provider_id', providerId).eq('active', true),
       client.from('subscriptions').select('id,price_paid_paise,payment_mode', { count: 'exact' }).eq('provider_id', providerId).eq('status', 'active'),
       client.from('subscriptions').select('id,price_paid_paise,payment_mode').eq('provider_id', providerId).eq('status', 'pending_payment'),
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
 
     let provider: any = provPrimary.data;
     if (isUndefinedColumnError(provPrimary.error, 'is_accepting_orders')) {
-      const fb = await client.from('providers').select('id,display_name,status,timezone,locality,city').eq('id', providerId).maybeSingle();
+      const fb = await client.from('providers').select('id,display_name,status,timezone,locality,city,cover_path').eq('id', providerId).maybeSingle();
       provider = fb.data;
     }
 
@@ -140,6 +140,7 @@ export async function GET(req: NextRequest) {
           display_name: provider?.display_name || 'Mess Partner',
           locality: provider?.locality || '',
           city: provider?.city || '',
+          cover_path: provider?.cover_path || null,
           status: provider?.status || 'active',
         },
         is_open_today: isOpenToday,

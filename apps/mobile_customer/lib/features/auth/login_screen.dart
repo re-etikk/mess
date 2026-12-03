@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/repositories/mess_repository.dart';
 import '../../core/services/customer_auth_service.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -184,9 +185,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       width: double.infinity,
       height: 156,
-      decoration: const BoxDecoration(
-        color: ThaliColors.heroSubtle,
-        border: Border(bottom: BorderSide(color: Color(0xFFFDE4DA))),
+      decoration: BoxDecoration(
+        color: context.heroSubtle,
+        border: Border(bottom: BorderSide(color: context.stroke)),
       ),
       child: Stack(
         children: [
@@ -197,12 +198,12 @@ class _LoginScreenState extends State<LoginScreen> {
           Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
-                ThaliLogoMark(size: 46),
-                SizedBox(width: 10),
+              children: [
+                const ThaliLogoMark(size: 46),
+                const SizedBox(width: 10),
                 Text(
                   'Thali',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: ThaliColors.ink, letterSpacing: -0.9),
+                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: context.ink, letterSpacing: -0.9),
                 ),
               ],
             ),
@@ -220,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
         : identifierText.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -252,11 +253,11 @@ class _LoginScreenState extends State<LoginScreen> {
               }),
               child: Row(
                 children: [
-                  const Icon(Icons.chevron_left_rounded, size: 22, color: ThaliColors.ink),
+                  Icon(Icons.chevron_left_rounded, size: 22, color: context.ink),
                   const SizedBox(width: 4),
                   Text(
                     'Sign in with password',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink),
                   ),
                 ],
               ),
@@ -264,20 +265,20 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         Text(
           'Email Address',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink),
         ),
         const SizedBox(height: 8),
         TextField(
           controller: _identifierController,
           keyboardType: TextInputType.emailAddress,
           onChanged: (_) => setState(() => _error = null),
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'Enter your email address',
           ),
         ),
         if (_isPasswordMode) ...[
           const SizedBox(height: 14),
-          const Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+          Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink)),
           const SizedBox(height: 8),
           TextField(
             controller: _passwordController,
@@ -286,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: InputDecoration(
               hintText: 'Enter password',
               suffixIcon: IconButton(
-                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 19, color: ThaliColors.muted),
+                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 19, color: context.muted),
                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
               ),
             ),
@@ -303,8 +304,8 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: ThaliColors.redSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: ThaliColors.redBorder)),
-            child: Text(_error!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ThaliColors.red)),
+            decoration: BoxDecoration(color: context.redSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.redBorder)),
+            child: Text(_error!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.redInk)),
           ),
         ],
         const SizedBox(height: 18),
@@ -314,14 +315,14 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: canContinue ? (_isPasswordMode ? _loginWithPassword : _sendOtp) : null,
         ),
         const SizedBox(height: 22),
-        const Row(
+        Row(
           children: [
-            Expanded(child: Divider()),
+            const Expanded(child: Divider()),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('or continue with', style: TextStyle(fontSize: 12, color: ThaliColors.hint, fontWeight: FontWeight.w600)),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text('or continue with', style: TextStyle(fontSize: 12, color: context.hint, fontWeight: FontWeight.w600)),
             ),
-            Expanded(child: Divider()),
+            const Expanded(child: Divider()),
           ],
         ),
         const SizedBox(height: 16),
@@ -344,10 +345,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: const Text('New to Thali? Create account with password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ThaliColors.primary)),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'By continuing you agree to our Terms of Service and Privacy Policy',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+          style: TextStyle(fontSize: 11.5, color: context.muted),
         ),
       ],
     );
@@ -369,19 +370,19 @@ class _LoginScreenState extends State<LoginScreen> {
           }),
           child: Row(
             children: [
-              const Icon(Icons.chevron_left_rounded, size: 22, color: ThaliColors.ink),
+              Icon(Icons.chevron_left_rounded, size: 22, color: context.ink),
               const SizedBox(width: 4),
               Text(
                 'Verify your email',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.ink),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
         if (_verified)
-          Row(
-            children: const [
+          const Row(
+            children: [
               Icon(Icons.check_circle_rounded, color: ThaliColors.green, size: 18),
               SizedBox(width: 6),
               Text('Verified!', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.green)),
@@ -390,7 +391,7 @@ class _LoginScreenState extends State<LoginScreen> {
         else
           RichText(
             text: TextSpan(
-              style: const TextStyle(fontFamily: 'Urbanist', fontSize: 13, color: ThaliColors.body),
+              style: TextStyle(fontFamily: 'Urbanist', fontSize: 13, color: context.body),
               children: [
                 const TextSpan(text: 'Enter the 6-digit code sent to '),
                 TextSpan(
@@ -404,8 +405,8 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: ThaliColors.primarySoft, borderRadius: BorderRadius.circular(8), border: Border.all(color: ThaliColors.primary)),
-            child: Text('Verification code: $_devOtpHint', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.primaryDark)),
+            decoration: BoxDecoration(color: context.primarySoft, borderRadius: BorderRadius.circular(8), border: Border.all(color: ThaliColors.primary)),
+            child: Text('Verification code: $_devOtpHint', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
           ),
         ],
         const SizedBox(height: 18),
@@ -413,7 +414,7 @@ class _LoginScreenState extends State<LoginScreen> {
           children: List.generate(6, (i) {
             final bd = _verified
                 ? ThaliColors.green
-                : (_otpControllers[i].text.isNotEmpty || _otpFocus[i].hasFocus ? ThaliColors.primary : ThaliColors.stroke);
+                : (_otpControllers[i].text.isNotEmpty || _otpFocus[i].hasFocus ? ThaliColors.primary : context.stroke);
             return Expanded(
               child: Container(
                 margin: EdgeInsets.only(right: i < 5 ? 8 : 0),
@@ -426,13 +427,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: _verified ? ThaliColors.green : ThaliColors.ink,
+                    color: _verified ? ThaliColors.green : context.ink,
                   ),
                   decoration: InputDecoration(
                     counterText: '',
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     filled: true,
-                    fillColor: _verified ? ThaliColors.greenSoft : ThaliColors.card,
+                    fillColor: _verified ? context.greenSoft : context.card,
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bd, width: 1.5)),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: ThaliColors.primary, width: 1.8)),
                   ),
@@ -468,8 +469,8 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: ThaliColors.redSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: ThaliColors.redBorder)),
-            child: Text(_error!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ThaliColors.red)),
+            decoration: BoxDecoration(color: context.redSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.redBorder)),
+            child: Text(_error!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.redInk)),
           ),
         ],
         const SizedBox(height: 20),
@@ -509,16 +510,16 @@ class _AuthOptionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: ThaliColors.card,
+          color: context.card,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: ThaliColors.stroke),
+          border: Border.all(color: context.stroke),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: ThaliColors.ink),
+            Icon(icon, size: 17, color: context.ink),
             const SizedBox(width: 7),
-            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ThaliColors.ink)),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.ink)),
           ],
         ),
       ),

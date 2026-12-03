@@ -83,7 +83,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
     final selectedReason = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
@@ -97,7 +97,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -109,9 +109,10 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                   children: quickReasons.map((r) {
                     final active = reasonController.text.trim() == r;
                     return ChoiceChip(
-                      label: Text(r, style: const TextStyle(fontSize: 12)),
+                      label: Text(r, style: TextStyle(fontSize: 12, color: active ? ctx.redInk : ctx.ink)),
                       selected: active,
-                      selectedColor: ThaliColors.redSoft,
+                      selectedColor: ctx.redSoft,
+                      backgroundColor: ctx.card,
                       onSelected: (_) => setSheetState(() => reasonController.text = r),
                     );
                   }).toList(),
@@ -176,7 +177,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         leading: widget.onBack != null
             ? IconButton(icon: const Icon(Icons.chevron_left_rounded, size: 26), onPressed: widget.onBack)
@@ -211,21 +212,21 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                         padding: const EdgeInsets.all(24),
-                        children: const [
-                          SizedBox(height: 48),
+                        children: [
+                          const SizedBox(height: 48),
                           CardSurface(
-                            padding: EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(24),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.verified_outlined, size: 46, color: ThaliColors.green),
-                                SizedBox(height: 12),
-                                Text('All Caught Up', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                                SizedBox(height: 6),
+                                const Icon(Icons.verified_outlined, size: 46, color: ThaliColors.green),
+                                const SizedBox(height: 12),
+                                Text('All Caught Up', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink)),
+                                const SizedBox(height: 6),
                                 Text(
                                   'No pending counter cash subscriptions await approval right now.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: ThaliColors.muted, fontSize: 13),
+                                  style: TextStyle(color: context.muted, fontSize: 13),
                                 ),
                               ],
                             ),
@@ -260,9 +261,9 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                          Text(name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink)),
                                           if (phone.isNotEmpty)
-                                            Text(phone, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                                            Text(phone, style: TextStyle(fontSize: 12, color: context.muted)),
                                         ],
                                       ),
                                     ),
@@ -273,16 +274,16 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: isUpgrade ? ThaliColors.primarySoft : ThaliColors.amberSoft,
+                                    color: isUpgrade ? context.primarySoft : context.amberSoft,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: isUpgrade ? ThaliColors.primary : ThaliColors.amberBorder),
+                                    border: Border.all(color: isUpgrade ? ThaliColors.primary : context.amberBorder),
                                   ),
                                   child: Text(
                                     '$plan · ${isUpgrade ? 'Plan Upgrade' : 'Pending Counter Cash'}',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: isUpgrade ? ThaliColors.primaryDark : ThaliColors.amberDark,
+                                      color: isUpgrade ? ThaliColors.primary : context.amberInk,
                                     ),
                                   ),
                                 ),

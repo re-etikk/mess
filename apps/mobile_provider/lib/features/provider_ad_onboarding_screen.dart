@@ -64,7 +64,7 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       body: SafeArea(
         child: Column(
           children: [
@@ -76,9 +76,9 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                   const Spacer(),
                   TextButton(
                     onPressed: () => _markSeenAndGo(widget.onSignIn),
-                    child: const Text(
+                    child: Text(
                       'Skip',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.muted),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.muted),
                     ),
                   ),
                 ],
@@ -101,7 +101,7 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                           height: 220,
                           padding: const EdgeInsets.all(22),
                           decoration: BoxDecoration(
-                            color: ThaliColors.primarySoft,
+                            color: context.primarySoft,
                             borderRadius: BorderRadius.circular(28),
                           ),
                           child: SvgPicture.asset(
@@ -113,7 +113,7 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: ThaliColors.primarySoft,
+                            color: context.primarySoft,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -121,7 +121,7 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
-                              color: ThaliColors.primaryDark,
+                              color: ThaliColors.primary,
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -130,10 +130,10 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                         Text(
                           s.$2,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
-                            color: ThaliColors.ink,
+                            color: context.ink,
                             letterSpacing: -0.4,
                           ),
                         ),
@@ -141,9 +141,9 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                         Text(
                           s.$3,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: ThaliColors.body,
+                            color: context.body,
                             height: 1.5,
                           ),
                         ),
@@ -163,7 +163,7 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                   width: active ? 22 : 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: active ? ThaliColors.primary : ThaliColors.stroke,
+                    color: active ? ThaliColors.primary : context.stroke,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 );

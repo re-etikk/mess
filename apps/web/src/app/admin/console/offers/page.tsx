@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { normalizeImageAspect } from '@/lib/image-crop';
 import {
   AlertTriangle,
   Bell,
@@ -44,6 +45,7 @@ export default function AdminOffersPage() {
   const [bBadge, setBBadge] = useState('OFFER');
   const [bAudience, setBAudience] = useState<'all' | 'customer' | 'provider'>('customer');
   const [bPromo, setBPromo] = useState('');
+  const [bImageUrl, setBImageUrl] = useState('');
   const [bFeatured, setBFeatured] = useState(true);
 
   // Broadcast form
@@ -174,6 +176,7 @@ export default function AdminOffersPage() {
           badge_text: bBadge.trim() || 'OFFER',
           target_audience: bAudience,
           promo_code: bPromo.trim() ? bPromo.trim().toUpperCase() : null,
+          image_url: bImageUrl.trim() || null,
           is_featured: bFeatured,
           is_active: true,
         }),
@@ -183,6 +186,7 @@ export default function AdminOffersPage() {
       setBTitle('');
       setBBody('');
       setBPromo('');
+      setBImageUrl('');
       setNotice('Banner published to live apps.');
       await load();
     } catch (e) {
@@ -429,6 +433,40 @@ export default function AdminOffersPage() {
                 <label>Subtitle / Copy</label>
                 <input className="admin-input" required value={bBody} onChange={(e) => setBBody(e.target.value)} placeholder="Use code THALI50 at checkout on orders ₹500+." />
               </div>
+              <div className="admin-field-grid">
+                <div className="admin-field">
+                  <label>Banner Image URL (or Upload Below)</label>
+                  <input
+                    className="admin-input"
+                    value={bImageUrl}
+                    onChange={(e) => setBImageUrl(e.target.value)}
+                    placeholder="https://... or upload 1200x480 wide image"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Upload Banner Image (Auto-Cropped 1200×480)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="admin-input"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const cropped = await normalizeImageAspect(f, 1200, 480);
+                        setBImageUrl(cropped.dataUrl);
+                      } catch {
+                        setError('Could not process selected banner image.');
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+              {bImageUrl && (
+                <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid #e2e8f0', maxWidth: 420 }}>
+                  <img src={bImageUrl} alt="Banner preview" style={{ width: '100%', aspectRatio: '16 / 6.4', objectFit: 'cover', display: 'block' }} />
+                </div>
+              )}
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                 <input type="checkbox" checked={bFeatured} onChange={(e) => setBFeatured(e.target.checked)} /> Feature prominently at top of Home
               </label>

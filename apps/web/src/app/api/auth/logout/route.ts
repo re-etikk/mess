@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { clearAllAuthCookies } from '@/lib/admin-session';
 import { createClient } from '@/lib/supabase/server';
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   let signOutErr = false;
   try {
     const supabase = await createClient();
@@ -14,11 +15,7 @@ export async function POST() {
   const res = NextResponse.json(
     signOutErr ? { success: true, cleared: true } : { success: true }
   );
-  res.cookies.set('thali_session_token', '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0,
-  });
+  clearAllAuthCookies(res, req);
+  res.headers.set('Cache-Control', 'private, no-store, max-age=0');
   return res;
 }

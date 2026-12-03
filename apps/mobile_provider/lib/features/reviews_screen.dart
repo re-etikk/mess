@@ -69,7 +69,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -87,7 +87,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -96,7 +96,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                   Expanded(
                     child: Text(
                       'Reply to ${review['customer_name'] ?? 'Customer'}',
-                      style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ctx.ink),
                     ),
                   ),
                   TextButton.icon(
@@ -120,10 +120,10 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                               setSheetState(() => drafting = false);
                             }
                           },
-                    icon: const Icon(Icons.edit_note_outlined, size: 15, color: ThaliColors.ink),
+                    icon: Icon(Icons.edit_note_outlined, size: 15, color: ctx.ink),
                     label: Text(
                       drafting ? 'Drafting...' : 'Suggest reply',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ctx.ink),
                     ),
                   ),
                 ],
@@ -171,7 +171,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: const Text('Ratings & Reviews'),
       ),
@@ -190,7 +190,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Column(
                           children: [
-                            const Icon(Icons.cloud_off_rounded, size: 36, color: ThaliColors.muted),
+                            Icon(Icons.cloud_off_rounded, size: 36, color: context.muted),
                             const SizedBox(height: 10),
                             Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: ThaliColors.red, fontSize: 13.5)),
                             const SizedBox(height: 14),
@@ -215,7 +215,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                           const SizedBox(height: 6),
                           Text(
                             _totalReviews > 0 ? '$_totalReviews verified reviews' : 'No reviews yet',
-                            style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted, fontWeight: FontWeight.w600),
+                            style: TextStyle(fontSize: 12.5, color: context.muted, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -240,7 +240,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                                       child: LinearProgressIndicator(
                                         value: pct,
                                         minHeight: 6,
-                                        backgroundColor: ThaliColors.subtle,
+                                        backgroundColor: context.subtle,
                                         valueColor: const AlwaysStoppedAnimation<Color>(ThaliColors.green),
                                       ),
                                     ),
@@ -261,17 +261,17 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.analytics_outlined, size: 16, color: ThaliColors.ink),
-                            SizedBox(width: 6),
-                            Text('Customer Summary', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                            Icon(Icons.analytics_outlined, size: 16, color: context.ink),
+                            const SizedBox(width: 6),
+                            Text('Customer Summary', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.ink)),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _insights!['summary']?.toString() ?? '',
-                          style: const TextStyle(fontSize: 12.5, color: ThaliColors.body, height: 1.35),
+                          style: TextStyle(fontSize: 12.5, color: context.body, height: 1.35),
                         ),
                         if ((_insights!['focus_area']?.toString() ?? '').isNotEmpty) ...[
                           const SizedBox(height: 6),
@@ -286,13 +286,13 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                 ],
                 const SizedBox(height: 16),
                 if (_reviews.isEmpty)
-                  const CardSurface(
-                    padding: EdgeInsets.all(24),
+                  CardSurface(
+                    padding: const EdgeInsets.all(24),
                     child: Center(
                       child: Text(
                         'Customer ratings will appear here once subscribers submit reviews.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: ThaliColors.muted, fontSize: 13),
+                        style: TextStyle(color: context.muted, fontSize: 13),
                       ),
                     ),
                   )
@@ -312,7 +312,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                                 Expanded(
                                   child: Text(
                                     r['customer_name']?.toString() ?? 'Subscriber',
-                                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink),
                                   ),
                                 ),
                                 RatingBadge(rating: (r['rating'] as num?)?.toDouble()),
@@ -322,7 +322,7 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 r['review_text'].toString(),
-                                style: const TextStyle(fontSize: 13, color: ThaliColors.body, height: 1.4),
+                                style: TextStyle(fontSize: 13, color: context.body, height: 1.4),
                               ),
                             ],
                             if (tags.isNotEmpty) ...[
@@ -334,10 +334,10 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                                     .map((t) => Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: ThaliColors.subtle,
+                                            color: context.subtle,
                                             borderRadius: BorderRadius.circular(99),
                                           ),
-                                          child: Text(t, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                          child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.ink)),
                                         ))
                                     .toList(),
                               ),
@@ -348,12 +348,12 @@ class _PartnerReviewsScreenState extends State<PartnerReviewsScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: ThaliColors.primarySoft,
+                                  color: context.primarySoft,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   'Kitchen reply: $reply',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primary),
                                 ),
                               ),
                             ],

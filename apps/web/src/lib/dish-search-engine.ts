@@ -5,17 +5,43 @@
 
 // Pre-computed culinary semantic concept clusters (domain Word2Vec neighborhood graph)
 const SEMANTIC_CLUSTERS: readonly string[][] = [
-  ['alu', 'aloo', 'aalo', 'aalu', 'potato', 'batata', 'dum', 'jeera'],
-  ['ruti', 'roti', 'capati', 'chapati', 'fulka', 'phulka', 'tava', 'tawa', 'tanduri', 'parata', 'paratha'],
-  ['caval', 'chawal', 'rice', 'pulao', 'pulav', 'biriyani', 'biryani', 'kicdi', 'khichdi', 'jeera rice'],
-  ['dal', 'daal', 'tadaka', 'tadka', 'makni', 'makhani', 'rajma', 'cole', 'chole', 'kadi', 'kadhi', 'sambar'],
-  ['panir', 'paneer', 'matar', 'sahi', 'shahi', 'palak', 'kadai', 'cottage', 'cheese'],
-  ['sabji', 'sabzi', 'bhaji', 'curry', 'gobi', 'gobhi', 'bhindi', 'bengan', 'baingan', 'matar', 'mix veg'],
-  ['dahi', 'curd', 'raita', 'rayta', 'lassi', 'chach', 'chaas', 'buttermilk'],
-  ['nasta', 'nashta', 'breakfast', 'poha', 'upma', 'idli', 'dosa', 'paratha', 'sandwich', 'omelette'],
-  ['tifin', 'tiffin', 'tali', 'thali', 'mes', 'mess', 'dabba', 'khana', 'kana', 'bhojanalay', 'lunch', 'dinner'],
-  ['mitha', 'sweet', 'gulab', 'jamun', 'kheer', 'halwa', 'halva'],
-  ['ciken', 'chicken', 'murgh', 'mutton', 'anda', 'egg', 'fish', 'nonveg'],
+  ['alu', 'aloo', 'aalo', 'aalu', 'potato', 'batata', 'dum', 'jeera', 'aloo paratha', 'aloo gobhi'],
+  ['ruti', 'roti', 'capati', 'chapati', 'fulka', 'phulka', 'tava', 'tawa', 'tanduri', 'parata', 'paratha', 'puri', 'poori', 'bhature', 'naan'],
+  ['caval', 'chawal', 'rice', 'pulao', 'pulav', 'biriyani', 'biryani', 'kicdi', 'khichdi', 'jeera rice', 'fried rice'],
+  ['dal', 'daal', 'tadaka', 'tadka', 'makni', 'makhani', 'rajma', 'cole', 'chole', 'kadi', 'kadhi', 'sambar', 'moong', 'masoor', 'chana'],
+  ['panir', 'paneer', 'matar', 'sahi', 'shahi', 'palak', 'kadai', 'cottage', 'cheese', 'bhurji'],
+  ['sabji', 'sabzi', 'bhaji', 'curry', 'gobi', 'gobhi', 'bhindi', 'bengan', 'baingan', 'matar', 'mix veg', 'kofta', 'karela', 'lauki', 'tinda'],
+  ['dahi', 'curd', 'raita', 'rayta', 'lassi', 'chach', 'chaas', 'buttermilk', 'boondi'],
+  ['nasta', 'nashta', 'breakfast', 'poha', 'upma', 'idli', 'dosa', 'masala dosa', 'uttapam', 'vada', 'paratha', 'sandwich', 'omelette', 'omlet', 'chai', 'tea', 'maggi'],
+  ['tifin', 'tiffin', 'tali', 'thali', 'mes', 'mess', 'dabba', 'khana', 'kana', 'bhojanalay', 'lunch', 'dinner', 'deluxe', 'mini'],
+  ['mitha', 'sweet', 'gulab', 'jamun', 'kheer', 'halwa', 'halva', 'jalebi', 'laddoo', 'barfi'],
+  ['ciken', 'chicken', 'murgh', 'mutton', 'anda', 'egg', 'bhurji', 'fish', 'nonveg', 'keema'],
+];
+
+const CURATED_DISPLAY_TERMS: readonly string[] = [
+  'Aloo Paratha',
+  'Paneer Thali',
+  'Dal Chawal',
+  'Rajma Chawal',
+  'Chole Bhature',
+  'Poha Breakfast',
+  'Masala Dosa',
+  'Kadai Paneer',
+  'Mix Veg',
+  'Roti Sabzi',
+  'Egg Curry',
+  'Chicken Thali',
+  'Kadhi Chawal',
+  'Khichdi',
+];
+
+export const DEFAULT_SEARCH_SUGGESTIONS: readonly string[] = [
+  'Aloo Paratha',
+  'Paneer Thali',
+  'Dal Chawal',
+  'Rajma Chawal',
+  'Poha Breakfast',
+  'Chole Bhature',
 ];
 
 const CLUSTER_INDEX = new Map<string, Set<string>>();
@@ -52,7 +78,16 @@ export function canonicalizeHinglish(input: string): string {
     .replace(/\b(da+l+)\b/g, 'dal')
     .replace(/\b(ro+t+i+e*|ch+a+p+a+t+i+)\b/g, 'ruti')
     .replace(/\b(k+h+i+c+h+[ad]*[ir]+i+)\b/g, 'kicdi')
-    .replace(/\b(c+h+i+c+k+e+n)\b/g, 'ciken');
+    .replace(/\b(c+h+i+c+k+e+n)\b/g, 'ciken')
+    .replace(/\b(bhind+i+|bhind+ee+)\b/g, 'bhindi')
+    .replace(/\b(kadh+i+|kad+ee+)\b/g, 'kadi')
+    .replace(/\b(p+u+r+i+|p+o+o+r+i+)\b/g, 'puri')
+    .replace(/\b(om+e?l+e+t+e*)\b/g, 'omlet')
+    .replace(/\b(bir[iy]+a+n+i+)\b/g, 'biriyani')
+    .replace(/\b(pul+a+[ov]+)\b/g, 'pulao')
+    .replace(/\b(sambh?a+r+)\b/g, 'sambar')
+    .replace(/\b(na+s+h?ta+)\b/g, 'nasta')
+    .replace(/\b(bha+t+u+r+e+)\b/g, 'bhature');
 
   // General phonetic folds for Indian Romanization
   s = s
@@ -243,4 +278,188 @@ export function isWithinDiscoveryRange(params: GeoFilterParams): boolean {
   }
 
   return true;
+}
+
+export interface MatchedDish {
+  name: string;
+  slot: string;
+  day_of_week: string;
+  price_inr: number | null;
+  is_add_on: boolean;
+}
+
+export interface ParsedSmartQuery {
+  rawQuery: string;
+  cleanQuery: string;
+  normalizedQuery: string;
+  maxMealPriceInr: number | null;
+  maxMonthlyInr: number | null;
+  slotHint: '' | 'breakfast' | 'lunch' | 'snacks' | 'dinner';
+  dietaryHint: '' | 'veg' | 'non_veg' | 'jain';
+  deliveryOnly: boolean;
+}
+
+/**
+ * Extracts inline Hinglish/English modifiers (budget, slot, dietary, delivery)
+ * without stripping culinary dish or kitchen tokens.
+ */
+export function parseSmartSearchQuery(rawQuery: string): ParsedSmartQuery {
+  const raw = String(rawQuery || '').trim().slice(0, 120);
+  const lower = raw.toLowerCase();
+
+  let maxMealPriceInr: number | null = null;
+  let maxMonthlyInr: number | null = null;
+
+  let working = lower;
+
+  // Match patterns like "under 80", "below ₹100", "80 se kam", "budget 3500", "3000 ke andar"
+  const prefixBudget = working.match(/(?:under|below|within|upto|max|less\s+than|budget|<)\s*₹?\s*(\d{2,5})\b/);
+  const suffixBudget = working.match(/\b(\d{2,5})\s*(?:rs|inr|rupees?)?\s*(?:se\s+kam|ke\s+andar|tak|tk|under|below)\b/);
+  const budgetMatch = prefixBudget || suffixBudget;
+  if (budgetMatch) {
+    const amount = Number(budgetMatch[1]);
+    if (Number.isFinite(amount) && amount >= 10) {
+      if (amount <= 300 && !/month|mahina|plan|monthly/.test(working)) {
+        maxMealPriceInr = amount;
+      } else {
+        maxMonthlyInr = amount;
+      }
+      working = working.replace(budgetMatch[0], ' ');
+    }
+  }
+
+  let slotHint: '' | 'breakfast' | 'lunch' | 'snacks' | 'dinner' = '';
+  if (/\b(breakfast|nashta|nasta|morning|subah)\b/.test(lower)) slotHint = 'breakfast';
+  else if (/\b(snacks?|evening|sham)\b/.test(lower)) slotHint = 'snacks';
+  else if (/\b(lunch|dopahar|afternoon)\b/.test(lower)) slotHint = 'lunch';
+  else if (/\b(dinner|raat|night)\b/.test(lower)) slotHint = 'dinner';
+
+  let dietaryHint: '' | 'veg' | 'non_veg' | 'jain' = '';
+  if (/\bjain\b/.test(lower)) dietaryHint = 'jain';
+  else if (/\b(non[\s-]?veg|nonveg|masahari)\b/.test(lower)) dietaryHint = 'non_veg';
+  else if (/\b(pure\s*veg|veg|vegetarian|shudh\s*shakahari|shakahari)\b/.test(lower)) dietaryHint = 'veg';
+
+  const deliveryOnly = /\b(home\s*delivery|tiffin\s*delivery|delivery|deliver|ghar\s*pe)\b/.test(lower);
+
+  const safeWorking = working.replace(/\b(mix|mixed)\s+veg\b/g, 'mixveg_token');
+
+  const modifierStopWords =
+    /\b(under|below|within|upto|max|less|than|budget|ke|andar|se|kam|tak|tk|me|mein|wala|wale|chahiye|pure|veg|vegetarian|non[\s-]?veg|nonveg|jain|shudh|shakahari|masahari|breakfast|lunch|snacks?|dinner|morning|subah|dopahar|afternoon|evening|sham|raat|night|home|delivery|deliver|ghar|pe|per|meal|month|monthly|mahina|rs|inr|rupees?)\b/g;
+
+  const cleanQuery = safeWorking
+    .replace(/₹/g, ' ')
+    .replace(modifierStopWords, ' ')
+    .replace(/mixveg_token/g, 'mix veg')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return {
+    rawQuery: raw,
+    cleanQuery,
+    normalizedQuery: canonicalizeHinglish(cleanQuery || raw),
+    maxMealPriceInr,
+    maxMonthlyInr,
+    slotHint,
+    dietaryHint,
+    deliveryOnly,
+  };
+}
+
+export function findMatchingMenuItems(
+  query: string,
+  items: Array<{
+    name?: string | null;
+    slot?: string | null;
+    day_of_week?: string | null;
+    price_inr?: number | null;
+    price_paise?: number | null;
+    is_add_on?: boolean;
+  }>
+): MatchedDish[] {
+  const qClean = String(query || '').trim();
+  if (!qClean) return [];
+
+  const scored: Array<{ dish: MatchedDish; score: number }> = [];
+  const seen = new Set<string>();
+
+  for (const item of items) {
+    const rawName = String(item.name || '').trim();
+    if (!rawName) continue;
+    const slot = String(item.slot || '').toUpperCase();
+    const dedupeKey = `${rawName.toLowerCase()}::${slot}`;
+    if (seen.has(dedupeKey)) continue;
+
+    const score = scoreDishQueryMatch(qClean, [rawName]);
+    if (score < 0.58) continue;
+    seen.add(dedupeKey);
+
+    const priceInr =
+      item.price_inr != null
+        ? Math.round(Number(item.price_inr))
+        : item.price_paise != null && Number(item.price_paise) > 0
+          ? Math.round(Number(item.price_paise) / 100)
+          : null;
+
+    scored.push({
+      score,
+      dish: {
+        name: rawName,
+        slot,
+        day_of_week: String(item.day_of_week || '').trim(),
+        price_inr: priceInr && priceInr > 0 ? priceInr : null,
+        is_add_on: item.is_add_on === true,
+      },
+    });
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return Number(a.dish.is_add_on) - Number(b.dish.is_add_on);
+  });
+
+  return scored.slice(0, 4).map((entry) => entry.dish);
+}
+
+export function suggestSearchTerms(query: string, vocabulary: string[] = []): string[] {
+  const clean = String(query || '').trim();
+  const candidates = Array.from(
+    new Set([
+      ...CURATED_DISPLAY_TERMS,
+      ...vocabulary.map((v) => String(v || '').trim()).filter((v) => v.length >= 3 && v.length <= 40),
+    ])
+  );
+  if (!clean) {
+    return Array.from(DEFAULT_SEARCH_SUGGESTIONS);
+  }
+
+  const qCanon = canonicalizeHinglish(clean);
+  const scored = candidates
+    .map((term) => {
+      const termCanon = canonicalizeHinglish(term);
+      const tokenMatch = scoreDishQueryMatch(clean, [term]);
+      const cos = trigramCosine(qCanon, termCanon);
+      const dist = qCanon.length > 0 && termCanon.length > 0 ? damerauLevenshtein(qCanon, termCanon) : 99;
+      const distBoost = dist <= 3 ? Math.max(0, 0.9 - dist * 0.18) : 0;
+      return {
+        term,
+        score: Math.max(tokenMatch, cos * 0.85, distBoost),
+      };
+    })
+    .filter((entry) => entry.score >= 0.32 && entry.term.toLowerCase() !== clean.toLowerCase())
+    .sort((a, b) => b.score - a.score);
+
+  const unique: string[] = [];
+  const seenCanon = new Set<string>();
+  for (const entry of scored) {
+    const c = entry.term.toLowerCase();
+    if (seenCanon.has(c)) continue;
+    seenCanon.add(c);
+    unique.push(entry.term);
+    if (unique.length >= 5) break;
+  }
+
+  if (unique.length === 0) {
+    return Array.from(DEFAULT_SEARCH_SUGGESTIONS).slice(0, 4);
+  }
+  return unique;
 }

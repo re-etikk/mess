@@ -1,104 +1,42 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import SiteChrome from '@/components/SiteChrome';
-import { APP_CONFIG } from '@/lib/config';
 
-const SITE_URL = 'https://www.thali.store';
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL('https://www.thali.store'),
   title: {
-    default: `Thali Partner — Mess Owner Workspace`,
-    template: `%s | Thali`,
+    default: 'Thali — Mess Partner & Daily Tiffin Marketplace',
+    template: '%s | Thali',
   },
-  description: 'A partner workspace for mess owners to manage business details, menus, meal plans, and daily operations.',
-  keywords: ['Thali Partner', 'mess management', 'mess owner portal', 'meal plans'],
-  authors: [{ name: 'Thali' }],
-  creator: 'Thali',
-  publisher: 'Thali',
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
+  description:
+    'Discover verified daily mess & tiffin kitchens near you or partner with Thali to run your mess digitally with counter QR check-in, weekly menus, and instant plans.',
+  icons: {
+    icon: '/favicon.png',
+    apple: '/brand/logo.png',
   },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: SITE_URL,
+    url: 'https://www.thali.store',
     siteName: 'Thali',
-    title: 'Thali Partner — Mess Owner Workspace',
-    description: 'Manage your mess profile, menu, plans, and daily partner operations.',
-    images: [
-      {
-        url: '/brand/logo.png',
-        width: 512,
-        height: 512,
-        alt: 'Thali — Local Meal Marketplace',
-      },
-    ],
+    title: 'Thali — Mess Partner & Daily Tiffin Marketplace',
+    description: 'Verified mess kitchens, counter QR check-ins, and flexible daily meal plans.',
+    images: [{ url: '/brand/hero-cover.jpg', width: 1024, height: 682, alt: 'Thali Fresh Home Kitchens' }],
   },
-  twitter: {
-    card: 'summary',
-    title: 'Thali Partner — Mess Owner Workspace',
-    description: 'Manage your mess profile, menu, plans, and daily partner operations.',
-    images: ['/brand/logo.png'],
-  },
-  icons: {
-    icon: [
-      { url: '/favicon.ico' },
-      { url: '/favicon.png', type: 'image/png' },
-    ],
-    apple: '/apple-touch-icon.png',
-  },
-  alternates: {
-    canonical: SITE_URL,
-  },
-};
-
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      '@id': `${SITE_URL}/#website`,
-      url: SITE_URL,
-      name: 'Thali',
-      description: 'Partner workspace for mess owners and administrators.',
-      inLanguage: 'en-IN',
-    },
-    {
-      '@type': 'Organization',
-      '@id': `${SITE_URL}/#organization`,
-      name: 'Thali',
-      url: SITE_URL,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${SITE_URL}/brand/logo.png`,
-        width: 512,
-        height: 512,
-      },
-      sameAs: [],
-    },
-  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <script
-          id="json-ld"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      </head>
-      <body className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#0F172A] antialiased">
+    <html lang="en" className={`${jakarta.variable} scroll-smooth`} suppressHydrationWarning>
+      <body className="font-sans antialiased bg-[#FAFAFA] dark:bg-[#0F1115] text-[#1C1C1C] dark:text-slate-100">
         <SiteChrome>{children}</SiteChrome>
       </body>
     </html>

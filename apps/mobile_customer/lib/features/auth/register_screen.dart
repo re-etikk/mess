@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/repositories/mess_repository.dart';
 import '../../core/services/customer_auth_service.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -77,7 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       appBar: AppBar(title: const Text('Create Account')),
       body: SafeArea(
         child: Center(
@@ -92,14 +93,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     const Center(child: ThaliLogoMark(size: 40, withWordmark: true)),
                     const SizedBox(height: 22),
-                    const Text(
+                    Text(
                       'Join Thali',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.ink),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Create one account for daily tiffin subscriptions, skips, and counter check-ins.',
-                      style: TextStyle(fontSize: 13.5, color: ThaliColors.muted, height: 1.4),
+                      style: TextStyle(fontSize: 13.5, color: context.muted, height: 1.4),
                     ),
                     const SizedBox(height: 20),
                     TextFormField(
@@ -157,9 +158,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       activeColor: ThaliColors.primary,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
+                      title: Text(
                         'I agree to the Terms of Service and Privacy Policy.',
-                        style: TextStyle(fontSize: 12.5, color: ThaliColors.body),
+                        style: TextStyle(fontSize: 12.5, color: context.body),
                       ),
                       onChanged: (v) => setState(() => _agree = v ?? false),
                     ),
@@ -174,7 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text('Already have an account?', style: TextStyle(color: ThaliColors.muted, fontSize: 13)),
+                        Text('Already have an account?', style: TextStyle(color: context.muted, fontSize: 13)),
                         TextButton(
                           onPressed: () => Navigator.maybePop(context),
                           child: const Text('Sign In', style: TextStyle(color: ThaliColors.primary, fontWeight: FontWeight.w700)),

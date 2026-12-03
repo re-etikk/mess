@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../meals/my_meals_screen.dart';
@@ -75,7 +76,7 @@ class HomeShell extends StatelessWidget {
                               Icon(
                                 selected ? tab.activeIcon : tab.icon,
                                 size: 20,
-                                color: selected ? Colors.white : ThaliColors.muted,
+                                color: selected ? Colors.white : context.muted,
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -85,7 +86,7 @@ class HomeShell extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: selected ? Colors.white : ThaliColors.muted,
+                                  color: selected ? Colors.white : context.muted,
                                 ),
                               ),
                             ],

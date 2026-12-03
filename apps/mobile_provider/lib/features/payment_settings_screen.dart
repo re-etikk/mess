@@ -120,7 +120,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         leading: widget.onBack != null
             ? IconButton(icon: const Icon(Icons.chevron_left_rounded, size: 26), onPressed: widget.onBack)
@@ -133,17 +133,17 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
                 CardSurface(
-                  color: ThaliColors.primarySoft,
-                  borderColor: ThaliColors.stroke,
+                  color: context.primarySoft,
+                  borderColor: context.stroke,
                   padding: const EdgeInsets.all(14),
                   child: const Row(
                     children: [
-                      Icon(Icons.verified_user_outlined, color: ThaliColors.primaryDark, size: 20),
+                      Icon(Icons.verified_user_outlined, color: ThaliColors.primary, size: 20),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'Online payments via Cashfree are settled to your registered bank account. Cash counter payments remain with your kitchen.',
-                          style: TextStyle(fontSize: 12.5, color: ThaliColors.primaryDark, height: 1.4),
+                          style: TextStyle(fontSize: 12.5, color: ThaliColors.primary, height: 1.4),
                         ),
                       ),
                     ],
@@ -155,7 +155,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Bank Settlement Account', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                      Text('Bank Settlement Account', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.ink)),
                       const SizedBox(height: 12),
                       TextField(controller: _accHolderCtrl, decoration: const InputDecoration(labelText: 'Account Holder Name')),
                       const SizedBox(height: 12),
@@ -199,7 +199,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
                         const SizedBox(height: 8),
                         Text(
                           _ifscStatus!,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.greenDark),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.greenInk),
                         ),
                       ],
                       const SizedBox(height: 12),

@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -65,7 +66,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -81,7 +82,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ThaliColors.stroke,
+                    color: ctx.stroke,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -92,23 +93,23 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: ThaliColors.primarySoft,
+                      color: ctx.primarySoft,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(Icons.qr_code_scanner_rounded, color: ThaliColors.primary, size: 22),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Confirm Meal Check-in',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17.5, color: ThaliColors.ink),
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17.5, color: ctx.ink),
                         ),
                         Text(
                           'Redeem today\'s meal attendance at the counter',
-                          style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 12.5, color: ctx.muted),
                         ),
                       ],
                     ),
@@ -117,7 +118,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 16),
               CardSurface(
-                color: ThaliColors.scaffold,
+                color: ctx.scaffold,
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,19 +129,19 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         Expanded(
                           child: Text(
                             providerName,
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: ThaliColors.ink),
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: ctx.ink),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: ThaliColors.greenSoft,
+                            color: ctx.greenSoft,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: ThaliColors.greenBorder),
+                            border: Border.all(color: ctx.greenBorder),
                           ),
-                          child: const Text(
+                          child: Text(
                             'COUNTER QR',
-                            style: TextStyle(color: ThaliColors.greenDark, fontWeight: FontWeight.w700, fontSize: 10),
+                            style: TextStyle(color: ctx.greenInk, fontWeight: FontWeight.w700, fontSize: 10),
                           ),
                         ),
                       ],
@@ -149,7 +150,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                       const SizedBox(height: 6),
                       Text(
                         'Pass: ${subscription.planName}${subscription.mealsRemaining != null ? ' (${subscription.mealsRemaining} meals left)' : ''}',
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: ctx.muted),
                       ),
                     ],
                   ],
@@ -197,25 +198,25 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: ThaliColors.card,
+          backgroundColor: dialogContext.card,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           icon: const Icon(Icons.check_circle_rounded, color: ThaliColors.green, size: 48),
-          title: const Text(
+          title: Text(
             'Meal Verified & Redeemed',
-            style: TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.ink),
+            style: TextStyle(fontWeight: FontWeight.w800, color: dialogContext.ink),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 '${redemption.slotName} at ${redemption.providerName}',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: ThaliColors.ink),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: dialogContext.ink),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
               Text(
                 redemption.status,
-                style: const TextStyle(color: ThaliColors.muted, fontSize: 13),
+                style: TextStyle(color: dialogContext.muted, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -239,11 +240,11 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            backgroundColor: ThaliColors.card,
+            backgroundColor: dialogContext.card,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             icon: const Icon(Icons.info_outline_rounded, color: ThaliColors.amber, size: 44),
-            title: const Text('Already Redeemed', style: TextStyle(fontWeight: FontWeight.w800)),
-            content: Text(error.message, textAlign: TextAlign.center),
+            title: Text('Already Redeemed', style: TextStyle(fontWeight: FontWeight.w800, color: dialogContext.ink)),
+            content: Text(error.message, textAlign: TextAlign.center, style: TextStyle(color: dialogContext.body)),
             actions: [
               MessActionButton(
                 label: 'Understood',
@@ -257,11 +258,11 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            backgroundColor: ThaliColors.card,
+            backgroundColor: dialogContext.card,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             icon: const Icon(Icons.error_outline_rounded, color: ThaliColors.red, size: 42),
-            title: const Text('Could Not Redeem Meal', style: TextStyle(fontWeight: FontWeight.w800)),
-            content: Text(error.message, textAlign: TextAlign.center),
+            title: Text('Could Not Redeem Meal', style: TextStyle(fontWeight: FontWeight.w800, color: dialogContext.ink)),
+            content: Text(error.message, textAlign: TextAlign.center, style: TextStyle(color: dialogContext.body)),
             actions: [
               MessActionButton(
                 label: 'Try Again',
@@ -291,7 +292,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     final token = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
@@ -308,18 +309,18 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Enter Kitchen QR Token',
-              style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+              style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ctx.ink),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Paste or type the daily counter code shown by the mess staff.',
-              style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+              style: TextStyle(fontSize: 12.5, color: ctx.muted),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -347,7 +348,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -361,23 +362,23 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: ThaliColors.primarySoft,
+                    color: sheetContext.primarySoft,
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: const Icon(Icons.lock_outline_rounded, color: ThaliColors.primary, size: 28),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'No Active Subscription',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: sheetContext.ink),
               ),
               const SizedBox(height: 6),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: ThaliColors.muted, height: 1.45),
+                style: TextStyle(fontSize: 13, color: sheetContext.muted, height: 1.45),
               ),
               const SizedBox(height: 20),
               MessActionButton(
@@ -395,7 +396,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.pop(sheetContext),
-                child: const Text('Cancel', style: TextStyle(color: ThaliColors.muted)),
+                child: Text('Cancel', style: TextStyle(color: sheetContext.muted)),
               ),
             ],
           ),

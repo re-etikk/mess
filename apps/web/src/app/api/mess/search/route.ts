@@ -6,7 +6,14 @@ import { sanitizePostgrestSearch } from '@/lib/auth-session';
 import { platformStore } from '@/lib/platform-service';
 import { getIstWeekday, isKitchenOpenFromRecord, isUndefinedColumnError } from '@/lib/kitchen-status';
 import { getPlatformAppConfig } from '@/lib/app-config';
-import { isWithinDiscoveryRange, scoreDishQueryMatch } from '@/lib/dish-search-engine';
+import {
+  DEFAULT_SEARCH_SUGGESTIONS,
+  findMatchingMenuItems,
+  isWithinDiscoveryRange,
+  parseSmartSearchQuery,
+  scoreDishQueryMatch,
+  suggestSearchTerms,
+} from '@/lib/dish-search-engine';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -48,14 +55,35 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
 
 export async function GET(req: NextRequest) {
   const params = new URL(req.url).searchParams;
-  const query = params.get('q')?.trim().slice(0, 100) || '';
+  const rawQuery = params.get('q')?.trim().slice(0, 120) || '';
+  const parsedQuery = parseSmartSearchQuery(rawQuery);
+  const query = parsedQuery.cleanQuery;
   const city = params.get('city')?.trim().slice(0, 100) || '';
   const area = params.get('area')?.trim().slice(0, 100) || '';
-  const dietary = params.get('dietary')?.trim().toLowerCase() || '';
-  const slotFilter = params.get('slot')?.trim().toLowerCase() || '';
+  const explicitDietary = params.get('dietary')?.trim().toLowerCase() || '';
+  const dietary = explicitDietary && explicitDietary !== 'all' ? explicitDietary : parsedQuery.dietaryHint;
+  const explicitSlot = params.get('slot')?.trim().toLowerCase() || '';
+  const slotFilter = explicitSlot || parsedQuery.slotHint;
   const minRatingParam = Number(params.get('min_rating') || '0');
   const openNowOnly = params.get('open_now') === 'true';
-  const deliveryOnly = params.get('delivery_only') === 'true';
+  const deliveryOnly = params.get('delivery_only') === 'true' || parsedQuery.deliveryOnly;
+  const explicitMaxMeal = params.get('max_price_inr') ? Number(params.get('max_price_inr')) : null;
+  const explicitMaxMonthly = params.get('max_monthly_inr') ? Number(params.get('max_monthly_inr')) : null;
+  const maxMealPriceInr =
+    explicitMaxMeal != null && !isNaN(explicitMaxMeal) && explicitMaxMeal > 0
+      ? explicitMaxMeal
+      : parsedQuery.maxMealPriceInr;
+  const maxMonthlyInr =
+    explicitMaxMonthly != null && !isNaN(explicitMaxMonthly) && explicitMaxMonthly > 0
+      ? explicitMaxMonthly
+      : parsedQuery.maxMonthlyInr;
+  const appliedFilters = {
+    dietary: dietary || 'all',
+    slot: slotFilter,
+    delivery_only: deliveryOnly,
+    max_meal_price_inr: maxMealPriceInr,
+    max_monthly_inr: maxMonthlyInr,
+  };
   const sortBy = params.get('sort')?.trim().toLowerCase() || '';
   const userLat = params.get('lat') ? Number(params.get('lat')) : null;
   const userLng = params.get('lng') ? Number(params.get('lng')) : null;
@@ -76,6 +104,7 @@ export async function GET(req: NextRequest) {
           const isOpen = platformStore.providerStatuses.has(p.id)
             ? platformStore.providerStatuses.get(p.id)!
             : p.is_open_today !== false;
+          const matchedDishes: any[] = [];
           return {
             id: p.id,
             display_name: p.display_name,
@@ -97,18 +126,18 @@ export async function GET(req: NextRequest) {
             menus: [],
             timings: {},
             meal_slots: [],
+            matched_dishes: matchedDishes,
+            match_reason: query ? 'Matched in kitchen profile' : '',
           };
         })
         .filter((provider) => {
           if (query) {
-            const q = query.toLowerCase();
-            if (
-              !provider.display_name.toLowerCase().includes(q) &&
-              !provider.description.toLowerCase().includes(q) &&
-              !provider.locality.toLowerCase().includes(q)
-            ) {
-              return false;
-            }
+            const score = scoreDishQueryMatch(query, [
+              provider.display_name,
+              provider.description,
+              provider.locality,
+            ]);
+            if (score <= 0) return false;
           }
           if (openNowOnly && !provider.is_open_today) return false;
           if (deliveryOnly && !provider.supports_delivery) return false;
@@ -116,7 +145,15 @@ export async function GET(req: NextRequest) {
         });
 
       return NextResponse.json(
-        { success: true, total: storeProviders.length, providers: storeProviders },
+        {
+          success: true,
+          total: storeProviders.length,
+          providers: storeProviders,
+          normalized_query: parsedQuery.normalizedQuery,
+          clean_query: query,
+          applied_filters: appliedFilters,
+          suggested_queries: Array.from(DEFAULT_SEARCH_SUGGESTIONS),
+        },
         { headers: { 'Cache-Control': 'private, no-store' } }
       );
     }
@@ -176,7 +213,18 @@ export async function GET(req: NextRequest) {
 
     const allProviders = dbProviders ?? [];
     if (allProviders.length === 0) {
-      return NextResponse.json({ success: true, total: 0, providers: [] }, { headers: { 'Cache-Control': 'private, no-store' } });
+      return NextResponse.json(
+        {
+          success: true,
+          total: 0,
+          providers: [],
+          normalized_query: parsedQuery.normalizedQuery,
+          clean_query: query,
+          applied_filters: appliedFilters,
+          suggested_queries: suggestSearchTerms(query || rawQuery),
+        },
+        { headers: { 'Cache-Control': 'private, no-store' } }
+      );
     }
 
     const targetIds = allProviders.map((p) => p.id);
@@ -198,6 +246,7 @@ export async function GET(req: NextRequest) {
     const allSubs = (subsRes as any)?.data ?? [];
 
     const todayWeekday = getIstWeekday();
+    const menuVocabulary = new Set<string>();
 
     let results = allProviders
       .map((provider: any) => {
@@ -336,18 +385,62 @@ export async function GET(req: NextRequest) {
         const startingMealPrice =
           minPaiseCandidates.length > 0 ? Math.max(1, Math.round(Math.min(...minPaiseCandidates) / 100)) : null;
 
+        const searchableItems = menus.flatMap((m: any) => {
+          const fallbackPrice = m.single_meal_price_inr ?? startingMealPrice;
+          const slotRows = (m.items || []).map((item: any) => {
+            if (item?.name) menuVocabulary.add(String(item.name));
+            return {
+              name: item.name,
+              slot: m.slot,
+              day_of_week: item.day_of_week || '',
+              price_inr: Number(item.price_paise || 0) > 0 ? Math.round(Number(item.price_paise) / 100) : fallbackPrice,
+              is_add_on: item.is_add_on === true,
+            };
+          });
+          const seenNames = new Set(slotRows.map((r: any) => String(r.name || '').toLowerCase()));
+          const includedFallback = (m.items_included || [])
+            .filter((name: string) => name && !seenNames.has(name.toLowerCase()))
+            .map((name: string) => {
+              menuVocabulary.add(name);
+              return { name, slot: m.slot, day_of_week: '', price_inr: fallbackPrice, is_add_on: false };
+            });
+          const extraFallback = (m.items_extra || [])
+            .filter((e: any) => e?.name && !seenNames.has(String(e.name).toLowerCase()))
+            .map((e: any) => {
+              menuVocabulary.add(String(e.name));
+              return {
+                name: e.name,
+                slot: m.slot,
+                day_of_week: '',
+                price_inr: Number(e.price_paise || 0) > 0 ? Math.round(Number(e.price_paise) / 100) : e.price || null,
+                is_add_on: true,
+              };
+            });
+          return [...slotRows, ...includedFallback, ...extraFallback];
+        });
+
         const searchCorpus = [
           provider.display_name || '',
           provider.description || '',
           provider.locality || '',
           provider.city || '',
-          ...menus.flatMap((m: any) => [
-            m.slot || '',
-            ...(m.items_included || []),
-            ...(m.items_extra || []).map((e: any) => e.name || ''),
-          ]),
+          ...searchableItems.map((i: any) => `${i.slot || ''} ${i.name || ''}`),
         ];
-        const queryScore = query ? scoreDishQueryMatch(query, searchCorpus) : 1;
+        const matchedDishes = query ? findMatchingMenuItems(query, searchableItems) : [];
+        const baseScore = query ? scoreDishQueryMatch(query, searchCorpus) : 1;
+        const queryScore = query ? Math.max(baseScore, matchedDishes.length > 0 ? 0.95 : 0) : 1;
+        const hasExplicitFilter = Boolean(
+          slotFilter || (dietary && dietary !== 'all') || deliveryOnly || maxMealPriceInr || maxMonthlyInr
+        );
+        const matchReason = query
+          ? matchedDishes.length > 0
+            ? `Matched in menu: ${matchedDishes.slice(0, 2).map((d) => d.name).join(', ')}`
+            : queryScore > 0
+              ? `Matched kitchen in ${provider.locality || provider.city || 'directory'}`
+              : ''
+          : hasExplicitFilter
+            ? 'Matches active filters'
+            : '';
 
         return {
           ...provider,
@@ -362,6 +455,8 @@ export async function GET(req: NextRequest) {
           menus,
           timings,
           meal_slots: pSlots,
+          matched_dishes: matchedDishes,
+          match_reason: matchReason,
           _search_score: queryScore,
         };
       })
@@ -395,6 +490,21 @@ export async function GET(req: NextRequest) {
         if (slotFilter) {
           const hasSlot = (provider.meal_slots || []).some((s: any) => String(s.name).toLowerCase() === slotFilter && s.active !== false);
           if (!hasSlot) return false;
+        }
+        if (maxMealPriceInr != null && maxMealPriceInr > 0) {
+          if (provider.starting_meal_price == null || Number(provider.starting_meal_price) > maxMealPriceInr) {
+            return false;
+          }
+        }
+        if (maxMonthlyInr != null && maxMonthlyInr > 0) {
+          const activePlans = (provider.plans || []).filter((pl: any) => Number(pl.price || 0) > 0);
+          if (activePlans.length > 0) {
+            if (!activePlans.some((pl: any) => Number(pl.price) <= maxMonthlyInr)) return false;
+          } else if (provider.starting_meal_price != null) {
+            if (Number(provider.starting_meal_price) * 30 > maxMonthlyInr) return false;
+          } else {
+            return false;
+          }
         }
         if (minRatingParam > 0 && (provider.rating == null || provider.rating < minRatingParam)) {
           return false;
@@ -432,12 +542,17 @@ export async function GET(req: NextRequest) {
       results.sort((a: any, b: any) => mlScore(b) - mlScore(a));
     }
     results = results.map(({ _search_score, ...rest }: any) => rest);
+    const suggestedQueries = suggestSearchTerms(query || rawQuery, Array.from(menuVocabulary));
 
     return NextResponse.json(
       {
         success: true,
         total: results.length,
         providers: results,
+        normalized_query: parsedQuery.normalizedQuery,
+        clean_query: query,
+        applied_filters: appliedFilters,
+        suggested_queries: suggestedQueries,
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
     );

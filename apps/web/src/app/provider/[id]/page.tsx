@@ -47,7 +47,7 @@ export default async function ProviderPage({ params }: { params: { id: string } 
     const column = /^[0-9a-f-]{36}$/i.test(params.id) ? 'id' : 'slug';
     const primaryRes = await supabase
       .from('providers')
-      .select('id,display_name,description,locality,city,state,pincode,supports_pickup,public_phone,status,is_accepting_orders')
+      .select('id,display_name,description,cover_path,logo_path,locality,city,state,pincode,supports_pickup,supports_delivery,public_phone,status,is_accepting_orders')
       .eq(column, params.id)
       .eq('status', 'active')
       .maybeSingle();
@@ -56,7 +56,7 @@ export default async function ProviderPage({ params }: { params: { id: string } 
     if (isUndefinedColumnError(primaryRes.error, 'is_accepting_orders')) {
       const fallbackRes = await supabase
         .from('providers')
-        .select('id,display_name,description,locality,city,state,pincode,supports_pickup,public_phone,status')
+        .select('id,display_name,description,cover_path,logo_path,locality,city,state,pincode,supports_pickup,supports_delivery,public_phone,status')
         .eq(column, params.id)
         .eq('status', 'active')
         .maybeSingle();
@@ -110,13 +110,24 @@ export default async function ProviderPage({ params }: { params: { id: string } 
           {/* TOP BREADCRUMB */}
           <Link
             href="/explore"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 hover:text-amber-900"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E23744] hover:text-[#C2212D]"
           >
             <ArrowLeft size={14} /> Back to verified kitchens
           </Link>
 
           {/* KITCHEN PROFILE CARD */}
-          <article className="rounded-3xl border border-amber-950/10 bg-white p-6 shadow-sm sm:p-8">
+          <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#171A21]">
+            {provider.cover_path && (
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-[#101318]">
+                <img
+                  src={provider.cover_path}
+                  alt={provider.display_name}
+                  className={`h-full w-full object-cover ${isOpenToday ? '' : 'opacity-60 grayscale'}`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              </div>
+            )}
+            <div className="p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-4">
                 <div className="grid h-16 w-16 place-items-center rounded-2xl bg-amber-50 text-amber-800">
@@ -176,6 +187,7 @@ export default async function ProviderPage({ params }: { params: { id: string } 
                 </div>
               </div>
             )}
+            </div>
           </article>
 
           {/* MENU SECTION */}

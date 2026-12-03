@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/mess_widgets.dart';
 import '../../mess_app.dart';
@@ -55,7 +56,7 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
     final isLast = _index == _slides.length - 1;
 
     return Scaffold(
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       body: SafeArea(
         child: Column(
           children: [
@@ -71,9 +72,9 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                       Container(
                         width: double.infinity,
                         height: 310,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFFF8F5),
-                          borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+                        decoration: BoxDecoration(
+                          color: context.heroSubtle,
+                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
                         ),
                         alignment: Alignment.center,
                         child: SvgPicture.asset(s.svg, width: 250, height: 195),
@@ -86,10 +87,10 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                             Text(
                               s.title,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 23,
                                 fontWeight: FontWeight.w800,
-                                color: ThaliColors.ink,
+                                color: context.ink,
                                 letterSpacing: -0.4,
                               ),
                             ),
@@ -97,10 +98,10 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                             Text(
                               s.body,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 height: 1.5,
-                                color: ThaliColors.muted,
+                                color: context.muted,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -122,7 +123,7 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                   width: _index == i ? 24 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: _index == i ? ThaliColors.primary : ThaliColors.stroke,
+                    color: _index == i ? ThaliColors.primary : context.stroke,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -153,9 +154,9 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                         ? const SizedBox.shrink()
                         : TextButton(
                             onPressed: _finish,
-                            child: const Text(
+                            child: Text(
                               'Skip',
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ThaliColors.muted),
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: context.muted),
                             ),
                           ),
                   ),

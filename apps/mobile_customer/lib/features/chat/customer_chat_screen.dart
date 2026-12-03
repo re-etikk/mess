@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/repositories/http_mess_repository.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 
@@ -424,12 +425,12 @@ class _CustomerChatScreenState extends State<CustomerChatScreen> {
           color: Colors.black12,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.broken_image_outlined, size: 18, color: ThaliColors.muted),
-            SizedBox(width: 6),
-            Text('Image unavailable', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+            Icon(Icons.broken_image_outlined, size: 18, color: context.muted),
+            const SizedBox(width: 6),
+            Text('Image unavailable', style: TextStyle(fontSize: 12, color: context.muted)),
           ],
         ),
       );
@@ -464,10 +465,10 @@ class _CustomerChatScreenState extends State<CustomerChatScreen> {
           children: [
             CircleAvatar(
               radius: 17,
-              backgroundColor: ThaliColors.primarySoft,
+              backgroundColor: context.primarySoft,
               child: Text(
                 widget.providerName.isNotEmpty ? widget.providerName[0].toUpperCase() : 'K',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primaryDark, fontSize: 14),
+                style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primary, fontSize: 14),
               ),
             ),
             const SizedBox(width: 10),
@@ -528,7 +529,7 @@ class _CustomerChatScreenState extends State<CustomerChatScreen> {
                               child: Text(
                                 'Ask ${widget.providerName} about today\'s menu, tiffin timing, or your active pass.',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: ThaliColors.muted, fontSize: 13.5),
+                                style: TextStyle(color: context.muted, fontSize: 13.5),
                               ),
                             ),
                           )
@@ -610,7 +611,7 @@ class _CustomerChatScreenState extends State<CustomerChatScreen> {
                                               timeStr,
                                               style: TextStyle(
                                                 fontSize: 10,
-                                                color: isMe ? Colors.white70 : ThaliColors.muted,
+                                                color: isMe ? Colors.white70 : context.muted,
                                               ),
                                             ),
                                           if (isMe) ...[
@@ -660,7 +661,7 @@ class _CustomerChatScreenState extends State<CustomerChatScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.photo_camera_outlined, color: ThaliColors.muted),
+                    icon: Icon(Icons.photo_camera_outlined, color: context.muted),
                     onPressed: _uploadingPhoto ? null : _showPhotoSourcePicker,
                   ),
                   Expanded(

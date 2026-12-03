@@ -50,7 +50,7 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -68,15 +68,15 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Add Delivery Staff', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+              Text('Add Delivery Staff', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Your rider uses the mobile web link (no separate APK needed).',
-                style: TextStyle(fontSize: 12, color: ThaliColors.muted),
+                style: TextStyle(fontSize: 12, color: ctx.muted),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -152,7 +152,7 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: const Text('My Delivery Staff'),
         actions: [
@@ -190,11 +190,11 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: Text(
                           'Share link (thali.store/rider/portal) & 4-digit PIN with your riders.',
-                          style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 12.5, color: context.muted),
                         ),
                       ),
                       if (_riders.isEmpty)
@@ -202,17 +202,17 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
                           padding: const EdgeInsets.all(24),
                           child: Column(
                             children: [
-                              const Icon(Icons.delivery_dining_rounded, size: 36, color: ThaliColors.muted),
+                              Icon(Icons.delivery_dining_rounded, size: 36, color: context.muted),
                               const SizedBox(height: 10),
-                              const Text(
+                              Text(
                                 'No delivery staff added yet.',
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
+                              Text(
                                 'Add your rider with their phone number to share their instant web login link.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                                style: TextStyle(fontSize: 12.5, color: context.muted),
                               ),
                               const SizedBox(height: 14),
                               PartnerActionButton(label: 'Add First Delivery Staff', height: 42, onPressed: _addRiderSheet),
@@ -237,10 +237,10 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
                                   Row(
                                     children: [
                                       CircleAvatar(
-                                        backgroundColor: ThaliColors.primarySoft,
+                                        backgroundColor: context.primarySoft,
                                         child: Text(
                                           name.isNotEmpty ? name[0].toUpperCase() : 'R',
-                                          style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                                          style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primary),
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -248,21 +248,21 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                                            Text(phone, style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted)),
+                                            Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
+                                            Text(phone, style: TextStyle(fontSize: 12.5, color: context.muted)),
                                           ],
                                         ),
                                       ),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                         decoration: BoxDecoration(
-                                          color: ThaliColors.subtle,
+                                          color: context.subtle,
                                           borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: ThaliColors.stroke),
+                                          border: Border.all(color: context.stroke),
                                         ),
                                         child: Text(
                                           'PIN: $pin',
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.ink),
                                         ),
                                       ),
                                     ],
@@ -290,10 +290,10 @@ class _DeliveryStaffScreenState extends State<DeliveryStaffScreen> {
                                         },
                                         style: OutlinedButton.styleFrom(
                                           minimumSize: const Size(0, 38),
-                                          side: const BorderSide(color: ThaliColors.stroke),
+                                          side: BorderSide(color: context.stroke),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                         ),
-                                        child: const Icon(Icons.copy_rounded, size: 17, color: ThaliColors.ink),
+                                        child: Icon(Icons.copy_rounded, size: 17, color: context.ink),
                                       ),
                                       const SizedBox(width: 6),
                                       IconButton(

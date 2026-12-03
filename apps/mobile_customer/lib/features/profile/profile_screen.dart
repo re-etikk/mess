@@ -10,6 +10,7 @@ import '../../core/models/app_notification.dart';
 import '../../core/repositories/mess_repository.dart';
 import '../../core/services/customer_auth_service.dart';
 import '../../core/state/app_state.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -48,7 +49,7 @@ class ProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    _buildAvatar(state.customerAvatar, size: 58),
+                    _buildAvatar(context, state.customerAvatar, size: 58),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -56,20 +57,20 @@ class ProfileScreen extends StatelessWidget {
                         children: [
                           Text(
                             state.customerName.isNotEmpty ? state.customerName : 'Thali Member',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink),
                           ),
                           if (state.customerEmail.isNotEmpty) ...[
                             const SizedBox(height: 3),
                             Text(
                               state.customerEmail,
-                              style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                              style: TextStyle(fontSize: 12.5, color: context.muted),
                             ),
                           ],
                           if (state.customerPhone.isNotEmpty) ...[
                             const SizedBox(height: 2),
                             Text(
                               state.customerPhone,
-                              style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                              style: TextStyle(fontSize: 12.5, color: context.muted),
                             ),
                           ],
                           const SizedBox(height: 6),
@@ -78,11 +79,11 @@ class ProfileScreen extends StatelessWidget {
                             runSpacing: 4,
                             children: [
                               if (state.location.isNotEmpty)
-                                _pill(state.location, ThaliColors.primarySoft, ThaliColors.primaryDark),
+                                _pill(state.location, context.primarySoft, ThaliColors.primary),
                               _pill(
                                 state.foodPreference == 'non_veg' ? 'Non-Veg' : 'Veg',
-                                state.foodPreference == 'non_veg' ? ThaliColors.redSoft : ThaliColors.greenSoft,
-                                state.foodPreference == 'non_veg' ? ThaliColors.red : ThaliColors.greenDark,
+                                state.foodPreference == 'non_veg' ? context.redSoft : context.greenSoft,
+                                state.foodPreference == 'non_veg' ? context.redInk : context.greenInk,
                               ),
                             ],
                           ),
@@ -95,7 +96,7 @@ class ProfileScreen extends StatelessWidget {
                         context,
                         messRoute(const CustomerEditProfileScreen()),
                       ),
-                      icon: const Icon(Icons.edit_outlined, color: ThaliColors.muted),
+                      icon: Icon(Icons.edit_outlined, color: context.muted),
                     ),
                   ],
                 ),
@@ -104,8 +105,8 @@ class ProfileScreen extends StatelessWidget {
               if (subscription != null && subscription.isValidToday) ...[
                 const SizedBox(height: 14),
                 CardSurface(
-                  color: ThaliColors.ink,
-                  borderColor: ThaliColors.ink,
+                  color: context.isDark ? const Color(0xFF1F2330) : ThaliColors.ink,
+                  borderColor: context.isDark ? context.stroke : ThaliColors.ink,
                   padding: const EdgeInsets.all(16),
                   onTap: () => Navigator.push(
                     context,
@@ -326,13 +327,13 @@ class ProfileScreen extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                      style: TextStyle(fontSize: 12, color: context.muted),
                     ),
                   ],
                 ],
               ),
             ),
-            trailing ?? const Icon(Icons.chevron_right_rounded, size: 20, color: ThaliColors.muted),
+            trailing ?? Icon(Icons.chevron_right_rounded, size: 20, color: context.muted),
           ],
         ),
       ),
@@ -400,7 +401,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  static Widget _buildAvatar(String avatarData, {double size = 58}) {
+  static Widget _buildAvatar(BuildContext context, String avatarData, {double size = 58}) {
     if (avatarData.startsWith('data:image')) {
       try {
         final idx = avatarData.indexOf(',');
@@ -417,7 +418,7 @@ class ProfileScreen extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(color: ThaliColors.primarySoft, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.primarySoft, shape: BoxShape.circle),
       child: Icon(Icons.person_rounded, color: ThaliColors.primary, size: size * 0.5),
     );
   }
@@ -426,7 +427,7 @@ class ProfileScreen extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => _SavedAddressesSheet(state: state),
     );
@@ -436,10 +437,10 @@ class ProfileScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ThaliColors.card,
+        backgroundColor: ctx.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: const Text('You can sign back in anytime using your email or phone OTP.'),
+        title: Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w800, color: ctx.ink)),
+        content: Text('You can sign back in anytime using your email or phone OTP.', style: TextStyle(color: ctx.body)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
@@ -462,11 +463,12 @@ class ProfileScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ThaliColors.card,
+        backgroundColor: ctx.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Delete Account Permanently?', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: const Text(
+        title: Text('Delete Account Permanently?', style: TextStyle(fontWeight: FontWeight.w800, color: ctx.ink)),
+        content: Text(
           'Your profile, saved addresses, and active session will be permanently deleted and active passes cancelled.',
+          style: TextStyle(color: ctx.body),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -495,7 +497,7 @@ class ProfileScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -514,18 +516,18 @@ class ProfileScreen extends StatelessWidget {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Thali Support Desk',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Tell us what happened and our team will respond shortly.',
-                  style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 12.5, color: ctx.muted),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -535,7 +537,7 @@ class ProfileScreen extends StatelessWidget {
                       .map((c) => ChoiceChip(
                             label: Text(c),
                             selected: category == c,
-                            selectedColor: ThaliColors.primarySoft,
+                            selectedColor: ctx.primarySoft,
                             onSelected: (_) => setSheetState(() => category = c),
                           ))
                       .toList(),
@@ -614,7 +616,7 @@ class ProfileScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
@@ -644,11 +646,11 @@ class ProfileScreen extends StatelessWidget {
                     child: Container(
                       width: 40,
                       height: 4,
-                      decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                      decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text('My Support Tickets', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                  Text('My Support Tickets', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
                   const SizedBox(height: 10),
                   if (loading)
                     const Padding(
@@ -656,9 +658,9 @@ class ProfileScreen extends StatelessWidget {
                       child: Center(child: ThaliLoadingView(label: 'Loading tickets...')),
                     )
                   else if (tickets.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Center(child: Text('No support tickets raised yet.', style: TextStyle(color: ThaliColors.muted))),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Center(child: Text('No support tickets raised yet.', style: TextStyle(color: ctx.muted))),
                     )
                   else
                     Flexible(
@@ -678,9 +680,9 @@ class ProfileScreen extends StatelessWidget {
                           return Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: ThaliColors.scaffold,
+                              color: ctx.scaffold,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: ThaliColors.stroke),
+                              border: Border.all(color: ctx.stroke),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -690,29 +692,29 @@ class ProfileScreen extends StatelessWidget {
                                     Expanded(
                                       child: Text(
                                         t['subject']?.toString() ?? 'Support Request',
-                                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ctx.ink),
                                       ),
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(color: ThaliColors.primarySoft, borderRadius: BorderRadius.circular(99)),
+                                      decoration: BoxDecoration(color: ctx.primarySoft, borderRadius: BorderRadius.circular(99)),
                                       child: Text(status, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(t['description']?.toString() ?? '', style: const TextStyle(fontSize: 12, color: ThaliColors.body)),
+                                Text(t['description']?.toString() ?? '', style: TextStyle(fontSize: 12, color: ctx.body)),
                                 if (promo.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(color: ThaliColors.amberSoft, borderRadius: BorderRadius.circular(8)),
-                                    child: Text('Apology Coupon: $promo', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: ThaliColors.amberDark)),
+                                    decoration: BoxDecoration(color: ctx.amberSoft, borderRadius: BorderRadius.circular(8)),
+                                    child: Text('Apology Coupon: $promo', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: ctx.amberInk)),
                                   ),
                                 ],
                                 if (resNote.isNotEmpty) ...[
                                   const SizedBox(height: 6),
-                                  Text('Resolution: $resNote', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.greenDark)),
+                                  Text('Resolution: $resNote', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ctx.greenInk)),
                                 ],
                                 for (final m in msgs) ...[
                                   const SizedBox(height: 6),
@@ -720,12 +722,12 @@ class ProfileScreen extends StatelessWidget {
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: m['sender_role'] == 'admin' ? ThaliColors.primarySoft : Colors.white,
+                                      color: m['sender_role'] == 'admin' ? ctx.primarySoft : ctx.card,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       '${m['sender_role'] == 'admin' ? 'Thali Team' : 'You'}: ${m['message'] ?? ''}',
-                                      style: const TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 11.5, color: ctx.ink),
                                     ),
                                   ),
                                 ],
@@ -772,7 +774,7 @@ class ProfileScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => AnimatedBuilder(
         animation: state,
@@ -791,16 +793,16 @@ class ProfileScreen extends StatelessWidget {
                     child: Container(
                       width: 40,
                       height: 4,
-                      decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                      decoration: BoxDecoration(color: context.stroke, borderRadius: BorderRadius.circular(99)),
                     ),
                   ),
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Notifications',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
                         ),
                       ),
                       if (unread > 0)
@@ -812,10 +814,10 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   if (notifs.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 36),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 36),
                       child: Center(
-                        child: Text('No notifications yet.', style: TextStyle(color: ThaliColors.muted)),
+                        child: Text('No notifications yet.', style: TextStyle(color: context.muted)),
                       ),
                     )
                   else
@@ -829,8 +831,8 @@ class ProfileScreen extends StatelessWidget {
                             contentPadding: EdgeInsets.zero,
                             leading: CircleAvatar(
                               backgroundColor: n.type == NotificationType.subscription
-                                  ? ThaliColors.greenSoft
-                                  : ThaliColors.primarySoft,
+                                  ? context.greenSoft
+                                  : context.primarySoft,
                               child: Icon(
                                 n.type == NotificationType.subscription
                                     ? Icons.verified_rounded
@@ -844,10 +846,10 @@ class ProfileScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800,
-                                color: ThaliColors.ink,
+                                color: context.ink,
                               ),
                             ),
-                            subtitle: Text(n.message, style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted)),
+                            subtitle: Text(n.message, style: TextStyle(fontSize: 12.5, color: context.muted)),
                             onTap: () => state.markNotificationRead(n.id),
                           );
                         },
@@ -951,11 +953,11 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: context.stroke, borderRadius: BorderRadius.circular(99)),
               ),
             ),
             const SizedBox(height: 14),
-            const Text('Saved Addresses', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+            Text('Saved Addresses', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink)),
             const SizedBox(height: 12),
             if (_loading)
               const Padding(
@@ -964,9 +966,9 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
               )
             else ...[
               if (_addresses.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 14),
-                  child: Text('No saved addresses yet. Add one below.', style: TextStyle(color: ThaliColors.muted, fontSize: 13)),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Text('No saved addresses yet. Add one below.', style: TextStyle(color: context.muted, fontSize: 13)),
                 )
               else
                 ..._addresses.map((a) {
@@ -990,8 +992,8 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(a['label']?.toString() ?? 'Address', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                                Text('$line · $loc', style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                                Text(a['label']?.toString() ?? 'Address', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.ink)),
+                                Text('$line · $loc', style: TextStyle(fontSize: 12, color: context.muted)),
                               ],
                             ),
                           ),
@@ -1003,7 +1005,7 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
                                 await _load();
                               }
                             },
-                            icon: const Icon(Icons.delete_outline_rounded, size: 19, color: ThaliColors.muted),
+                            icon: Icon(Icons.delete_outline_rounded, size: 19, color: context.muted),
                           ),
                         ],
                       ),
@@ -1011,7 +1013,7 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
                   );
                 }),
               const Divider(height: 20),
-              const Text('Add New Address', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+              Text('Add New Address', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
               const SizedBox(height: 8),
               TextField(controller: _labelCtrl, decoration: const InputDecoration(hintText: 'Label (Home / Hostel / Office)')),
               const SizedBox(height: 8),
@@ -1149,7 +1151,7 @@ class _CustomerEditProfileScreenState extends State<CustomerEditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Edit Profile')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
@@ -1159,7 +1161,7 @@ class _CustomerEditProfileScreenState extends State<CustomerEditProfileScreen> {
               onTap: _pickImage,
               child: Stack(
                 children: [
-                  ProfileScreen._buildAvatar(_avatarData, size: 88),
+                  ProfileScreen._buildAvatar(context, _avatarData, size: 88),
                   Positioned(
                     right: 0,
                     bottom: 0,
@@ -1211,15 +1213,15 @@ class _CustomerEditProfileScreenState extends State<CustomerEditProfileScreen> {
                     Expanded(
                       child: CardSurface(
                         onTap: () => setState(() => _foodPref = 'veg'),
-                        color: _foodPref == 'veg' ? ThaliColors.greenSoft : ThaliColors.card,
-                        borderColor: _foodPref == 'veg' ? ThaliColors.green : ThaliColors.stroke,
+                        color: _foodPref == 'veg' ? context.greenSoft : context.card,
+                        borderColor: _foodPref == 'veg' ? ThaliColors.green : context.stroke,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            VegIndicator(isVeg: true),
-                            SizedBox(width: 8),
-                            Text('Veg', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            const VegIndicator(isVeg: true),
+                            const SizedBox(width: 8),
+                            Text('Veg', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.ink)),
                           ],
                         ),
                       ),
@@ -1228,15 +1230,15 @@ class _CustomerEditProfileScreenState extends State<CustomerEditProfileScreen> {
                     Expanded(
                       child: CardSurface(
                         onTap: () => setState(() => _foodPref = 'non_veg'),
-                        color: _foodPref == 'non_veg' ? ThaliColors.primarySoft : ThaliColors.card,
-                        borderColor: _foodPref == 'non_veg' ? ThaliColors.primary : ThaliColors.stroke,
+                        color: _foodPref == 'non_veg' ? context.primarySoft : context.card,
+                        borderColor: _foodPref == 'non_veg' ? ThaliColors.primary : context.stroke,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            VegIndicator(isVeg: false),
-                            SizedBox(width: 8),
-                            Text('Non-Veg', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            const VegIndicator(isVeg: false),
+                            const SizedBox(width: 8),
+                            Text('Non-Veg', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.ink)),
                           ],
                         ),
                       ),
