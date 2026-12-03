@@ -21,8 +21,8 @@ export default function AdminFinancePage() {
   const [tab, setTab] = useState<'settlements' | 'refunds'>('settlements');
 
   const [provId, setProvId] = useState('');
-  const [start, setStart] = useState(new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10));
-  const [end, setEnd] = useState(new Date().toISOString().slice(0, 10));
+  const [start, setStart] = useState(() => new Date(Date.now() + 19800000 - 7 * 86400000).toISOString().slice(0, 10));
+  const [end, setEnd] = useState(() => new Date(Date.now() + 19800000).toISOString().slice(0, 10));
   const [grossInr, setGrossInr] = useState(0);
   const [commInr, setCommInr] = useState(0);
   const [payoutRefs, setPayoutRefs] = useState<Record<string, string>>({});

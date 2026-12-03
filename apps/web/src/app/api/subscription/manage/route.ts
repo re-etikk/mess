@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
 import { requireCustomerIdentity } from '@/lib/auth-session';
+import { toIndiaDateString } from '@/lib/ist-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
   const verifySubOwner = (sub: any) => auth.isAdmin || (sub && sub.customer_id === auth.userId);
 
   if (action === 'pause') {
-    const startStr = String(body.pause_start_date || now.toISOString().slice(0, 10));
+    const startStr = String(body.pause_start_date || toIndiaDateString(now));
     const endStr = String(body.pause_end_date || '');
     if (!endStr) {
       return NextResponse.json({ success: false, error: 'pause_end_date is required.' }, { status: 400 });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { verifyCounterQRToken } from '@/lib/crypto';
+import { getIndiaDateString, verifyCounterQRToken } from '@/lib/crypto';
 import { addPartnerNotification } from '@/lib/partner-notifications';
 import { ensurePlanSlotsLinked, requireCustomerIdentity } from '@/lib/auth-session';
 import { checkRateLimit } from '@/lib/rate-limiter';
@@ -61,7 +61,7 @@ export async function rejectUnimplementedRedemption(
 
     const slotLower = (qrVerification.slot || 'lunch').toLowerCase();
     const slotUpper = slotLower.toUpperCase();
-    const serviceDateStr = String(qrVerification.date || new Date().toISOString().slice(0, 10));
+    const serviceDateStr = String(qrVerification.date || getIndiaDateString());
 
     // Ensure slot exists and is linked to active provider plans before RPC executes
     await ensurePlanSlotsLinked(admin, qrVerification.providerId);

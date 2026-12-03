@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 import {
@@ -8,7 +8,11 @@ import {
   verifyAdminGateToken,
 } from '@/lib/admin-session';
 import { POST as adminAuthLoginPost } from '@/app/api/admin/auth/login/route';
+import { GET as customerMealsGet } from '@/app/api/customer/meals/route';
 import { GET as searchMessGet } from '@/app/api/mess/search/route';
+import { signSessionToken } from '@/lib/auth-session';
+import { getIndiaDateString } from '@/lib/crypto';
+import { toIndiaDateString } from '@/lib/ist-date';
 import {
   canonicalizeHinglish,
   findMatchingMenuItems,
@@ -139,5 +143,48 @@ describe('Thali V4: Admin Auth Isolation & Hinglish Smart Search', () => {
     expect(Array.isArray(json.suggested_queries)).toBe(true);
 
     platformStore.providers.delete('prov-v4-test');
+  });
+
+  it('aligns subscription active date with IST calendar day during 18:30-23:59 UTC rollover', async () => {
+    vi.useFakeTimers();
+    try {
+      // 19:25:02 UTC on Dec 3 is already 00:55:02 IST on Dec 4
+      vi.setSystemTime(new Date('2026-12-03T19:25:02.000Z'));
+      expect(getIndiaDateString()).toBe('2026-12-04');
+      expect(toIndiaDateString(new Date())).toBe('2026-12-04');
+
+      const custId = 'cust-tz-check';
+      const subId = 'sub-tz-check';
+      platformStore.subscriptions.set(subId, {
+        id: subId,
+        customer_id: custId,
+        customer_name: 'Riya',
+        provider_id: 'prov-tz-check',
+        plan_id: 'plan-tz',
+        plan_type: 'fixed_period',
+        plan_name: 'Monthly Plan',
+        status: 'active',
+        starts_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+        price_paid_paise: 180000,
+        payment_mode: 'cashfree_online',
+        created_at: new Date().toISOString(),
+      });
+
+      const tok = signSessionToken({ userId: custId, email: 'riya@example.com', role: 'customer', name: 'Riya' });
+      const res = await customerMealsGet(
+        new NextRequest(`https://www.thali.store/api/customer/meals?customer_id=${custId}&date=${getIndiaDateString()}`, {
+          headers: { Authorization: `Bearer ${tok}` },
+        })
+      );
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.success).toBe(true);
+      expect(json.has_active_subscription).toBe(true);
+      expect(json.meals.find((m: any) => m.slot === 'LUNCH')).toBeDefined();
+      platformStore.subscriptions.delete(subId);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
