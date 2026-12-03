@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/supabase/admin';
 import { logAdminAudit } from '@/lib/admin-rbac';
 import { addPartnerNotification } from '@/lib/partner-notifications';
+import { uploadDataUriToThaliMedia } from '@/lib/media-storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +40,7 @@ const AnnouncementUpsertSchema = z.object({
   provider_id: z.string().uuid().nullable().optional(),
   promo_code: z.string().trim().max(32).nullable().optional(),
   action_url: z.string().trim().max(300).nullable().optional(),
-  image_url: z.string().trim().max(500).nullable().optional(),
+  image_url: z.string().trim().max(3_500_000).nullable().optional(),
   is_featured: z.boolean().optional().default(false),
   priority: z.number().int().min(-100).max(1000).optional().default(10),
   expires_at: z.string().nullable().optional(),
@@ -147,6 +148,10 @@ export async function POST(req: NextRequest) {
   const annParsed = AnnouncementUpsertSchema.safeParse(body);
   if (annParsed.success) {
     const a = annParsed.data;
+    const mediaRes = await uploadDataUriToThaliMedia(access.admin, 'announcements/banner', a.image_url);
+    if (!mediaRes.ok) {
+      return NextResponse.json({ success: false, error: mediaRes.error }, { status: 400 });
+    }
     const payload: Record<string, any> = {
       title: a.title,
       body: a.body,
@@ -155,7 +160,7 @@ export async function POST(req: NextRequest) {
       provider_id: a.provider_id || null,
       promo_code: a.promo_code ? a.promo_code.toUpperCase() : null,
       action_url: a.action_url || null,
-      image_url: a.image_url || null,
+      image_url: mediaRes.url,
       is_featured: a.is_featured,
       priority: a.priority,
       expires_at: a.expires_at || null,

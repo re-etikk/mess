@@ -370,13 +370,15 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
         padding: const EdgeInsets.all(12),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(10)),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.broken_image_outlined, size: 18, color: ThaliColors.muted),
-            SizedBox(width: 6),
-            Text('Image unavailable', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
-          ],
+        child: Builder(
+          builder: (context) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.broken_image_outlined, size: 18, color: context.muted),
+              const SizedBox(width: 6),
+              Text('Image unavailable', style: TextStyle(fontSize: 12, color: context.muted)),
+            ],
+          ),
         ),
       );
 
@@ -432,14 +434,14 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           children: [
-                            const Icon(Icons.forum_outlined, size: 40, color: ThaliColors.muted),
+                            Icon(Icons.forum_outlined, size: 40, color: context.muted),
                             const SizedBox(height: 12),
                             Text('No Customer Messages', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textInk)),
                             const SizedBox(height: 6),
-                            const Text(
+                            Text(
                               'Questions from diners and active subscribers appear here. Tap any subscriber card to start a chat directly.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 13, color: ThaliColors.muted),
+                              style: TextStyle(fontSize: 13, color: context.muted),
                             ),
                           ],
                         ),
@@ -467,10 +469,10 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                           children: [
                             CircleAvatar(
                               radius: 22,
-                              backgroundColor: ThaliColors.primarySoft,
+                              backgroundColor: context.primarySoft,
                               child: Text(
                                 name.isNotEmpty ? name[0].toUpperCase() : 'S',
-                                style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                                style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primary),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -489,7 +491,7 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                                         ),
                                       ),
                                       if (timeLabel.isNotEmpty)
-                                        Text(timeLabel, style: const TextStyle(fontSize: 10.5, color: ThaliColors.muted)),
+                                        Text(timeLabel, style: TextStyle(fontSize: 10.5, color: context.muted)),
                                     ],
                                   ),
                                   const SizedBox(height: 3),
@@ -503,7 +505,7 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w400,
-                                            color: unread > 0 ? textInk : ThaliColors.muted,
+                                            color: unread > 0 ? textInk : context.muted,
                                           ),
                                         ),
                                       ),
@@ -524,7 +526,7 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(Icons.chevron_right_rounded, color: ThaliColors.hint),
+                            Icon(Icons.chevron_right_rounded, color: context.hint),
                           ],
                         ),
                       );
@@ -555,10 +557,10 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: ThaliColors.primarySoft,
+              backgroundColor: context.primarySoft,
               child: Text(
                 customerName.isNotEmpty ? customerName[0].toUpperCase() : 'S',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.primary),
               ),
             ),
             const SizedBox(width: 10),
@@ -589,7 +591,7 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                     ? Center(
                         child: Text(
                           'Start chatting with $customerName',
-                          style: const TextStyle(color: ThaliColors.muted, fontSize: 13.5),
+                          style: TextStyle(color: context.muted, fontSize: 13.5),
                         ),
                       )
                     : ListView.builder(
@@ -666,7 +668,7 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
                                       if (timeStr.isNotEmpty)
                                         Text(
                                           timeStr,
-                                          style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : ThaliColors.muted),
+                                          style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : context.muted),
                                         ),
                                       if (isMe) ...[
                                         const SizedBox(width: 4),
@@ -715,7 +717,7 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.photo_camera_outlined, color: ThaliColors.muted),
+                    icon: Icon(Icons.photo_camera_outlined, color: context.muted),
                     onPressed: _uploadingPhoto ? null : _showPhotoSourcePicker,
                   ),
                   Expanded(

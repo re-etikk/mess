@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smart_tiffin_provider/core/theme/thali_partner_theme.dart';
+import 'package:smart_tiffin_provider/core/utils/cover_image_cropper.dart';
 import 'package:smart_tiffin_provider/core/widgets/partner_widgets.dart';
 import 'package:smart_tiffin_provider/features/daily_qr_tab.dart';
 import 'package:smart_tiffin_provider/features/partner_auth_screens.dart';
@@ -64,5 +68,48 @@ void main() {
     expect(find.text('Lunch'), findsOneWidget);
     expect(find.text('Snacks'), findsOneWidget);
     expect(find.text('Dinner'), findsOneWidget);
+  });
+
+  testWidgets('Partner Dark Mode renders Login & DailyQrTab without exceptions and crops 16:9 cover', (tester) async {
+    const sess = ProviderSession(
+      userId: 'user-qr-dark',
+      providerId: 'prov-qr-dark',
+      businessName: 'Dark Mode Kitchen',
+      email: 'partner@test.local',
+      token: 'tok-qr-dark',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliPartnerTheme.light,
+        darkTheme: ThaliPartnerTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: const DailyQrTab(session: sess),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Breakfast'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final cropped = await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.drawRect(const ui.Rect.fromLTWH(0, 0, 800, 800), ui.Paint()..color = const ui.Color(0xFFE23744));
+      final pic = recorder.endRecording();
+      final img = await pic.toImage(800, 800);
+      final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+      img.dispose();
+      pic.dispose();
+      final raw = Uint8List.view(bytes!.buffer);
+      final cover = await cropCoverBytes16x9(raw);
+      final logo = await cropLogoBytes1x1(raw);
+      return (cover, logo);
+    });
+
+    expect(cropped, isNotNull);
+    expect(cropped!.$1.width, 1200);
+    expect(cropped.$1.height, 675);
+    expect(cropped.$1.dataUrl.startsWith('data:image/png;base64,'), isTrue);
+    expect(cropped.$2.width, 512);
+    expect(cropped.$2.height, 512);
   });
 }

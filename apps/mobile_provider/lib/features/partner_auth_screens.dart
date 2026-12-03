@@ -154,7 +154,7 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -165,9 +165,9 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(24, 34, 24, 30),
-                decoration: const BoxDecoration(
-                  color: ThaliColors.primarySoft,
-                  border: Border(bottom: BorderSide(color: ThaliColors.stroke)),
+                decoration: BoxDecoration(
+                  color: context.primarySoft,
+                  border: Border(bottom: BorderSide(color: context.stroke)),
                 ),
                 child: Column(
                   children: [
@@ -179,14 +179,14 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                             _isOtpStep = false;
                             _error = null;
                           }),
-                          icon: const Icon(Icons.chevron_left_rounded, size: 28, color: ThaliColors.ink),
+                          icon: Icon(Icons.chevron_left_rounded, size: 28, color: context.ink),
                         ),
                       ),
                     const ThaliLogoMark(size: 44, withWordmark: true, subtitle: 'Partner'),
                     const SizedBox(height: 10),
                     Text(
                       _isOtpStep ? 'Verify your identity' : 'Kitchen Partner Portal',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.ink),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -194,7 +194,7 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                           ? 'Enter the 6-digit verification code sent to ${_identifierCtrl.text.trim()}'
                           : 'Manage orders, daily menus, plans, and counter QR attendance.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, color: ThaliColors.body),
+                      style: TextStyle(fontSize: 13, color: context.body),
                     ),
                   ],
                 ),
@@ -210,9 +210,9 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: ThaliColors.subtle,
+                          color: context.subtle,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: ThaliColors.stroke),
+                          border: Border.all(color: context.stroke),
                         ),
                         child: Row(
                           children: [
@@ -242,7 +242,7 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                       const SizedBox(height: 20),
                       Text(
                         'Partner Email',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink),
                       ),
                       const SizedBox(height: 6),
                       TextField(
@@ -250,14 +250,14 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           hintText: 'owner@kitchen.com',
-                          prefixIcon: const Icon(Icons.mail_outline_rounded, color: ThaliColors.muted),
+                          prefixIcon: Icon(Icons.mail_outline_rounded, color: context.muted),
                         ),
                       ),
                       if (_isPasswordMode) ...[
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'Password',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink),
                         ),
                         const SizedBox(height: 6),
                         TextField(
@@ -266,7 +266,7 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                           onSubmitted: (_) => _passwordSignIn(),
                           decoration: InputDecoration(
                             hintText: 'Enter partner password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded, color: ThaliColors.muted),
+                            prefixIcon: Icon(Icons.lock_outline_rounded, color: context.muted),
                             suffixIcon: IconButton(
                               onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                               icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
@@ -279,14 +279,14 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: ThaliColors.amberSoft,
+                            color: context.amberSoft,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: ThaliColors.amberBorder),
+                            border: Border.all(color: context.amberBorder),
                           ),
                           child: Text(
                             'Test OTP: $_testOtpHint',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.amberInk),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -303,7 +303,7 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                               keyboardType: TextInputType.number,
                               textAlign: TextAlign.center,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.ink),
                               decoration: const InputDecoration(counterText: '', contentPadding: EdgeInsets.zero),
                               onChanged: (v) {
                                 final digits = v.replaceAll(RegExp(r'\D'), '');
@@ -329,7 +329,7 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                         child: _resendSeconds > 0
                             ? Text(
                                 'Resend code in ${_resendSeconds}s',
-                                style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                                style: TextStyle(fontSize: 12.5, color: context.muted),
                               )
                             : TextButton(
                                 onPressed: _loading ? null : _sendOtp,
@@ -346,9 +346,9 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: ThaliColors.redSoft,
+                          color: context.redSoft,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: ThaliColors.redBorder),
+                          border: Border.all(color: context.redBorder),
                         ),
                         child: Text(
                           _error!,
@@ -371,9 +371,9 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           'New kitchen partner?',
-                          style: TextStyle(fontSize: 13, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 13, color: context.muted),
                         ),
                         TextButton(
                           onPressed: widget.onRegister,
@@ -395,23 +395,25 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
   }
 
   Widget _modeTab({required String label, required bool active, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: active ? ThaliColors.card : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          border: active ? Border.all(color: ThaliColors.stroke) : null,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: active ? ThaliColors.ink : ThaliColors.muted,
+    return Builder(
+      builder: (context) => GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? context.card : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            border: active ? Border.all(color: context.stroke) : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: active ? context.ink : context.muted,
+            ),
           ),
         ),
       ),
@@ -498,7 +500,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Register Your Kitchen')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -515,7 +517,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                 const SizedBox(height: 6),
                 Text(
                   _step == 0 ? 'Tell customers where you serve' : 'Create your partner login',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 16),
                 if (_step == 0) ...[
@@ -545,9 +547,9 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: ThaliColors.scaffold,
+                      color: context.scaffold,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: ThaliColors.stroke),
+                      border: Border.all(color: context.stroke),
                     ),
                     child: Row(
                       children: [
@@ -555,20 +557,20 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: ThaliColors.primarySoft,
+                            color: context.primarySoft,
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: const Icon(Icons.delivery_dining_outlined, size: 18, color: ThaliColors.primary),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Self Tiffin Delivery', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                              Text('Self Tiffin Delivery', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.ink)),
                               Text(
                                 'Off = Counter Pickup / Dine-in only. You can toggle later anytime.',
-                                style: TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                style: TextStyle(fontSize: 11.5, color: context.muted),
                               ),
                             ],
                           ),

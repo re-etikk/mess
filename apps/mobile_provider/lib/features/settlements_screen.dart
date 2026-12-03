@@ -77,7 +77,7 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
     final cashCollected = (_summary['cash_collected_inr'] as num?)?.toInt() ?? 0;
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         leading: widget.onBack != null
             ? IconButton(icon: const Icon(Icons.chevron_left_rounded, size: 26), onPressed: widget.onBack)
@@ -97,13 +97,13 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
       body: Column(
         children: [
           Container(
-            color: ThaliColors.card,
+            color: context.card,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Column(
               children: [
                 CardSurface(
-                  color: ThaliColors.ink,
-                  borderColor: ThaliColors.ink,
+                  color: context.isDark ? const Color(0xFF1F2330) : ThaliColors.ink,
+                  borderColor: context.isDark ? context.stroke : ThaliColors.ink,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +151,7 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
                 TabBar(
                   controller: _tabController,
                   labelColor: ThaliColors.primary,
-                  unselectedLabelColor: ThaliColors.muted,
+                  unselectedLabelColor: context.muted,
                   indicatorColor: ThaliColors.primary,
                   dividerColor: Colors.transparent,
                   labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -199,9 +199,10 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text(mode),
+                  label: Text(mode, style: TextStyle(color: active ? ThaliColors.primary : context.ink, fontWeight: FontWeight.w600)),
                   selected: active,
-                  selectedColor: ThaliColors.primarySoft,
+                  selectedColor: context.primarySoft,
+                  backgroundColor: context.card,
                   onSelected: (_) => setState(() => _modeFilter = mode),
                 ),
               );
@@ -221,10 +222,10 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.all(24),
-          children: const [
-            SizedBox(height: 60),
+          children: [
+            const SizedBox(height: 60),
             Center(
-              child: Text('No transactions recorded yet.', style: TextStyle(color: ThaliColors.muted, fontSize: 13.5)),
+              child: Text('No transactions recorded yet.', style: TextStyle(color: context.muted, fontSize: 13.5)),
             ),
           ],
         ),
@@ -259,16 +260,16 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                          Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                           const SizedBox(height: 2),
                           Text(
                             '$plan · ${isCash ? 'Counter Cash' : 'Cashfree Online'}',
-                            style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                            style: TextStyle(fontSize: 12, color: context.muted),
                           ),
                         ],
                       ),
                     ),
-                    Text(rupee(amt), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.greenDark)),
+                    Text(rupee(amt), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.greenInk)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -284,13 +285,13 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
                       },
                       child: Text(
                         txnId,
-                        style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 11.5, color: context.muted),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: st == 'paid' ? ThaliColors.greenSoft : ThaliColors.amberSoft,
+                        color: st == 'paid' ? context.greenSoft : context.amberSoft,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
@@ -298,7 +299,7 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: st == 'paid' ? ThaliColors.greenDark : ThaliColors.amberDark,
+                          color: st == 'paid' ? context.greenInk : context.amberInk,
                         ),
                       ),
                     ),
@@ -320,10 +321,10 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.all(24),
-          children: const [
-            SizedBox(height: 60),
+          children: [
+            const SizedBox(height: 60),
             Center(
-              child: Text('Monthly breakdowns appear once transactions complete.', style: TextStyle(color: ThaliColors.muted)),
+              child: Text('Monthly breakdowns appear once transactions complete.', style: TextStyle(color: context.muted)),
             ),
           ],
         ),
@@ -350,7 +351,7 @@ class _SettlementsPayoutScreenState extends State<SettlementsPayoutScreen> with 
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(m['month']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-                    Text('${m['count'] ?? 0} subscriptions', style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                    Text('${m['count'] ?? 0} subscriptions', style: TextStyle(fontSize: 12, color: context.muted)),
                   ],
                 ),
               ),

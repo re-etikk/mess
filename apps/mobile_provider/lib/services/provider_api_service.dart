@@ -309,6 +309,7 @@ class ProviderApiService {
         reviewsCount: (metrics['reviews_count'] as num?)?.toInt() ?? 0,
         locality: providerObj['locality']?.toString() ?? '',
         city: providerObj['city']?.toString() ?? '',
+        coverPath: providerObj['cover_path']?.toString() ?? '',
       );
     }
     final data = _decodeResponse(response);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
 import '../../core/state/app_state.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -151,7 +152,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
     DateTime temp = _startDate;
     await showModalBottomSheet(
       context: context,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => SafeArea(
@@ -160,7 +161,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Choose start delivery day', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                Text('Choose start delivery day', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ctx.ink)),
                 const SizedBox(height: 12),
                 for (int i = 0; i < 7; i++) ...[
                   Builder(builder: (_) {
@@ -174,7 +175,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
                         decoration: BoxDecoration(
-                          color: isSel ? ThaliColors.primarySoft : Colors.transparent,
+                          color: isSel ? ctx.primarySoft : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -183,7 +184,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: isSel ? FontWeight.w800 : FontWeight.w500,
-                            color: isSel ? ThaliColors.primary : ThaliColors.body,
+                            color: isSel ? ThaliColors.primary : ctx.body,
                           ),
                         ),
                       ),
@@ -425,7 +426,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
 
     if (_stage == 2) {
       return Scaffold(
-        backgroundColor: ThaliColors.card,
+        backgroundColor: context.card,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -435,10 +436,10 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                 Container(
                   width: 82,
                   height: 82,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: ThaliColors.green,
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Color(0xFFDCFCE7), spreadRadius: 10)],
+                    boxShadow: [BoxShadow(color: context.isDark ? const Color(0x3316A34A) : const Color(0xFFDCFCE7), spreadRadius: 10)],
                   ),
                   child: const Icon(Icons.check_rounded, size: 44, color: Colors.white),
                 ),
@@ -447,7 +448,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                   _confirmedStatus == 'pending_payment'
                       ? 'Order Submitted'
                       : (_confirmedWasSingleMeal ? 'Meal Order Confirmed' : 'Congratulations'),
-                  style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -455,7 +456,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                       ? 'Pay ₹$_confirmedAmountInr cash at counter to confirm at'
                       : (_confirmedWasSingleMeal ? 'Your meal is scheduled at' : 'You subscribed successfully to'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: ThaliColors.body),
+                  style: TextStyle(fontSize: 14, color: context.body),
                 ),
                 const SizedBox(height: 4),
                 Text(widget.provider.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
@@ -463,7 +464,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                   const SizedBox(height: 18),
                   Text(
                     _confirmedWasSingleMeal ? 'SERVES TODAY' : 'VALID TILL',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.muted, letterSpacing: 0.7),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.muted, letterSpacing: 0.7),
                   ),
                   const SizedBox(height: 3),
                   Text(formatDate(_confirmedValidTill!), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.green)),
@@ -489,7 +490,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
         : (_isSubscriptionMode ? 'Review Subscription' : 'Review Order');
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.chevron_left_rounded, size: 26),
@@ -512,9 +513,9 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           ),
           Container(
             padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).padding.bottom + 12),
-            decoration: const BoxDecoration(
-              color: ThaliColors.card,
-              border: Border(top: BorderSide(color: ThaliColors.stroke)),
+            decoration: BoxDecoration(
+              color: context.card,
+              border: Border(top: BorderSide(color: context.stroke)),
             ),
             child: Row(
               children: [
@@ -526,9 +527,9 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                       _stage == 0
                           ? (_isSubscriptionMode ? 'Plan total' : 'Order total')
                           : (_optionBMethod == 'cashfree_online' ? 'Cashfree UPI/Cards' : 'Cash at Counter'),
-                      style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 11.5, color: context.muted, fontWeight: FontWeight.w600),
                     ),
-                    Text('₹$netTotal', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                    Text('₹$netTotal', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink)),
                   ],
                 ),
                 const SizedBox(width: 16),
@@ -564,13 +565,13 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Selected Meals', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        Text('Selected Meals', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 8),
         if (state.mealCart.isEmpty)
           CardSurface(
             child: Column(
               children: [
-                const Text('Your meal cart is empty.', style: TextStyle(color: ThaliColors.muted)),
+                Text('Your meal cart is empty.', style: TextStyle(color: context.muted)),
                 if (widget.provider.plans.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   MessActionButton(
@@ -607,20 +608,20 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(item.slotLabel, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                              Text(item.slotLabel, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                               if (item.preferredWindow.isNotEmpty)
-                                Text(item.preferredWindow, style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted)),
+                                Text(item.preferredWindow, style: TextStyle(fontSize: 11.5, color: context.muted)),
                             ],
                           ),
                         ),
-                        Text('₹${item.total}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                        Text('₹${item.total}', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                         const SizedBox(width: 10),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             InkWell(
                               onTap: () => state.adjustMealQuantity(item.slotId, -1),
-                              child: const Icon(Icons.remove_circle_outline, size: 22, color: ThaliColors.muted),
+                              child: Icon(Icons.remove_circle_outline, size: 22, color: context.muted),
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -656,7 +657,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
             final planPerMeal = bestPlan.effectivePerMealInr ?? singlePerPlate;
             final monthlyEstSave = ((singlePerPlate - planPerMeal) * (bestPlan.includedMeals ?? bestPlan.durationDays)).clamp(0, 50000);
             return CardSurface(
-              color: ThaliColors.primarySoft.withValues(alpha: 0.45),
+              color: context.primarySoft.withValues(alpha: 0.65),
               borderColor: ThaliColors.primary.withValues(alpha: 0.28),
               onTap: () {
                 setState(() {
@@ -681,11 +682,11 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                           monthlyEstSave > 0
                               ? 'Switch to ${bestPlan.tierDisplayName} & save ~₹$monthlyEstSave'
                               : 'Order daily here? Compare Early & Premium passes',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.ink),
                         ),
                         Text(
                           'Optional · Just ₹$planPerMeal/meal with ${bestPlan.name} (Today-only stays active above)',
-                          style: const TextStyle(fontSize: 11.5, color: ThaliColors.body),
+                          style: TextStyle(fontSize: 11.5, color: context.body),
                         ),
                       ],
                     ),
@@ -710,7 +711,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
       children: [
         if (hasPaidCart) ...[
           CardSurface(
-            color: ThaliColors.subtle,
+            color: context.subtle,
             onTap: () => setState(() {
               _isSubscriptionMode = false;
               _discountInr = 0;
@@ -718,14 +719,14 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
               _promoMessage = null;
             }),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.arrow_back_rounded, size: 16, color: ThaliColors.primary),
-                SizedBox(width: 8),
+                const Icon(Icons.arrow_back_rounded, size: 16, color: ThaliColors.primary),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Just want today\'s meal without a plan? Switch to Single Order',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ink),
                   ),
                 ),
               ],
@@ -734,7 +735,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           const SizedBox(height: 12),
         ],
         if (state.mealCart.values.any((e) => e.total > 0)) ...[
-          const Text('Selected Daily Slots (Carry Over)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+          Text('Selected Daily Slots (Carry Over)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.ink)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -742,25 +743,25 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
             children: [
               for (final item in state.mealCart.values.where((e) => e.total > 0))
                 Chip(
-                  label: Text('${item.slotLabel} ×${item.quantity}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                  backgroundColor: ThaliColors.card,
-                  side: const BorderSide(color: ThaliColors.stroke),
+                  label: Text('${item.slotLabel} ×${item.quantity}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ink)),
+                  backgroundColor: context.card,
+                  side: BorderSide(color: context.stroke),
                 ),
             ],
           ),
           const SizedBox(height: 12),
         ],
-        const Text('Choose Your Pass', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        Text('Choose Your Pass', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 8),
         if (widget.provider.plans.isEmpty)
-          const CardSurface(child: Text('No subscription plans published by this mess yet.', style: TextStyle(color: ThaliColors.muted)))
+          CardSurface(child: Text('No subscription plans published by this mess yet.', style: TextStyle(color: context.muted)))
         else
           for (final p in widget.provider.plans)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: CardSurface(
                 borderColor: _selectedPlan?.id == p.id ? ThaliColors.primary : null,
-                color: _selectedPlan?.id == p.id ? const Color(0xFFFFFBF8) : ThaliColors.card,
+                color: _selectedPlan?.id == p.id ? (context.isDark ? context.primarySoft.withValues(alpha: 0.45) : const Color(0xFFFFFBF8)) : context.card,
                 onTap: () => setState(() => _selectedPlan = p),
                 child: Row(
                   children: [
@@ -777,13 +778,13 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                                child: Text(p.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
                               ),
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: p.type == SubscriptionType.mealTracker ? ThaliColors.amberSoft : ThaliColors.primarySoft,
+                                  color: p.type == SubscriptionType.mealTracker ? context.amberSoft : context.primarySoft,
                                   borderRadius: BorderRadius.circular(5),
                                 ),
                                 child: Text(
@@ -791,7 +792,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                                   style: TextStyle(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,
-                                    color: p.type == SubscriptionType.mealTracker ? ThaliColors.amberDark : ThaliColors.primaryDark,
+                                    color: p.type == SubscriptionType.mealTracker ? context.amberInk : ThaliColors.primary,
                                   ),
                                 ),
                               ),
@@ -799,12 +800,12 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                           ),
                           Text(
                             '${p.description.isNotEmpty ? p.description : p.durationLabel}${p.effectivePerMealInr != null ? ' · ~₹${p.effectivePerMealInr}/meal' : ''}',
-                            style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                            style: TextStyle(fontSize: 11.5, color: context.muted),
                           ),
                         ],
                       ),
                     ),
-                    Text('₹${p.price}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                    Text('₹${p.price}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                   ],
                 ),
               ),
@@ -814,7 +815,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           _buildSavingsCalculatorCard(),
         ],
         const SizedBox(height: 12),
-        const Text('Delivery / Dining Days', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        Text('Delivery / Dining Days', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -836,18 +837,18 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: active ? ThaliColors.primary : ThaliColors.card,
+                  color: active ? ThaliColors.primary : context.card,
                   shape: BoxShape.circle,
-                  border: Border.all(color: active ? ThaliColors.primary : ThaliColors.stroke),
+                  border: Border.all(color: active ? ThaliColors.primary : context.stroke),
                 ),
                 alignment: Alignment.center,
-                child: Text(days[i], style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: active ? Colors.white : ThaliColors.muted)),
+                child: Text(days[i], style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: active ? Colors.white : context.muted)),
               ),
             );
           }),
         ),
         const SizedBox(height: 16),
-        const Text('Start Date', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        Text('Start Date', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 8),
         CardSurface(
           onTap: _pickStartDateSheet,
@@ -855,8 +856,8 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
             children: [
               const Icon(Icons.calendar_today_outlined, size: 18, color: ThaliColors.primary),
               const SizedBox(width: 10),
-              Expanded(child: Text(formatDate(_startDate), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink))),
-              const Icon(Icons.chevron_right_rounded, color: ThaliColors.muted),
+              Expanded(child: Text(formatDate(_startDate), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink))),
+              Icon(Icons.chevron_right_rounded, color: context.muted),
             ],
           ),
         ),
@@ -874,9 +875,9 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: ThaliColors.greenSoft,
+            color: context.greenSoft,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ThaliColors.greenBorder),
+            border: Border.all(color: context.greenBorder),
           ),
           child: Row(
             children: [
@@ -886,12 +887,12 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Almost Done', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF166534))),
+                    Text('Almost Done', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.greenInk)),
                     Text(
                       _isSubscriptionMode
                           ? 'Review details before starting your subscription'
                           : 'Review your meal order before payment',
-                      style: const TextStyle(fontSize: 11.5, color: ThaliColors.greenDark),
+                      style: TextStyle(fontSize: 11.5, color: context.greenInk),
                     ),
                   ],
                 ),
@@ -910,7 +911,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(widget.provider.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
-                    Text(widget.provider.address ?? widget.provider.area, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                    Text(widget.provider.address ?? widget.provider.area, style: TextStyle(fontSize: 12, color: context.muted)),
                   ],
                 ),
               ),
@@ -963,7 +964,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
         ),
         const SizedBox(height: 12),
         if (!widget.provider.supportsDelivery) ...[
-          const Text('Dining / Pickup Mode', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+          Text('Dining / Pickup Mode', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
           const SizedBox(height: 8),
           CardSurface(
             borderColor: ThaliColors.primary,
@@ -980,21 +981,21 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                         widget.provider.allowsTakeaway
                             ? 'Pickup at counter or dine in today.'
                             : 'Dine-in at kitchen counter.',
-                        style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 11.5, color: context.muted),
                       ),
                     ],
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: ThaliColors.greenSoft, borderRadius: BorderRadius.circular(99)),
-                  child: const Text('Included', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.greenDark)),
+                  decoration: BoxDecoration(color: context.greenSoft, borderRadius: BorderRadius.circular(99)),
+                  child: Text('Included', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.greenInk)),
                 ),
               ],
             ),
           ),
         ] else ...[
-          const Text('Fulfillment Mode', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+          Text('Fulfillment Mode', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
           const SizedBox(height: 8),
           CardSurface(
             borderColor: _fulfillmentMode == 'delivery' ? ThaliColors.primary : null,
@@ -1013,12 +1014,12 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                     if (_packaging == 'dine_in') _packaging = 'reusable_tiffin';
                   }),
                 ),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Kitchen Self Delivery', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('Delivered by the mess rider with live link tracking', style: TextStyle(fontSize: 11.5, color: ThaliColors.muted)),
+                      const Text('Kitchen Self Delivery', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text('Delivered by the mess rider with live link tracking', style: TextStyle(fontSize: 11.5, color: context.muted)),
                     ],
                   ),
                 ),
@@ -1043,12 +1044,12 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                     _packaging = 'dine_in';
                   }),
                 ),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Counter Pickup / Dine-in', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('Scan counter QR at kitchen when picking up or dining in', style: TextStyle(fontSize: 11.5, color: ThaliColors.muted)),
+                      const Text('Counter Pickup / Dine-in', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text('Scan counter QR at kitchen when picking up or dining in', style: TextStyle(fontSize: 11.5, color: context.muted)),
                     ],
                   ),
                 ),
@@ -1057,7 +1058,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           ),
           if (_fulfillmentMode == 'delivery') ...[
             const SizedBox(height: 12),
-            const Text('Packaging Preference', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+            Text('Packaging Preference', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
             const SizedBox(height: 8),
             CardSurface(
               borderColor: _packaging == 'reusable_tiffin' ? ThaliColors.primary : null,
@@ -1065,8 +1066,8 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
               child: Row(
                 children: [
                   Radio<String>(value: 'reusable_tiffin', groupValue: _packaging, activeColor: ThaliColors.primary, onChanged: (v) => setState(() => _packaging = v!)),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Reusable Tiffin', style: TextStyle(fontWeight: FontWeight.w700)), Text('No charges applied', style: TextStyle(fontSize: 11.5, color: ThaliColors.muted))])),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: ThaliColors.greenSoft, borderRadius: BorderRadius.circular(99)), child: const Text('Included', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.greenDark))),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Reusable Tiffin', style: TextStyle(fontWeight: FontWeight.w700)), Text('No charges applied', style: TextStyle(fontSize: 11.5, color: context.muted))])),
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: context.greenSoft, borderRadius: BorderRadius.circular(99)), child: Text('Included', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.greenInk))),
                 ],
               ),
             ),
@@ -1077,14 +1078,14 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
               child: Row(
                 children: [
                   Radio<String>(value: 'disposable', groupValue: _packaging, activeColor: ThaliColors.primary, onChanged: (v) => setState(() => _packaging = v!)),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Disposable Container', style: TextStyle(fontWeight: FontWeight.w700)), Text('+ ₹${widget.provider.disposableFeeInr} per meal/day', style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted))])),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Disposable Container', style: TextStyle(fontWeight: FontWeight.w700)), Text('+ ₹${widget.provider.disposableFeeInr} per meal/day', style: TextStyle(fontSize: 11.5, color: context.muted))])),
                 ],
               ),
             ),
           ],
         ],
         const SizedBox(height: 12),
-        const Text('Special Instructions', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        Text('Special Instructions', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 6),
         TextField(
           controller: _instructionsController,
@@ -1105,7 +1106,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                   padding: const EdgeInsets.only(right: 8, bottom: 8),
                   child: ActionChip(
                     label: Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
-                    backgroundColor: ThaliColors.primarySoft,
+                    backgroundColor: context.primarySoft,
                     side: BorderSide(color: ThaliColors.primary.withValues(alpha: 0.35)),
                     onPressed: () {
                       _promoController.text = c;
@@ -1145,7 +1146,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
         if (_promoMessage != null)
           Padding(
             padding: const EdgeInsets.only(top: 5),
-            child: Text(_promoMessage!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _appliedPromo.isNotEmpty ? ThaliColors.greenDark : ThaliColors.red)),
+            child: Text(_promoMessage!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _appliedPromo.isNotEmpty ? context.greenInk : ThaliColors.red)),
           ),
         const SizedBox(height: 12),
         CardSurface(
@@ -1177,7 +1178,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const Text('PAYMENT METHOD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.muted, letterSpacing: 0.6)),
+        Text('PAYMENT METHOD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.muted, letterSpacing: 0.6)),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -1188,16 +1189,16 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                   decoration: BoxDecoration(
-                    color: _optionBMethod == 'cashfree_online' ? ThaliColors.primarySoft : ThaliColors.card,
+                    color: _optionBMethod == 'cashfree_online' ? context.primarySoft : context.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _optionBMethod == 'cashfree_online' ? ThaliColors.primary : ThaliColors.stroke, width: 1.5),
+                    border: Border.all(color: _optionBMethod == 'cashfree_online' ? ThaliColors.primary : context.stroke, width: 1.5),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.credit_card_rounded, size: 17, color: _optionBMethod == 'cashfree_online' ? ThaliColors.primary : ThaliColors.body),
+                      Icon(Icons.credit_card_rounded, size: 17, color: _optionBMethod == 'cashfree_online' ? ThaliColors.primary : context.body),
                       const SizedBox(width: 6),
-                      Text('Cashfree Online', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _optionBMethod == 'cashfree_online' ? ThaliColors.primary : ThaliColors.ink)),
+                      Text('Cashfree Online', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _optionBMethod == 'cashfree_online' ? ThaliColors.primary : context.ink)),
                     ],
                   ),
                 ),
@@ -1211,16 +1212,16 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                   decoration: BoxDecoration(
-                    color: _optionBMethod == 'counter_cash' ? ThaliColors.primarySoft : ThaliColors.card,
+                    color: _optionBMethod == 'counter_cash' ? context.primarySoft : context.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _optionBMethod == 'counter_cash' ? ThaliColors.primary : ThaliColors.stroke, width: 1.5),
+                    border: Border.all(color: _optionBMethod == 'counter_cash' ? ThaliColors.primary : context.stroke, width: 1.5),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.payments_outlined, size: 17, color: _optionBMethod == 'counter_cash' ? ThaliColors.primary : ThaliColors.body),
+                      Icon(Icons.payments_outlined, size: 17, color: _optionBMethod == 'counter_cash' ? ThaliColors.primary : context.body),
                       const SizedBox(width: 6),
-                      Text('Cash at Counter', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _optionBMethod == 'counter_cash' ? ThaliColors.primary : ThaliColors.ink)),
+                      Text('Cash at Counter', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _optionBMethod == 'counter_cash' ? ThaliColors.primary : context.ink)),
                     ],
                   ),
                 ),
@@ -1247,7 +1248,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
     }
 
     return CardSurface(
-      color: ThaliColors.primarySoft.withValues(alpha: 0.45),
+      color: context.primarySoft.withValues(alpha: 0.65),
       borderColor: ThaliColors.primary.withValues(alpha: 0.25),
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -1255,20 +1256,20 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.compare_arrows_rounded, size: 16, color: ThaliColors.ink),
+              Icon(Icons.compare_arrows_rounded, size: 16, color: context.ink),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Plan Comparison',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.ink),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: ThaliColors.card,
+                  color: context.card,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: ThaliColors.stroke),
+                  border: Border.all(color: context.stroke),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1280,16 +1281,16 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                               _refreshRecommendation();
                             }
                           : null,
-                      child: const Padding(
-                        padding: EdgeInsets.all(2),
-                        child: Icon(Icons.remove_rounded, size: 14, color: ThaliColors.ink),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(Icons.remove_rounded, size: 14, color: context.ink),
                       ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
                         '$_expectedWeeklySkips skip${_expectedWeeklySkips == 1 ? '' : 's'}/wk',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.ink),
                       ),
                     ),
                     InkWell(
@@ -1299,9 +1300,9 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
                               _refreshRecommendation();
                             }
                           : null,
-                      child: const Padding(
-                        padding: EdgeInsets.all(2),
-                        child: Icon(Icons.add_rounded, size: 14, color: ThaliColors.ink),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(Icons.add_rounded, size: 14, color: context.ink),
                       ),
                     ),
                   ],
@@ -1312,7 +1313,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           const SizedBox(height: 8),
           Text(
             _loadingRecommendation && rec == null ? 'Calculating cost per meal...' : headline,
-            style: const TextStyle(fontSize: 12, color: ThaliColors.body, height: 1.35),
+            style: TextStyle(fontSize: 12, color: context.body, height: 1.35),
           ),
           if (recPlan != null && _selectedPlan?.id != recPlan.id) ...[
             const SizedBox(height: 8),
@@ -1350,8 +1351,8 @@ class _SumRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: ThaliColors.body)),
-          Text(val, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: green ? ThaliColors.green : ThaliColors.ink)),
+          Text(label, style: TextStyle(fontSize: 13, color: context.body)),
+          Text(val, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: green ? ThaliColors.green : context.ink)),
         ],
       ),
     );

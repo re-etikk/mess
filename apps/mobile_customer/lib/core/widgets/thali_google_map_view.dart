@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../theme/thali_semantic_colors.dart';
 import '../theme/thali_theme.dart';
 
 /// Interactive Google Maps wrapper with test-binding safety and multi-marker support.
@@ -65,7 +66,7 @@ class _ThaliGoogleMapViewState extends State<ThaliGoogleMapView> {
   Widget build(BuildContext context) {
     if (_isWidgetTest || (kIsWeb && false)) {
       return Container(
-        color: ThaliColors.subtle,
+        color: context.subtle,
         alignment: Alignment.center,
         child: const Icon(Icons.map_rounded, color: ThaliColors.primary, size: 32),
       );

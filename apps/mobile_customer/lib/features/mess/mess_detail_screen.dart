@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -94,7 +95,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
@@ -108,17 +109,17 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)))),
+                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)))),
                   const SizedBox(height: 14),
-                  Text(slot.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                  Text(slot.name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ctx.ink)),
                   const SizedBox(height: 4),
-                  Text(slot.menuSummary, style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted)),
+                  Text(slot.menuSummary, style: TextStyle(fontSize: 12.5, color: ctx.muted)),
                   const SizedBox(height: 14),
                   if (extras.isNotEmpty) ...[
                     const Divider(),
                     const SizedBox(height: 10),
-                    const Text('Customize Your Meal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                    const Text('Add extra items to your meal', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                    Text('Customize Your Meal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ctx.ink)),
+                    Text('Add extra items to your meal', style: TextStyle(fontSize: 12, color: ctx.muted)),
                     const SizedBox(height: 8),
                     for (final item in extras)
                       CheckboxListTile(
@@ -126,8 +127,8 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                         contentPadding: EdgeInsets.zero,
                         activeColor: ThaliColors.primary,
                         value: (chosen[item] ?? 0) > 0,
-                        title: Text(item.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                        secondary: Text(item.priceLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                        title: Text(item.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ctx.ink)),
+                        secondary: Text(item.priceLabel, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ctx.ink)),
                         onChanged: (v) => setModalState(() {
                           if (v == true) {
                             chosen[item] = 1;
@@ -140,8 +141,8 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                   if (specials.isNotEmpty) ...[
                     const Divider(),
                     const SizedBox(height: 10),
-                    const Text('Specials', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                    const Text('Add something extra to meal', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                    Text('Specials', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ctx.ink)),
+                    Text('Add something extra to meal', style: TextStyle(fontSize: 12, color: ctx.muted)),
                     const SizedBox(height: 8),
                     for (final item in specials)
                       CheckboxListTile(
@@ -149,8 +150,8 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                         contentPadding: EdgeInsets.zero,
                         activeColor: ThaliColors.primary,
                         value: (chosen[item] ?? 0) > 0,
-                        title: Text(item.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                        secondary: Text(item.priceLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                        title: Text(item.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ctx.ink)),
+                        secondary: Text(item.priceLabel, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ctx.ink)),
                         onChanged: (v) => setModalState(() {
                           if (v == true) {
                             chosen[item] = 1;
@@ -165,7 +166,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                     children: [
                       Container(
                         decoration: BoxDecoration(
-                          border: Border.all(color: ThaliColors.stroke),
+                          border: Border.all(color: ctx.stroke),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -229,7 +230,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => SafeArea(
@@ -239,7 +240,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Write a Verified Review', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                Text('Write a Verified Review', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -263,7 +264,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                       FilterChip(
                         label: Text(tag, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         selected: selectedTags.contains(tag),
-                        selectedColor: ThaliColors.primarySoft,
+                        selectedColor: ctx.primarySoft,
                         checkmarkColor: ThaliColors.primary,
                         onSelected: (v) => setModalState(() {
                           if (v) {
@@ -323,7 +324,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
     final cartCount = appState.mealCartCount;
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.chevron_left_rounded, size: 26),
@@ -343,7 +344,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
             headerSliverBuilder: (context, _) => [
               SliverToBoxAdapter(
                 child: Container(
-                  color: ThaliColors.card,
+                  color: context.card,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
                   child: Column(
                     children: [
@@ -354,18 +355,18 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                         closed: !_provider.isOpen,
                       ),
                       const SizedBox(height: 12),
-                      Text(_provider.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                      Text(_provider.name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.ink)),
                       const SizedBox(height: 3),
                       Text(
                         _provider.mealSlots.isEmpty ? 'Daily Mess' : _provider.mealSlots.map((s) => s.name).join(' · '),
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12.5, color: context.muted, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           _KpiTile(
                             icon: Icons.star_rounded,
-                            iconColor: _provider.rating != null ? ThaliColors.amber : ThaliColors.muted,
+                            iconColor: _provider.rating != null ? ThaliColors.amber : context.muted,
                             value: _provider.rating != null ? '${_provider.rating!.toStringAsFixed(1)} (${_provider.totalReviews})' : 'New',
                             label: 'Rating',
                           ),
@@ -425,8 +426,8 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                     controller: _tabController,
                     indicatorColor: ThaliColors.primary,
                     indicatorWeight: 2.5,
-                    labelColor: ThaliColors.ink,
-                    unselectedLabelColor: ThaliColors.muted,
+                    labelColor: context.ink,
+                    unselectedLabelColor: context.muted,
                     labelStyle: const TextStyle(fontFamily: 'Urbanist', fontSize: 13.5, fontWeight: FontWeight.w700),
                     tabs: const [
                       Tab(text: 'Order'),
@@ -528,9 +529,9 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.all(24),
-          children: const [
-            SizedBox(height: 40),
-            Center(child: Text('No meal slots configured by this kitchen yet.', style: TextStyle(color: ThaliColors.muted))),
+          children: [
+            const SizedBox(height: 40),
+            Center(child: Text('No meal slots configured by this kitchen yet.', style: TextStyle(color: context.muted))),
           ],
         ),
       );
@@ -551,7 +552,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: ThaliColors.primarySoft,
+              color: context.primarySoft,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: ThaliColors.primary.withValues(alpha: 0.28)),
             ),
@@ -565,12 +566,12 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                     children: [
                       Text(
                         "TODAY'S MENU · ${_todayBannerLabel()}",
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark, letterSpacing: 0.4),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ThaliColors.primary, letterSpacing: 0.4),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         'Order a single plate for today — or switch to an Early / Premium pass to save up to 25%.',
-                        style: TextStyle(fontSize: 11.5, color: ThaliColors.body),
+                        style: TextStyle(fontSize: 11.5, color: context.body),
                       ),
                     ],
                   ),
@@ -611,25 +612,25 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                 children: [
                                   Row(
                                     children: [
-                                      Text(slot.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                      Text(slot.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                                       if (!slot.enabled) ...[
                                         const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                          decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(6)),
-                                          child: const Text('Closed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ThaliColors.muted)),
+                                          decoration: BoxDecoration(color: context.subtle, borderRadius: BorderRadius.circular(6)),
+                                          child: Text('Closed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: context.muted)),
                                         ),
                                       ],
                                     ],
                                   ),
                                   Text(
                                     '${_provider.supportsDelivery ? 'Delivers' : 'Pickup'} between ${slot.timeLabel}',
-                                    style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                    style: TextStyle(fontSize: 11.5, color: context.muted),
                                   ),
                                 ],
                               ),
                             ),
-                            Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: ThaliColors.ink),
+                            Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: context.ink),
                           ],
                         ),
                       ),
@@ -648,28 +649,28 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                     children: [
                                       VegIndicator(isVeg: !_provider.dietaryTypes.contains('non_vegetarian')),
                                       const SizedBox(width: 6),
-                                      Text("${_todayWeekdayName().substring(0, 3)}'s ${slot.name}", style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                                      Text("${_todayWeekdayName().substring(0, 3)}'s ${slot.name}", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
                                     ],
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(slot.menuSummary, style: const TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                                  Text(slot.menuSummary, style: TextStyle(fontSize: 12.5, color: context.body)),
                                   const SizedBox(height: 6),
                                   if (priceDisplay != null)
                                     Text(
                                       '₹$priceDisplay / plate today',
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.ink),
                                     )
                                   else
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: ThaliColors.amberSoft,
+                                        color: context.amberSoft,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: ThaliColors.amberBorder),
+                                        border: Border.all(color: context.amberBorder),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Included in Early & Premium Passes',
-                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.amberInk),
                                       ),
                                     ),
                                 ],
@@ -688,11 +689,11 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                       decoration: BoxDecoration(
-                                        color: ThaliColors.primarySoft,
+                                        color: context.primarySoft,
                                         borderRadius: BorderRadius.circular(10),
                                         border: Border.all(color: ThaliColors.primary),
                                       ),
-                                      child: const Text('Pass Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark)),
+                                      child: const Text('Pass Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
                                     ),
                                   )
                                 else if (cartItem == null)
@@ -720,7 +721,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                 else
                                   Container(
                                     decoration: BoxDecoration(
-                                      color: ThaliColors.primarySoft,
+                                      color: context.primarySoft,
                                       border: Border.all(color: ThaliColors.primary),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -767,12 +768,12 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
             const SizedBox(height: 14),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Early & Premium Meal Passes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                      Text('Skip daily checkout & unlock lower per-meal pricing', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                      Text('Early & Premium Meal Passes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink)),
+                      Text('Skip daily checkout & unlock lower per-meal pricing', style: TextStyle(fontSize: 12, color: context.muted)),
                     ],
                   ),
                 ),
@@ -798,7 +799,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                         ),
                       ),
                     ),
-                    borderColor: isPremium ? ThaliColors.amberBorder : ThaliColors.stroke,
+                    borderColor: isPremium ? context.amberBorder : context.stroke,
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -815,7 +816,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: isPremium ? ThaliColors.amberSoft : ThaliColors.primarySoft,
+                                      color: isPremium ? context.amberSoft : context.primarySoft,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -823,7 +824,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
-                                        color: isPremium ? ThaliColors.amberDark : ThaliColors.primaryDark,
+                                        color: isPremium ? context.amberInk : ThaliColors.primary,
                                       ),
                                     ),
                                   ),
@@ -831,22 +832,22 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: ThaliColors.greenSoft,
+                                        color: context.greenSoft,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         'Save ₹$savesPerMeal/meal',
-                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: ThaliColors.greenDark),
+                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: context.greenInk),
                                       ),
                                     ),
                                 ],
                               ),
                               const SizedBox(height: 6),
-                              Text(plan.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                              Text(plan.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                               const SizedBox(height: 2),
                               Text(
                                 '${plan.durationLabel}${plan.includedMeals != null ? ' · ${plan.includedMeals} meals rollover' : ' · Daily schedule'} · ${plan.tierTagline}',
-                                style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                                style: TextStyle(fontSize: 12, color: context.muted),
                               ),
                             ],
                           ),
@@ -857,11 +858,11 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                           children: [
                             Text('₹${plan.price}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
                             if (perMeal != null)
-                              Text('~₹$perMeal/meal', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ThaliColors.muted)),
+                              Text('~₹$perMeal/meal', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.muted)),
                             const SizedBox(height: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(color: ThaliColors.ink, borderRadius: BorderRadius.circular(8)),
+                              decoration: BoxDecoration(color: context.isDark ? ThaliColors.primary : ThaliColors.ink, borderRadius: BorderRadius.circular(8)),
                               child: const Text('Select >', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
                             ),
                           ],
@@ -903,14 +904,14 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: sel ? ThaliColors.primary : ThaliColors.card,
+                    color: sel ? ThaliColors.primary : context.card,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: sel ? ThaliColors.primary : ThaliColors.stroke),
+                    border: Border.all(color: sel ? ThaliColors.primary : context.stroke),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     d == 'Daily' ? 'All Days' : d.substring(0, 3),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: sel ? Colors.white : ThaliColors.ink),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: sel ? Colors.white : context.ink),
                   ),
                 ),
               );
@@ -918,10 +919,10 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
           ),
         ),
         const SizedBox(height: 16),
-        const Text("Today's Menu", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+        Text("Today's Menu", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 10),
         if (_provider.mealSlots.isEmpty)
-          const Text('Menu not published yet.', style: TextStyle(color: ThaliColors.muted))
+          Text('Menu not published yet.', style: TextStyle(color: context.muted))
         else
           for (final slot in _provider.mealSlots)
             Padding(
@@ -930,12 +931,12 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(slot.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                    Text(slot.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                     const SizedBox(height: 2),
                     Text('Served between ${slot.timeLabel}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: ThaliColors.primary)),
                     const SizedBox(height: 8),
                     if (slot.items.where((x) => x.kind == FoodItemKind.included).isEmpty)
-                      Text(slot.menuSummary, style: const TextStyle(fontSize: 13, color: ThaliColors.body))
+                      Text(slot.menuSummary, style: TextStyle(fontSize: 13, color: context.body))
                     else
                       for (final it in slot.items.where((x) => x.kind == FoodItemKind.included))
                         Padding(
@@ -944,7 +945,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                             children: [
                               const Icon(Icons.circle, size: 5, color: ThaliColors.primary),
                               const SizedBox(width: 8),
-                              Text(it.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ThaliColors.body)),
+                              Text(it.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.body)),
                             ],
                           ),
                         ),
@@ -984,7 +985,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Order Timings', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                Text('Order Timings', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                 const SizedBox(height: 8),
                 for (final s in _provider.mealSlots)
                   Padding(
@@ -992,13 +993,13 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(s.name, style: const TextStyle(fontSize: 13, color: ThaliColors.body)),
+                        Text(s.name, style: TextStyle(fontSize: 13, color: context.body)),
                         Text(
                           s.enabled ? s.timeLabel : 'Closed',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: s.enabled ? ThaliColors.ink : ThaliColors.muted,
+                            color: s.enabled ? context.ink : context.muted,
                           ),
                         ),
                       ],
@@ -1013,9 +1014,9 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('From Mess', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                Text('From Mess', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                 const SizedBox(height: 6),
-                Text(_provider.description, style: const TextStyle(fontSize: 13, height: 1.45, color: ThaliColors.body)),
+                Text(_provider.description, style: TextStyle(fontSize: 13, height: 1.45, color: context.body)),
               ],
             ),
           ),
@@ -1028,9 +1029,9 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Location', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                    Text('Location', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                     const SizedBox(height: 4),
-                    Text(_provider.address ?? _provider.area, style: const TextStyle(fontSize: 13, color: ThaliColors.body)),
+                    Text(_provider.address ?? _provider.area, style: TextStyle(fontSize: 13, color: context.body)),
                   ],
                 ),
               ),
@@ -1047,9 +1048,9 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Contact Mess', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                      Text('Contact Mess', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                       const SizedBox(height: 4),
-                      Text(_provider.publicPhone!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ThaliColors.body)),
+                      Text(_provider.publicPhone!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.body)),
                     ],
                   ),
                 ),
@@ -1063,10 +1064,10 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
         ],
         const SizedBox(height: 14),
         Row(
-          children: const [
-            ThaliLogoMark(size: 26, withWordmark: true),
-            SizedBox(width: 10),
-            Expanded(child: Text('Menu details updated directly by kitchen partner', style: TextStyle(fontSize: 11.5, color: ThaliColors.muted))),
+          children: [
+            const ThaliLogoMark(size: 26, withWordmark: true),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Menu details updated directly by kitchen partner', style: TextStyle(fontSize: 11.5, color: context.muted))),
           ],
         ),
       ],
@@ -1115,7 +1116,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                 child: LinearProgressIndicator(
                                   value: total > 0 ? (rev!.breakdown[star] ?? 0) / total : 0,
                                   minHeight: 6,
-                                  backgroundColor: ThaliColors.subtle,
+                                  backgroundColor: context.subtle,
                                   color: ThaliColors.primary,
                                 ),
                               ),
@@ -1131,9 +1132,9 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                 children: [
                   Text(
                     rev?.averageRating != null ? rev!.averageRating!.toStringAsFixed(1) : 'New',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: context.ink),
                   ),
-                  Text('$total Reviews', style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted)),
+                  Text('$total Reviews', style: TextStyle(fontSize: 11.5, color: context.muted)),
                 ],
               ),
             ],
@@ -1149,7 +1150,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
         ),
         if ((rev?.popularTags ?? []).isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Text('Popular tags', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+          Text('Popular tags', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -1158,17 +1159,17 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
               for (final t in rev!.popularTags)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: ThaliColors.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: ThaliColors.stroke)),
-                  child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.ink)),
+                  decoration: BoxDecoration(color: context.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: context.stroke)),
+                  child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.ink)),
                 ),
             ],
           ),
         ],
         const SizedBox(height: 14),
         if (total == 0)
-          const CardSurface(
-            padding: EdgeInsets.all(20),
-            child: Center(child: Text('No verified customer reviews yet. Be the first to review.', style: TextStyle(color: ThaliColors.muted))),
+          CardSurface(
+            padding: const EdgeInsets.all(20),
+            child: Center(child: Text('No verified customer reviews yet. Be the first to review.', style: TextStyle(color: context.muted))),
           )
         else
           for (final r in rev!.reviews)
@@ -1182,26 +1183,26 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                       children: [
                         CircleAvatar(
                           radius: 16,
-                          backgroundColor: ThaliColors.primarySoft,
+                          backgroundColor: context.primarySoft,
                           child: Text((r['customer_name']?.toString() ?? 'C')[0].toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w800, color: ThaliColors.primary)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(r['customer_name']?.toString() ?? 'Customer', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          child: Text(r['customer_name']?.toString() ?? 'Customer', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.ink)),
                         ),
                         RatingBadge(rating: (r['rating'] as num?)?.toDouble(), compact: true),
                       ],
                     ),
                     if ((r['review_text']?.toString() ?? '').isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Text(r['review_text'].toString(), style: const TextStyle(fontSize: 13, color: ThaliColors.body)),
+                      Text(r['review_text'].toString(), style: TextStyle(fontSize: 13, color: context.body)),
                     ],
                     if ((r['partner_reply']?.toString() ?? '').isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(8)),
-                        child: Text('Kitchen reply: ${r['partner_reply']}', style: const TextStyle(fontSize: 12, color: ThaliColors.ink)),
+                        decoration: BoxDecoration(color: context.subtle, borderRadius: BorderRadius.circular(8)),
+                        child: Text('Kitchen reply: ${r['partner_reply']}', style: TextStyle(fontSize: 12, color: context.ink)),
                       ),
                     ],
                   ],
@@ -1226,13 +1227,13 @@ class _KpiTile extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        decoration: BoxDecoration(color: ThaliColors.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: ThaliColors.stroke)),
+        decoration: BoxDecoration(color: context.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.stroke)),
         child: Column(
           children: [
-            Icon(icon, size: 16, color: iconColor ?? ThaliColors.ink),
+            Icon(icon, size: 16, color: iconColor ?? context.ink),
             const SizedBox(height: 3),
-            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: ThaliColors.muted)),
+            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: context.ink)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: context.muted)),
           ],
         ),
       ),
@@ -1249,12 +1250,12 @@ class _CapPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(color: ThaliColors.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: ThaliColors.stroke)),
+      decoration: BoxDecoration(color: context.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.stroke)),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: ThaliColors.ink),
+          Icon(icon, size: 16, color: context.ink),
           const SizedBox(width: 7),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.ink))),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.ink))),
         ],
       ),
     );
@@ -1270,7 +1271,7 @@ class _SliverTabDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => tabBar.preferredSize.height;
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      Container(color: ThaliColors.card, child: tabBar);
+      Container(color: context.card, child: tabBar);
   @override
   bool shouldRebuild(_SliverTabDelegate old) => false;
 }

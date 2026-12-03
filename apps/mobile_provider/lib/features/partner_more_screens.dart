@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/localization/partner_strings.dart';
 import '../core/state/partner_prefs.dart';
 import '../core/theme/thali_partner_theme.dart';
+import '../core/utils/cover_image_cropper.dart';
 import '../core/widgets/partner_widgets.dart';
 import '../models/models.dart';
 import '../services/provider_api_service.dart';
@@ -135,13 +136,13 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                           const SizedBox(height: 2),
                           Text(
                             session.email,
-                            style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                            style: TextStyle(fontSize: 12.5, color: context.muted),
                           ),
                           if (session.locality.isNotEmpty || session.city.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
                               [session.locality, session.city].where((s) => s.isNotEmpty).join(', '),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primary),
                             ),
                           ],
                         ],
@@ -410,7 +411,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
               height: 36,
               decoration: BoxDecoration(
                 color: accent
-                    ? ThaliColors.primarySoft
+                    ? context.primarySoft
                     : (isDark ? theme.colorScheme.surfaceContainerHighest : ThaliColors.subtle),
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -425,7 +426,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: inkColor),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 20, color: ThaliColors.muted),
+            Icon(Icons.chevron_right_rounded, size: 20, color: context.muted),
           ],
         ),
       ),
@@ -440,7 +441,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -458,7 +459,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -508,7 +509,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
@@ -538,7 +539,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                     child: Container(
                       width: 40,
                       height: 4,
-                      decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                      decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -550,9 +551,9 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                       child: PartnerLoadingView(label: 'Loading tickets...'),
                     )
                   else if (tickets.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Center(child: Text('No support tickets raised yet.', style: TextStyle(color: ThaliColors.muted))),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(child: Text('No support tickets raised yet.', style: TextStyle(color: ctx.muted))),
                     )
                   else
                     Flexible(
@@ -570,9 +571,9 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                           return Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: ThaliColors.scaffold,
+                              color: ctx.scaffold,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: ThaliColors.stroke),
+                              border: Border.all(color: ctx.stroke),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,16 +585,16 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(color: ThaliColors.primarySoft, borderRadius: BorderRadius.circular(99)),
+                                      decoration: BoxDecoration(color: ctx.primarySoft, borderRadius: BorderRadius.circular(99)),
                                       child: Text(status, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 5),
-                                Text(t['description']?.toString() ?? '', style: const TextStyle(fontSize: 12, color: ThaliColors.body)),
+                                Text(t['description']?.toString() ?? '', style: TextStyle(fontSize: 12, color: ctx.body)),
                                 if ((t['resolution_note']?.toString() ?? '').isNotEmpty) ...[
                                   const SizedBox(height: 5),
-                                  Text('Resolution: ${t['resolution_note']}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.greenDark)),
+                                  Text('Resolution: ${t['resolution_note']}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ctx.greenInk)),
                                 ],
                                 for (final m in msgs) ...[
                                   const SizedBox(height: 5),
@@ -601,10 +602,10 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: m['sender_role'] == 'admin' ? ThaliColors.primarySoft : Colors.white,
+                                      color: m['sender_role'] == 'admin' ? ctx.primarySoft : ctx.card,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: Text('${m['sender_role'] == 'admin' ? 'Thali Team' : 'You'}: ${m['message'] ?? ''}', style: const TextStyle(fontSize: 11.5)),
+                                    child: Text('${m['sender_role'] == 'admin' ? 'Thali Team' : 'You'}: ${m['message'] ?? ''}', style: TextStyle(fontSize: 11.5, color: ctx.ink)),
                                   ),
                                 ],
                                 if (t['status'] != 'resolved' && t['status'] != 'closed') ...[
@@ -690,7 +691,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -709,7 +710,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -780,7 +781,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: const Text('Subscribers'),
         actions: [
@@ -805,10 +806,10 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                           children: [
                             const Text('No Subscribers Yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                             const SizedBox(height: 6),
-                            const Text(
+                            Text(
                               'Diners subscribing online or approved at counter appear here.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: ThaliColors.muted, fontSize: 13),
+                              style: TextStyle(color: context.muted, fontSize: 13),
                             ),
                             const SizedBox(height: 14),
                             PartnerActionButton(label: 'Add Counter Subscriber', onPressed: _addMemberSheet),
@@ -842,15 +843,15 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                                      if (phone.isNotEmpty) Text(phone, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                                      Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
+                                      if (phone.isNotEmpty) Text(phone, style: TextStyle(fontSize: 12, color: context.muted)),
                                     ],
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: status == 'active' ? ThaliColors.greenSoft : ThaliColors.subtle,
+                                    color: status == 'active' ? context.greenSoft : context.subtle,
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
@@ -858,39 +859,39 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
-                                      color: status == 'active' ? ThaliColors.greenDark : ThaliColors.muted,
+                                      color: status == 'active' ? context.greenInk : context.muted,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(plan, style: const TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                            Text(plan, style: TextStyle(fontSize: 12.5, color: context.body)),
                             const SizedBox(height: 4),
                             Row(
                               children: [
                                 if ((s['starts_at']?.toString() ?? '').isNotEmpty) ...[
-                                  const Icon(Icons.calendar_today_outlined, size: 11, color: ThaliColors.hint),
+                                  Icon(Icons.calendar_today_outlined, size: 11, color: context.hint),
                                   const SizedBox(width: 4),
                                   Text(
                                     _formatShortDate(s['starts_at']?.toString() ?? ''),
-                                    style: const TextStyle(fontSize: 11, color: ThaliColors.muted),
+                                    style: TextStyle(fontSize: 11, color: context.muted),
                                   ),
                                   const SizedBox(width: 10),
                                 ],
                                 if ((s['expires_at']?.toString() ?? '').isNotEmpty) ...[
-                                  const Icon(Icons.event_busy_outlined, size: 11, color: ThaliColors.hint),
+                                  Icon(Icons.event_busy_outlined, size: 11, color: context.hint),
                                   const SizedBox(width: 4),
                                   Text(
                                     _formatShortDate(s['expires_at']?.toString() ?? ''),
-                                    style: const TextStyle(fontSize: 11, color: ThaliColors.muted),
+                                    style: TextStyle(fontSize: 11, color: context.muted),
                                   ),
                                 ],
                                 if ((s['remaining_meal_credits'] as num?) != null) ...[
                                   const SizedBox(width: 10),
                                   Text(
                                     '${s['remaining_meal_credits']}/${s['initial_meal_credits'] ?? '?'} meals left',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ThaliColors.primary),
                                   ),
                                 ],
                               ],
@@ -954,7 +955,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
@@ -979,16 +980,16 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
               controller: scrollCtrl,
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
               children: [
-                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)))),
+                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)))),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: ThaliColors.primarySoft,
+                      backgroundColor: ctx.primarySoft,
                       child: Text(
                         name.isNotEmpty ? name[0].toUpperCase() : 'S',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.primary),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -996,20 +997,20 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                          if (phone.isNotEmpty) Text(phone, style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted)),
+                          Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ctx.ink)),
+                          if (phone.isNotEmpty) Text(phone, style: TextStyle(fontSize: 12.5, color: ctx.muted)),
                         ],
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: status == 'active' ? ThaliColors.greenSoft : ThaliColors.subtle,
+                        color: status == 'active' ? ctx.greenSoft : ctx.subtle,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
                         status.toUpperCase(),
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: status == 'active' ? ThaliColors.greenDark : ThaliColors.muted),
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: status == 'active' ? ctx.greenInk : ctx.muted),
                       ),
                     ),
                   ],
@@ -1020,7 +1021,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(plan, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                      Text(plan, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ctx.ink)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -1072,12 +1073,12 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text('Recent Check-ins', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                Text('Recent Check-ins', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ctx.ink)),
                 const SizedBox(height: 8),
                 if (loadingHistory)
                   const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(strokeWidth: 2)))
                 else if (history.isEmpty)
-                  const Text('No check-in history yet.', style: TextStyle(fontSize: 12.5, color: ThaliColors.muted))
+                  Text('No check-in history yet.', style: TextStyle(fontSize: 12.5, color: ctx.muted))
                 else
                   ...history.take(20).map((h) => Padding(
                     padding: const EdgeInsets.only(bottom: 6),
@@ -1085,16 +1086,16 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                       children: [
                         Container(
                           width: 32, height: 32,
-                          decoration: BoxDecoration(color: ThaliColors.greenSoft, borderRadius: BorderRadius.circular(8)),
-                          child: const Icon(Icons.check_circle_outline_rounded, size: 16, color: ThaliColors.greenDark),
+                          decoration: BoxDecoration(color: ctx.greenSoft, borderRadius: BorderRadius.circular(8)),
+                          child: Icon(Icons.check_circle_outline_rounded, size: 16, color: ctx.greenInk),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('${h['slot'] ?? 'MEAL'} Â· ${h['date'] ?? ''}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ThaliColors.ink)),
-                              Text(h['time_formatted']?.toString() ?? '', style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
+                              Text('${h['slot'] ?? 'MEAL'} · ${h['date'] ?? ''}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ctx.ink)),
+                              Text(h['time_formatted']?.toString() ?? '', style: TextStyle(fontSize: 11, color: ctx.muted)),
                             ],
                           ),
                         ),
@@ -1110,15 +1111,17 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
   }
 
   Widget _detailChip(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(8)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('$label: ', style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
-          Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-        ],
+    return Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: context.subtle, borderRadius: BorderRadius.circular(8)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('$label: ', style: TextStyle(fontSize: 11, color: context.muted)),
+            Text(value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.ink)),
+          ],
+        ),
       ),
     );
   }
@@ -1242,11 +1245,18 @@ class _OrderTimingsScreenState extends State<OrderTimingsScreen> {
       initialTime: _parseClock(ctrl.text, fallback),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: ThaliColors.primary,
-            onPrimary: Colors.white,
-            onSurface: ThaliColors.ink,
-          ),
+          colorScheme: ctx.isDark
+              ? ColorScheme.dark(
+                  primary: ThaliColors.primary,
+                  onPrimary: Colors.white,
+                  surface: ctx.card,
+                  onSurface: ctx.ink,
+                )
+              : const ColorScheme.light(
+                  primary: ThaliColors.primary,
+                  onPrimary: Colors.white,
+                  onSurface: ThaliColors.ink,
+                ),
         ),
         child: child ?? const SizedBox.shrink(),
       ),
@@ -1259,7 +1269,7 @@ class _OrderTimingsScreenState extends State<OrderTimingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Meal Timings & Rates')),
       body: RefreshIndicator(
         color: ThaliColors.primary,
@@ -1316,19 +1326,19 @@ class _OrderTimingsScreenState extends State<OrderTimingsScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: ThaliColors.scaffold,
+                                        color: context.scaffold,
                                         borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: ThaliColors.stroke),
+                                        border: Border.all(color: context.stroke),
                                       ),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text('Opens At', style: TextStyle(fontSize: 11, color: ThaliColors.muted, fontWeight: FontWeight.w600)),
+                                          Text('Opens At', style: TextStyle(fontSize: 11, color: context.muted, fontWeight: FontWeight.w600)),
                                           const SizedBox(height: 3),
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(_startCtrls[slot]!.text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                              Text(_startCtrls[slot]!.text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.ink)),
                                               const Icon(Icons.access_time_rounded, size: 16, color: ThaliColors.primary),
                                             ],
                                           ),
@@ -1345,19 +1355,19 @@ class _OrderTimingsScreenState extends State<OrderTimingsScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: ThaliColors.scaffold,
+                                        color: context.scaffold,
                                         borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: ThaliColors.stroke),
+                                        border: Border.all(color: context.stroke),
                                       ),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text('Closes At', style: TextStyle(fontSize: 11, color: ThaliColors.muted, fontWeight: FontWeight.w600)),
+                                          Text('Closes At', style: TextStyle(fontSize: 11, color: context.muted, fontWeight: FontWeight.w600)),
                                           const SizedBox(height: 3),
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(_endCtrls[slot]!.text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                              Text(_endCtrls[slot]!.text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.ink)),
                                               const Icon(Icons.access_time_rounded, size: 16, color: ThaliColors.primary),
                                             ],
                                           ),
@@ -1435,7 +1445,7 @@ class _DailyOrdersScreenState extends State<DailyOrdersScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -1497,7 +1507,7 @@ class _DailyOrdersScreenState extends State<DailyOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: const Text('Walk-In & Extra Orders'),
         actions: [
@@ -1544,7 +1554,7 @@ class _DailyOrdersScreenState extends State<DailyOrdersScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(o['customer_name']?.toString() ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800)),
-                                  Text(o['items_summary']?.toString() ?? 'Meal', style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                                  Text(o['items_summary']?.toString() ?? 'Meal', style: TextStyle(fontSize: 12, color: context.muted)),
                                 ],
                               ),
                             ),
@@ -1621,19 +1631,18 @@ class _KitchenSettingsQuickCardState extends State<_KitchenSettingsQuickCard> {
   Future<void> _pickAndUploadPhoto() async {
     try {
       final picker = ImagePicker();
-      final xfile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 78);
+      final xfile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 88);
       if (xfile == null) return;
       setState(() => _busy = true);
       final bytes = await xfile.readAsBytes();
-      final ext = xfile.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
-      final dataUrl = 'data:image/$ext;base64,${base64Encode(bytes)}';
+      final cropped = await cropCoverBytes16x9(bytes);
       final res = await ProviderApiService.updateProviderProfile(
         providerId: widget.session.providerId,
-        coverImageBase64: dataUrl,
+        coverImageBase64: cropped.dataUrl,
       );
       if (!mounted) return;
-      setState(() => _coverPath = res['cover_path']?.toString() ?? dataUrl);
-      showPartnerNotice(context, 'Kitchen cover photo updated.');
+      setState(() => _coverPath = res['cover_path']?.toString() ?? cropped.dataUrl);
+      showPartnerNotice(context, 'Kitchen cover cropped to 16:9 (${cropped.width}x${cropped.height}) & updated.');
     } catch (e) {
       if (mounted) {
         showPartnerNotice(context, ProviderApiService.friendlyError(e, action: 'update cover photo'), isError: true);
@@ -1643,20 +1652,20 @@ class _KitchenSettingsQuickCardState extends State<_KitchenSettingsQuickCard> {
     }
   }
 
-  Widget _thumb() {
+  Widget _thumb(BuildContext context) {
     final p = (_coverPath ?? '').trim();
     if (p.startsWith('data:image/')) {
       try {
         return Image.memory(base64Decode(p.split(',').last), fit: BoxFit.cover);
       } catch (_) {}
     } else if (p.startsWith('http')) {
-      return Image.network(p, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _emptyThumb());
+      return Image.network(p, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _emptyThumb(context));
     }
-    return _emptyThumb();
+    return _emptyThumb(context);
   }
 
-  Widget _emptyThumb() => Container(
-        color: ThaliColors.primarySoft,
+  Widget _emptyThumb(BuildContext context) => Container(
+        color: context.primarySoft,
         child: const Icon(Icons.restaurant_menu_rounded, color: ThaliColors.primary, size: 22),
       );
 
@@ -1669,12 +1678,23 @@ class _KitchenSettingsQuickCardState extends State<_KitchenSettingsQuickCard> {
           Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(width: 48, height: 48, child: _thumb()),
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(width: 72, height: 40, child: _thumb(context)),
               ),
               const SizedBox(width: 12),
-              const Expanded(
-                child: Text('Kitchen Cover Photo', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Kitchen Cover Photo', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
+                    Text(
+                      (_coverPath == null || _coverPath!.trim().isEmpty)
+                          ? 'Upload 16:9 landscape cover (1200×675)'
+                          : '16:9 widescreen cover active',
+                      style: TextStyle(fontSize: 11, color: context.muted),
+                    ),
+                  ],
+                ),
               ),
               OutlinedButton(
                 onPressed: _busy ? null : _pickAndUploadPhoto,
@@ -1684,7 +1704,7 @@ class _KitchenSettingsQuickCardState extends State<_KitchenSettingsQuickCard> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 child: Text(
-                  _busy ? 'Saving...' : (_coverPath == null ? 'Upload' : 'Change'),
+                  _busy ? 'Saving...' : ((_coverPath == null || _coverPath!.trim().isEmpty) ? 'Upload 16:9' : 'Change'),
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.primary),
                 ),
               ),
@@ -1696,16 +1716,16 @@ class _KitchenSettingsQuickCardState extends State<_KitchenSettingsQuickCard> {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.delivery_dining_rounded, size: 18, color: ThaliColors.ink),
+                decoration: BoxDecoration(color: context.subtle, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.delivery_dining_rounded, size: 18, color: context.ink),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   _loading
                       ? 'Self Delivery'
-                      : (_supportsDelivery ? 'Self Delivery Â· On' : 'Self Delivery Â· Pickup only'),
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                      : (_supportsDelivery ? 'Self Delivery · On' : 'Self Delivery · Pickup only'),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink),
                 ),
               ),
               Switch.adaptive(

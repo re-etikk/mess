@@ -240,7 +240,7 @@ class _ProviderShellState extends State<ProviderShell> {
           height: double.infinity,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
-            color: active ? ThaliColors.primarySoft : Colors.transparent,
+            color: active ? context.primarySoft : Colors.transparent,
             borderRadius: BorderRadius.circular(99),
           ),
           child: Column(
@@ -249,7 +249,7 @@ class _ProviderShellState extends State<ProviderShell> {
               Icon(
                 active ? activeIcon : icon,
                 size: 20,
-                color: active ? ThaliColors.primary : ThaliColors.muted,
+                color: active ? ThaliColors.primary : context.muted,
               ),
               const SizedBox(height: 2),
               Text(
@@ -259,7 +259,7 @@ class _ProviderShellState extends State<ProviderShell> {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  color: active ? ThaliColors.primary : ThaliColors.muted,
+                  color: active ? ThaliColors.primary : context.muted,
                 ),
               ),
             ],

@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 
-export const metadata: Metadata = {
-  title: 'Admin',
-  robots: { index: false, follow: false },
-};
+export const dynamic = 'force-dynamic';
 
-export default function AdminDashboard() {
+export default async function AdminDashboardAliasPage() {
+  const access = await requireVerifiedAdminSession();
+  if (!access.ok) {
+    redirect('/admin/login');
+  }
   redirect('/admin/console');
 }

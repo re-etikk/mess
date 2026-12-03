@@ -56,7 +56,7 @@ class _DailyQrTabState extends State<DailyQrTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -68,17 +68,17 @@ class _DailyQrTabState extends State<DailyQrTab> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Daily Counter QR',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.ink),
                         ),
                         Text(
                           'Diners scan this code at counter to redeem their meal pass',
-                          style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 12.5, color: context.muted),
                         ),
                       ],
                     ),
@@ -101,9 +101,9 @@ class _DailyQrTabState extends State<DailyQrTab> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 9),
                           decoration: BoxDecoration(
-                            color: active ? ThaliColors.primary : ThaliColors.card,
+                            color: active ? ThaliColors.primary : context.card,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: active ? ThaliColors.primary : ThaliColors.stroke),
+                            border: Border.all(color: active ? ThaliColors.primary : context.stroke),
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -111,7 +111,7 @@ class _DailyQrTabState extends State<DailyQrTab> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: active ? Colors.white : ThaliColors.body,
+                              color: active ? Colors.white : context.body,
                             ),
                           ),
                         ),
@@ -127,7 +127,7 @@ class _DailyQrTabState extends State<DailyQrTab> {
                   children: [
                     Text(
                       widget.session.businessName,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -146,15 +146,15 @@ class _DailyQrTabState extends State<DailyQrTab> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: ThaliColors.stroke),
+                          border: Border.all(color: context.stroke),
                         ),
                         child: QrImageView(
                           data: _qrToken,
                           version: QrVersions.auto,
                           size: 220,
                           backgroundColor: Colors.white,
-                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: ThaliColors.ink),
-                          dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: ThaliColors.ink),
+                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF1C1917)),
+                          dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF1C1917)),
                         ),
                       ),
                     const SizedBox(height: 16),
@@ -192,12 +192,12 @@ class _DailyQrTabState extends State<DailyQrTab> {
               SectionHeader(title: 'Recent Counter Check-Ins (${_todayRedemptions.length})'),
               const SizedBox(height: 8),
               if (_todayRedemptions.isEmpty)
-                const CardSurface(
-                  padding: EdgeInsets.all(18),
+                CardSurface(
+                  padding: const EdgeInsets.all(18),
                   child: Text(
                     'No counter QR scans recorded today yet.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                    style: TextStyle(fontSize: 12.5, color: context.muted),
                   ),
                 )
               else
@@ -215,11 +215,11 @@ class _DailyQrTabState extends State<DailyQrTab> {
                                 children: [
                                   Text(
                                     r['customer_name']?.toString() ?? 'Subscriber',
-                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink),
                                   ),
                                   Text(
                                     r['slot']?.toString() ?? 'LUNCH',
-                                    style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                    style: TextStyle(fontSize: 11.5, color: context.muted),
                                   ),
                                 ],
                               ),

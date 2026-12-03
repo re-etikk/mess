@@ -356,6 +356,29 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  Future<MessSearchResult> searchProvidersDetailed({
+    String query = '',
+    String? dietary,
+    String? slot,
+    int? maxMealPriceInr,
+    int? maxMonthlyInr,
+    bool deliveryOnly = false,
+    String? sort,
+  }) async {
+    return repository.searchProvidersDetailed(
+      query: query,
+      lat: userLat,
+      lng: userLng,
+      dietary: dietary,
+      city: selectedCity.isNotEmpty ? selectedCity : null,
+      slot: slot,
+      maxMealPriceInr: maxMealPriceInr,
+      maxMonthlyInr: maxMonthlyInr,
+      deliveryOnly: deliveryOnly,
+      sort: sort,
+    );
+  }
+
   Future<MessProvider?> getProvider(String id) => repository.getProvider(id);
 
   void _syncRepoToken() {

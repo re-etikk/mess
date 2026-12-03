@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/repositories/mess_repository.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -180,7 +181,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
   Widget build(BuildContext context) {
     final titles = ['Complete your profile', 'Location', 'Confirm delivery location'];
     return Scaffold(
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       appBar: AppBar(
         leading: (_step > (widget.locationOnly ? 1 : 0) || widget.locationOnly)
             ? IconButton(
@@ -212,7 +213,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('What should we call you?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+          Text('What should we call you?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink)),
           const SizedBox(height: 10),
           TextField(
             controller: _nameController,
@@ -221,7 +222,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
             decoration: const InputDecoration(hintText: 'Enter your nickname or full name'),
           ),
           const SizedBox(height: 22),
-          const Text("What's your food preference?", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+          Text("What's your food preference?", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink)),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -256,7 +257,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Enter your area or apartment name', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+          Text('Enter your area or apartment name', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink)),
           const SizedBox(height: 10),
           TextField(
             controller: _searchController,
@@ -266,7 +267,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
             },
             decoration: InputDecoration(
               hintText: 'Search location or apartment',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: ThaliColors.muted),
+              prefixIcon: Icon(Icons.search_rounded, size: 20, color: context.muted),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.close_rounded, size: 18),
@@ -296,14 +297,14 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.primary),
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 18, color: ThaliColors.muted),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: context.muted),
                 ],
               ),
             ),
           ),
           const Divider(),
           const SizedBox(height: 10),
-          const Text('SEARCH RESULTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.hint, letterSpacing: 0.7)),
+          Text('SEARCH RESULTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.hint, letterSpacing: 0.7)),
           const SizedBox(height: 6),
           Expanded(
             child: _loadingLocations
@@ -313,7 +314,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('Type any area, locality, or city in India', style: TextStyle(fontSize: 13, color: ThaliColors.muted)),
+                            Text('Type any area, locality, or city in India', style: TextStyle(fontSize: 13, color: context.muted)),
                             if (_searchController.text.trim().isNotEmpty) ...[
                               const SizedBox(height: 10),
                               OutlinedButton(
@@ -338,9 +339,9 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                           final sub = item['secondary_text']?.toString() ?? '';
                           return ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.location_on_outlined, color: ThaliColors.ink),
-                            title: Text(main, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                            subtitle: sub.isNotEmpty ? Text(sub, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)) : null,
+                            leading: Icon(Icons.location_on_outlined, color: context.ink),
+                            title: Text(main, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
+                            subtitle: sub.isNotEmpty ? Text(sub, style: TextStyle(fontSize: 12, color: context.muted)) : null,
                             onTap: () async {
                               double? lat = (item['latitude'] as num?)?.toDouble();
                               double? lng = (item['longitude'] as num?)?.toDouble();
@@ -448,7 +449,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
-                          color: ThaliColors.ink,
+                          color: context.isDark ? context.subtle : ThaliColors.ink,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
                         ),
@@ -474,7 +475,7 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                 bottom: 14,
                 child: FloatingActionButton.small(
                   heroTag: 'gps_locate_btn',
-                  backgroundColor: ThaliColors.card,
+                  backgroundColor: context.card,
                   foregroundColor: ThaliColors.primary,
                   onPressed: _locatingGps ? null : _useCurrentGps,
                   child: _locatingGps
@@ -487,14 +488,14 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          decoration: const BoxDecoration(
-            color: ThaliColors.card,
-            border: Border(top: BorderSide(color: ThaliColors.stroke)),
+          decoration: BoxDecoration(
+            color: context.card,
+            border: Border(top: BorderSide(color: context.stroke)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('DELIVERY LOCATION', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ThaliColors.muted, letterSpacing: 0.7)),
+              Text('DELIVERY LOCATION', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: context.muted, letterSpacing: 0.7)),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -504,9 +505,9 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(shownLoc, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                        Text(shownLoc, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.ink)),
                         if (_selectedFormatted.isNotEmpty && _selectedFormatted != shownLoc)
-                          Text(_selectedFormatted, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                          Text(_selectedFormatted, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: context.muted)),
                       ],
                     ),
                   ),
@@ -539,8 +540,9 @@ class _PrefPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bd = selected ? (isVeg ? ThaliColors.green : ThaliColors.primaryPressed) : ThaliColors.stroke;
-    final bg = selected ? (isVeg ? ThaliColors.greenSoft : ThaliColors.primarySoft) : ThaliColors.card;
+    final bd = selected ? (isVeg ? ThaliColors.green : ThaliColors.primary) : context.stroke;
+    final bg = selected ? (isVeg ? context.greenSoft : context.primarySoft) : context.card;
+    final textCol = selected ? (isVeg ? context.greenInk : ThaliColors.primary) : context.ink;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(99),
@@ -552,7 +554,7 @@ class _PrefPill extends StatelessWidget {
           children: [
             VegIndicator(isVeg: isVeg, size: 15),
             const SizedBox(width: 8),
-            Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: selected ? bd : ThaliColors.ink)),
+            Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textCol)),
           ],
         ),
       ),

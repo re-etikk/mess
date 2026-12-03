@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -73,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final appState = AppStateScope.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => SafeArea(
         child: Padding(
@@ -85,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Notifications', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                  Text('Notifications', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink)),
                   if (appState.notifications.isNotEmpty)
                     TextButton(
                       onPressed: () {
@@ -98,10 +102,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               if (appState.notifications.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
                   child: Center(
-                    child: Text('No notifications yet.', style: TextStyle(fontSize: 13.5, color: ThaliColors.muted)),
+                    child: Text('No notifications yet.', style: TextStyle(fontSize: 13.5, color: context.muted)),
                   ),
                 )
               else
@@ -115,11 +119,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: CircleAvatar(
-                          backgroundColor: n.isRead ? ThaliColors.subtle : ThaliColors.primarySoft,
-                          child: Icon(Icons.notifications_none_rounded, size: 18, color: n.isRead ? ThaliColors.muted : ThaliColors.primary),
+                          backgroundColor: n.isRead ? context.subtle : context.primarySoft,
+                          child: Icon(Icons.notifications_none_rounded, size: 18, color: n.isRead ? context.muted : ThaliColors.primary),
                         ),
-                        title: Text(n.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                        subtitle: Text(n.message, style: const TextStyle(fontSize: 12, color: ThaliColors.body)),
+                        title: Text(n.title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.ink)),
+                        subtitle: Text(n.message, style: TextStyle(fontSize: 12, color: context.body)),
                         onTap: () => appState.markNotificationRead(n.id),
                       );
                     },
@@ -135,14 +139,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openSortSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 14),
-            const Text('Sort messes by', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+            Text('Sort messes by', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ctx.ink)),
             const SizedBox(height: 8),
             for (final opt in [
               ('', 'Recommended'),
@@ -252,9 +256,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Container(
                               width: 38,
                               height: 38,
-                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                              decoration: BoxDecoration(color: context.card, shape: BoxShape.circle),
                               alignment: Alignment.center,
-                              child: const Icon(Icons.notifications_none_rounded, size: 20, color: ThaliColors.ink),
+                              child: Icon(Icons.notifications_none_rounded, size: 20, color: context.ink),
                             ),
                           ),
                           if (appState.unreadNotificationsCount > 0)
@@ -264,7 +268,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Container(
                                 width: 9,
                                 height: 9,
-                                decoration: const BoxDecoration(color: ThaliColors.ink, shape: BoxShape.circle),
+                                decoration: BoxDecoration(
+                                  color: ThaliColors.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                ),
                               ),
                             ),
                         ],
@@ -293,14 +301,22 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.card,
                         borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: context.stroke.withValues(alpha: 0.45)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.search_rounded, size: 19, color: ThaliColors.muted),
+                          Icon(Icons.search_rounded, size: 19, color: context.muted),
                           const SizedBox(width: 9),
-                          Text(appState.t('search_hint'), style: const TextStyle(fontSize: 13.5, color: ThaliColors.muted, fontWeight: FontWeight.w500)),
+                          Expanded(
+                            child: Text(
+                              appState.t('search_hint'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.5, color: context.muted, fontWeight: FontWeight.w500),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -467,64 +483,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                if (appState.announcements.isNotEmpty) ...[
-                  SizedBox(
-                    height: 90,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: appState.announcements.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (_, idx) {
-                        final b = appState.announcements[idx];
-                        final promo = b['promo_code']?.toString() ?? '';
-                        return Container(
-                          width: 268,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: ThaliColors.primarySoft,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: ThaliColors.primary.withValues(alpha: 0.3)),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      b['title']?.toString() ?? 'Offer',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.ink),
-                                    ),
-                                  ),
-                                  if (promo.isNotEmpty)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(color: ThaliColors.primary, borderRadius: BorderRadius.circular(6)),
-                                      child: Text(promo, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white)),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Flexible(
-                                child: Text(
-                                  b['body']?.toString() ?? '',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11, color: ThaliColors.body),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
+                _PromoBannerCarousel(
+                  announcements: appState.announcements,
+                  onExplore: () => Navigator.push(context, messRoute(const SearchScreen())),
+                ),
+                const SizedBox(height: 16),
                 if (_loading)
                   const ThaliListSkeleton(itemCount: 3, cardHeight: 168)
                 else if (_error != null)
@@ -542,14 +505,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
                     child: Column(
                       children: [
-                        const Icon(Icons.storefront_outlined, size: 42, color: ThaliColors.muted),
+                        Icon(Icons.storefront_outlined, size: 42, color: context.muted),
                         const SizedBox(height: 10),
-                        const Text('No messes found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                        Text('No messes found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink)),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Try clearing filters or switching to another locality.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: ThaliColors.muted),
+                          style: TextStyle(fontSize: 13, color: context.muted),
                         ),
                         const SizedBox(height: 14),
                         MessActionButton(
@@ -618,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
-                                      color: isClosed ? Colors.white : ThaliColors.ink,
+                                      color: isClosed ? Colors.white : context.ink,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -653,7 +616,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: CardSurface(
                             padding: const EdgeInsets.all(10),
-                            color: isClosed ? const Color(0xFF141416) : ThaliColors.card,
+                            color: isClosed ? const Color(0xFF141416) : context.card,
                             borderColor: isClosed ? const Color(0xFF27272A) : null,
                             onTap: () => Navigator.push(context, messRoute(MessDetailScreen(provider: p))),
                             child: Column(
@@ -663,7 +626,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     MessCoverVisual(
                                       imageUrl: p.coverPath,
-                                      height: 142,
+                                      aspectRatio: 16 / 9,
                                       radius: 10,
                                       closed: isClosed,
                                     ),
@@ -679,7 +642,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                           child: Text(
                                             p.subscriberCount >= 99 ? '99+ subscribers' : '${p.subscriberCount} subscribers',
-                                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF1C1917)),
                                           ),
                                         ),
                                       ),
@@ -705,7 +668,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           child: Icon(
                                             _favorites.contains(p.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                                             size: 17,
-                                            color: _favorites.contains(p.id) ? ThaliColors.primary : ThaliColors.ink,
+                                            color: _favorites.contains(p.id) ? ThaliColors.primary : const Color(0xFF1C1917),
                                           ),
                                         ),
                                       ),
@@ -730,7 +693,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   style: TextStyle(
                                                     fontSize: 15.5,
                                                     fontWeight: FontWeight.w800,
-                                                    color: isClosed ? Colors.white : ThaliColors.ink,
+                                                    color: isClosed ? Colors.white : context.ink,
                                                   ),
                                                 ),
                                               ),
@@ -739,12 +702,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: ThaliColors.amberSoft,
+                                                    color: context.amberSoft,
                                                     borderRadius: BorderRadius.circular(6),
                                                   ),
-                                                  child: const Text(
+                                                  child: Text(
                                                     'Featured',
-                                                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: ThaliColors.amberDark),
+                                                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: context.amberInk),
                                                   ),
                                                 ),
                                               ],
@@ -756,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: isClosed ? const Color(0xFFE4E4E7) : ThaliColors.greenDark,
+                                              color: isClosed ? const Color(0xFFE4E4E7) : context.greenInk,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -766,7 +729,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 : p.mealSlots.map((s) => s.name).join(' · '),
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: isClosed ? const Color(0xFFA1A1AA) : ThaliColors.muted,
+                                              color: isClosed ? const Color(0xFFA1A1AA) : context.muted,
                                             ),
                                           ),
                                           const SizedBox(height: 6),
@@ -780,7 +743,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 decoration: BoxDecoration(
                                                   color: isClosed
                                                       ? const Color(0xFF27272A)
-                                                      : (p.supportsDelivery ? ThaliColors.primarySoft : ThaliColors.subtle),
+                                                      : (p.supportsDelivery ? context.primarySoft : context.subtle),
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
                                                 child: Row(
@@ -793,7 +756,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       size: 12,
                                                       color: isClosed
                                                           ? const Color(0xFFD4D4D8)
-                                                          : (p.supportsDelivery ? ThaliColors.primary : ThaliColors.muted),
+                                                          : (p.supportsDelivery ? ThaliColors.primary : context.muted),
                                                     ),
                                                     const SizedBox(width: 4),
                                                     Text(
@@ -805,7 +768,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                         fontWeight: FontWeight.w700,
                                                         color: isClosed
                                                             ? const Color(0xFFE4E4E7)
-                                                            : (p.supportsDelivery ? ThaliColors.primary : ThaliColors.body),
+                                                            : (p.supportsDelivery ? ThaliColors.primary : context.body),
                                                       ),
                                                     ),
                                                   ],
@@ -817,7 +780,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   style: TextStyle(
                                                     fontSize: 12.5,
                                                     fontWeight: FontWeight.w800,
-                                                    color: isClosed ? Colors.white : ThaliColors.ink,
+                                                    color: isClosed ? Colors.white : context.ink,
                                                   ),
                                                 ),
                                             ],
@@ -870,10 +833,10 @@ class _SlotCategoryTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
           decoration: BoxDecoration(
-            color: selected ? ThaliColors.primarySoft : bg,
+            color: selected ? context.primarySoft : bg,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? ThaliColors.primary : ThaliColors.stroke,
+              color: selected ? ThaliColors.primary : context.stroke,
               width: selected ? 1.8 : 1,
             ),
           ),
@@ -907,7 +870,7 @@ class _SlotCategoryTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
-                  color: selected ? ThaliColors.primaryDark : ThaliColors.ink,
+                  color: selected ? ThaliColors.primary : context.ink,
                 ),
               ),
             ],
@@ -941,28 +904,342 @@ class _FilterChipButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? ThaliColors.primarySoft : ThaliColors.card,
+          color: selected ? context.primarySoft : context.card,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: selected ? ThaliColors.primary : ThaliColors.stroke),
+          border: Border.all(color: selected ? ThaliColors.primary : context.stroke),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: selected ? ThaliColors.primary : ThaliColors.ink),
+              Icon(icon, size: 14, color: selected ? ThaliColors.primary : context.ink),
               const SizedBox(width: 5),
             ],
             Text(
               label,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? ThaliColors.primary : ThaliColors.ink),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? ThaliColors.primary : context.ink),
             ),
             if (trailingIcon != null) ...[
               const SizedBox(width: 3),
-              Icon(trailingIcon, size: 15, color: selected ? ThaliColors.primary : ThaliColors.ink),
+              Icon(trailingIcon, size: 15, color: selected ? ThaliColors.primary : context.ink),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PromoBannerCarousel extends StatefulWidget {
+  const _PromoBannerCarousel({
+    required this.announcements,
+    required this.onExplore,
+  });
+
+  final List<Map<String, dynamic>> announcements;
+  final VoidCallback onExplore;
+
+  @override
+  State<_PromoBannerCarousel> createState() => _PromoBannerCarouselState();
+}
+
+class _PromoBannerCarouselState extends State<_PromoBannerCarousel> {
+  static const List<Map<String, String>> _curatedDefaults = [
+    {
+      'badge': 'FLEXIBLE DINING',
+      'title': 'Order Today or Switch to Monthly Anytime',
+      'body': 'Start with a single thali or lock in Early & Premium Flex passes with skip credits.',
+      'asset': 'assets/images/hero-cover.jpg',
+      'cta': 'Explore Messes',
+    },
+    {
+      'badge': 'FRESH HOME TIFFINS',
+      'title': 'Hot Lunch & Dinner Near You',
+      'body': 'Filter verified pure veg, tiffin delivery, and counter pickup kitchens in seconds.',
+      'asset': 'assets/images/ui/slot_lunch.jpg',
+      'cta': 'Find Kitchens',
+    },
+    {
+      'badge': 'INSTANT CHECK-IN',
+      'title': 'One-Tap Counter QR & Live Delivery Pin',
+      'body': 'Track every meal slot live, pause while travelling, and upgrade plans with balance credit.',
+      'asset': 'assets/images/ui/slot_dinner.jpg',
+      'cta': 'Browse Menus',
+    },
+  ];
+
+  late final PageController _pageCtrl = PageController(viewportFraction: 1.0);
+  Timer? _autoTimer;
+  int _activeIndex = 0;
+
+  List<Map<String, dynamic>> get _slides {
+    final live = widget.announcements.where((a) {
+      final aud = (a['target_audience']?.toString() ?? 'all').toLowerCase();
+      return aud == 'all' || aud == 'customer';
+    }).toList();
+    if (live.isNotEmpty) return live;
+    return _curatedDefaults.map((d) => Map<String, dynamic>.from(d)).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _restartTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PromoBannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_activeIndex >= _slides.length) {
+      _activeIndex = 0;
+    }
+    _restartTimer();
+  }
+
+  void _restartTimer() {
+    _autoTimer?.cancel();
+    if (_slides.length <= 1) return;
+    _autoTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_pageCtrl.hasClients) return;
+      final count = _slides.length;
+      if (count <= 1) return;
+      final next = (_activeIndex + 1) % count;
+      _pageCtrl.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  Widget _buildBackdrop(Map<String, dynamic> slide, int idx) {
+    final imgUrl = (slide['image_url']?.toString() ?? '').trim();
+    final asset = (slide['asset']?.toString() ?? '').trim();
+
+    if (imgUrl.startsWith('data:image/')) {
+      try {
+        return Image.memory(
+          base64Decode(imgUrl.split(',').last),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _assetOrGradient(asset, idx),
+        );
+      } catch (_) {}
+    } else if (imgUrl.startsWith('http')) {
+      return Image.network(
+        imgUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _assetOrGradient(asset, idx),
+      );
+    }
+    return _assetOrGradient(asset, idx);
+  }
+
+  Widget _assetOrGradient(String asset, int idx) {
+    final fallbackAsset = asset.isNotEmpty
+        ? asset
+        : (idx % 3 == 0
+            ? 'assets/images/hero-cover.jpg'
+            : (idx % 3 == 1 ? 'assets/images/ui/slot_lunch.jpg' : 'assets/images/ui/slot_dinner.jpg'));
+    return Image.asset(
+      fallbackAsset,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF881337), Color(0xFFE23744)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slides = _slides;
+    if (slides.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 152,
+          child: PageView.builder(
+            controller: _pageCtrl,
+            itemCount: slides.length,
+            onPageChanged: (idx) {
+              setState(() => _activeIndex = idx);
+              _restartTimer();
+            },
+            itemBuilder: (_, idx) {
+              final b = slides[idx];
+              final badge = (b['badge_text'] ?? b['badge'] ?? 'FEATURED').toString().trim();
+              final title = (b['title'] ?? 'Discover Kitchens').toString();
+              final body = (b['body'] ?? '').toString();
+              final promo = (b['promo_code'] ?? '').toString().trim();
+              final cta = (b['cta'] ?? (promo.isNotEmpty ? 'Tap to copy $promo' : 'Explore Now')).toString();
+
+              return GestureDetector(
+                onTap: () {
+                  if (promo.isNotEmpty) {
+                    Clipboard.setData(ClipboardData(text: promo));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Promo code $promo copied to clipboard.'),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  } else {
+                    widget.onExplore();
+                  }
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildBackdrop(b, idx),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              const Color(0xEB141210),
+                              const Color(0xCC1C1917),
+                              const Color(0x661C1917),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: ThaliColors.primary,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    badge.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ),
+                                if (promo.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(99),
+                                      border: Border.all(color: Colors.white.withValues(alpha: 0.32)),
+                                    ),
+                                    child: Text(
+                                      promo,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                if (body.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    body,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: Colors.white.withValues(alpha: 0.86),
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                Text(
+                                  cta,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.arrow_forward_rounded, size: 13, color: Colors.white),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (slides.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(slides.length, (i) {
+              final active = _activeIndex == i;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: active ? ThaliColors.primary : context.stroke,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
     );
   }
 }

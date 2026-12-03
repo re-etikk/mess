@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { normalizeImageAspect } from '@/lib/image-crop';
 import {
   Camera,
   LifeBuoy,
@@ -109,12 +110,24 @@ export default function PartnerProfileReviewsChatSupportTab({
     }
   }, [mode, providerId, activeCustomerId]);
 
-  function handleFilePick(file: File, setter: (b64: string) => void) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setter(reader.result);
-    };
-    reader.readAsDataURL(file);
+  async function handleFilePick(file: File, setter: (b64: string) => void, kind: 'cover' | 'logo') {
+    try {
+      const targetW = kind === 'cover' ? 1200 : 512;
+      const targetH = kind === 'cover' ? 675 : 512;
+      const cropped = await normalizeImageAspect(file, targetW, targetH);
+      setter(cropped.dataUrl);
+      onNotify(
+        kind === 'cover'
+          ? `Cover image center-cropped to 16:9 (${cropped.width}x${cropped.height}). Click Save Profile Changes.`
+          : `Kitchen logo cropped to ${cropped.width}x${cropped.height}. Click Save Profile Changes.`
+      );
+    } catch {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') setter(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
   }
 
   async function requestProfileOtp() {
@@ -325,24 +338,38 @@ export default function PartnerProfileReviewsChatSupportTab({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-slate-200 p-3 text-xs space-y-2">
-              <p className="font-bold text-slate-800">Cover Banner</p>
-              {(coverB64 || profile?.cover_path) && (
-                <img src={coverB64 || profile?.cover_path || ''} alt="Kitchen cover" className="h-24 w-full rounded-lg object-cover" />
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold text-slate-800">Cover Banner</p>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">16:9 · 1200×675 px</span>
+              </div>
+              {coverB64 || profile?.cover_path ? (
+                <div className="aspect-[16/9] w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                  <img src={coverB64 || profile?.cover_path || ''} alt="Kitchen cover" className="h-full w-full object-cover" />
+                </div>
+              ) : (
+                <div className="aspect-[16/9] w-full rounded-lg border border-dashed border-amber-300 bg-amber-50/70 p-3 flex flex-col items-center justify-center text-center gap-1">
+                  <Camera size={18} className="text-amber-700" />
+                  <p className="font-bold text-amber-950">Upload 16:9 Cover Photo</p>
+                  <p className="text-[11px] text-amber-800">Auto-cropped to 1200×675 px</p>
+                </div>
               )}
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">
-                <Camera size={13} /> Change Cover
+                <Camera size={13} /> {coverB64 || profile?.cover_path ? 'Change Cover (16:9)' : 'Upload Cover Photo'}
                 <input
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => e.target.files?.[0] && handleFilePick(e.target.files[0], setCoverB64)}
+                  onChange={(e) => e.target.files?.[0] && void handleFilePick(e.target.files[0], setCoverB64, 'cover')}
                 />
               </label>
             </div>
             <div className="rounded-xl border border-slate-200 p-3 text-xs space-y-2">
-              <p className="font-bold text-slate-800">Kitchen DP / Logo</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold text-slate-800">Kitchen DP / Logo</p>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">1:1 · 512×512 px</span>
+              </div>
               {(logoB64 || profile?.logo_path) && (
-                <img src={logoB64 || profile?.logo_path || ''} alt="Kitchen logo" className="h-24 w-24 rounded-full object-cover" />
+                <img src={logoB64 || profile?.logo_path || ''} alt="Kitchen logo" className="h-24 w-24 rounded-full object-cover border border-slate-200" />
               )}
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">
                 <Camera size={13} /> Change DP
@@ -350,7 +377,7 @@ export default function PartnerProfileReviewsChatSupportTab({
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => e.target.files?.[0] && handleFilePick(e.target.files[0], setLogoB64)}
+                  onChange={(e) => e.target.files?.[0] && void handleFilePick(e.target.files[0], setLogoB64, 'logo')}
                 />
               </label>
             </div>

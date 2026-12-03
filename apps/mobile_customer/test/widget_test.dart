@@ -10,6 +10,7 @@ import 'package:mess_customer_app/core/widgets/app_state_scope.dart';
 import 'package:mess_customer_app/core/widgets/mess_widgets.dart';
 import 'package:mess_customer_app/features/auth/register_screen.dart';
 import 'package:mess_customer_app/features/checkout/create_subscription_screen.dart';
+import 'package:mess_customer_app/features/search/search_screen.dart';
 import 'package:mess_customer_app/mess_app.dart';
 
 class _StubRepository extends HttpMessRepository {
@@ -68,6 +69,40 @@ class _StubRepository extends HttpMessRepository {
     String? city,
   }) async =>
       const [];
+
+  @override
+  Future<MessSearchResult> searchProvidersDetailed({
+    String query = '',
+    double? lat,
+    double? lng,
+    String? dietary,
+    String? city,
+    String? slot,
+    int? maxMealPriceInr,
+    int? maxMonthlyInr,
+    bool deliveryOnly = false,
+    String? sort,
+  }) async {
+    final qLow = query.trim().toLowerCase();
+    final matched = qLow.isEmpty
+        ? providers
+        : providers.where((p) {
+            final haystack = '${p.name} ${p.area} ${p.matchedDishes.map((d) => d.name).join(' ')}'.toLowerCase();
+            return haystack.contains(qLow);
+          }).toList();
+    return MessSearchResult(
+      providers: matched,
+      normalizedQuery: qLow == 'aalo' ? 'alu' : qLow,
+      cleanQuery: qLow,
+      appliedFilters: {
+        if (dietary != null && dietary.isNotEmpty) 'dietary': dietary,
+        if (slot != null && slot.isNotEmpty) 'slot': slot,
+        if (deliveryOnly) 'delivery_only': true,
+        if (maxMealPriceInr != null) 'max_meal_price_inr': maxMealPriceInr,
+      },
+      suggestedQueries: const ['Aloo Paratha', 'Paneer Thali'],
+    );
+  }
 
   @override
   Future<Map<String, dynamic>> fetchSubscriptions({required String customerId}) async => {
@@ -394,5 +429,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Featured'), findsOneWidget);
     expect(repo.lastCityRequested, equals('Noida'));
+  });
+
+  testWidgets('SearchScreen renders MatchedDish pills, filter chips, and Dark Mode cleanly', (tester) async {
+    final repo = _StubRepository(providers: const [
+      MessProvider(
+        id: 'prov-search-1',
+        name: 'Maa Annapurna Kitchen',
+        area: 'Sector 62',
+        city: 'Noida',
+        distanceMeters: 420,
+        description: 'Homestyle tiffins',
+        mealSlots: [],
+        plans: [],
+        isOpen: true,
+        startingMealPrice: 75,
+        supportsDelivery: true,
+        matchedDishes: [MatchedDish(name: 'Aloo Paratha', slot: 'BREAKFAST', priceInr: 65)],
+        matchReason: 'Matched in menu: Aloo Paratha',
+      ),
+    ]);
+    final appState = AppState(repository: repo);
+    await appState.setThemeMode(ThemeMode.dark);
+    appState.signIn(
+      emailOrPhone: 'riya@example.com',
+      name: 'Riya',
+      userId: 'user-search',
+      locality: 'Sector 62',
+      city: 'Noida',
+    );
+
+    await tester.pumpWidget(
+      AppStateScope(
+        notifier: appState,
+        child: MaterialApp(
+          theme: ThaliTheme.light,
+          darkTheme: ThaliTheme.dark,
+          themeMode: ThemeMode.dark,
+          home: const SearchScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pure Veg'), findsOneWidget);
+    expect(find.text('Under ₹100'), findsOneWidget);
+    expect(find.text('Maa Annapurna Kitchen'), findsOneWidget);
+    expect(find.text('Dish: Aloo Paratha'), findsOneWidget);
+
+    // Search unknown term -> shows suggestions in dark mode
+    await tester.enterText(find.byType(TextField), 'pizza');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No matching messes found'), findsOneWidget);
+    expect(find.text('Aloo Paratha'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

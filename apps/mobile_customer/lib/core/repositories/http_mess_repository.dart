@@ -112,14 +112,42 @@ class HttpMessRepository implements MessRepository {
     String? dietary,
     String? city,
   }) async {
+    final detailed = await searchProvidersDetailed(
+      query: query,
+      lat: lat,
+      lng: lng,
+      dietary: dietary,
+      city: city,
+    );
+    return detailed.providers;
+  }
+
+  @override
+  Future<MessSearchResult> searchProvidersDetailed({
+    String query = '',
+    double? lat,
+    double? lng,
+    String? dietary,
+    String? city,
+    String? slot,
+    int? maxMealPriceInr,
+    int? maxMonthlyInr,
+    bool deliveryOnly = false,
+    String? sort,
+  }) async {
     final qp = <String, String>{};
     if (query.trim().isNotEmpty) qp['q'] = query.trim();
     if (lat != null && lng != null) {
       qp['lat'] = lat.toString();
       qp['lng'] = lng.toString();
     }
-    if (dietary != null && dietary.isNotEmpty) qp['dietary'] = dietary;
+    if (dietary != null && dietary.isNotEmpty && dietary != 'all') qp['dietary'] = dietary;
     if (city != null && city.trim().isNotEmpty) qp['city'] = city.trim();
+    if (slot != null && slot.trim().isNotEmpty) qp['slot'] = slot.trim().toLowerCase();
+    if (maxMealPriceInr != null && maxMealPriceInr > 0) qp['max_price_inr'] = maxMealPriceInr.toString();
+    if (maxMonthlyInr != null && maxMonthlyInr > 0) qp['max_monthly_inr'] = maxMonthlyInr.toString();
+    if (deliveryOnly) qp['delivery_only'] = 'true';
+    if (sort != null && sort.trim().isNotEmpty) qp['sort'] = sort.trim().toLowerCase();
 
     final uri = Uri.parse('$baseUrl/api/mess/search').replace(queryParameters: qp.isEmpty ? null : qp);
     http.Response response;
@@ -135,8 +163,22 @@ class HttpMessRepository implements MessRepository {
       final data = jsonDecode(response.body);
       final list = (data is Map && data['providers'] is List) ? (data['providers'] as List) : (data is List ? data : []);
       final providers = list.map((json) => _parseProvider(json as Map<String, dynamic>)).toList();
-      if (query.trim().isEmpty) _cachedProviders = providers;
-      return providers;
+      if (query.trim().isEmpty && slot == null && !deliveryOnly && maxMealPriceInr == null && maxMonthlyInr == null) {
+        _cachedProviders = providers;
+      }
+      final suggested = (data is Map && data['suggested_queries'] is List)
+          ? (data['suggested_queries'] as List).map((e) => e.toString()).toList()
+          : const <String>[];
+      final applied = (data is Map && data['applied_filters'] is Map)
+          ? Map<String, dynamic>.from(data['applied_filters'] as Map)
+          : const <String, dynamic>{};
+      return MessSearchResult(
+        providers: providers,
+        normalizedQuery: (data is Map ? data['normalized_query']?.toString() : null) ?? '',
+        cleanQuery: (data is Map ? data['clean_query']?.toString() : null) ?? query.trim(),
+        appliedFilters: applied,
+        suggestedQueries: suggested,
+      );
     }
     throw RepositoryException(
       friendlyCustomerError('HTTP ${response.statusCode}', statusCode: response.statusCode, body: response.body, action: 'search kitchens'),
@@ -1215,6 +1257,12 @@ class HttpMessRepository implements MessRepository {
       isFeatured: json['is_featured'] == true,
       featuredRank: (json['featured_rank'] as num?)?.toInt() ?? 999,
       isVerifiedBadge: json['is_verified_badge'] != false,
+      matchedDishes: (json['matched_dishes'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((e) => MatchedDish.fromJson(Map<String, dynamic>.from(e)))
+          .where((d) => d.name.isNotEmpty)
+          .toList(),
+      matchReason: json['match_reason']?.toString() ?? '',
     );
   }
 

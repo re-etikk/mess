@@ -48,31 +48,31 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="min-h-[80vh] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-xl border border-slate-200 p-8 shadow-sm space-y-6">
+    <main className="flex-1 flex items-center justify-center p-4 bg-[#FAFAFA] dark:bg-[#0F1115]">
+      <div className="max-w-md w-full bg-white dark:bg-[#171A21] rounded-2xl border border-gray-200 dark:border-gray-800 p-8 shadow-sm space-y-6">
         <div className="text-center space-y-3">
           <div className="flex justify-center">
             <Image
               src="/brand/logo.png"
               alt={APP_CONFIG.brandName}
-              width={112}
-              height={56}
-              className="h-14 w-auto object-contain rounded-md"
+              width={64}
+              height={64}
+              className="h-14 w-auto object-contain rounded-xl"
             />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Set New Password</h1>
-            <p className="text-xs font-semibold text-amber-700">{APP_CONFIG.tagline}</p>
+            <h1 className="text-2xl font-extrabold text-[#1C1C1C] dark:text-white tracking-tight">Set New Password</h1>
+            <p className="text-xs font-bold text-[#E23744] mt-0.5">{APP_CONFIG.tagline}</p>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             Enter your new password below to secure your account.
           </p>
         </div>
 
         {success ? (
           <div role="status" className="space-y-4">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-emerald-950 dark:text-emerald-200 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div className="text-xs leading-5">
                 <p className="font-bold">Password updated successfully!</p>
                 <p className="mt-1">Redirecting you to your account dashboard…</p>
@@ -80,7 +80,7 @@ export default function ResetPasswordPage() {
             </div>
             <Link
               href="/customer/dashboard"
-              className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-md shadow-sm transition-colors flex items-center justify-center space-x-1.5"
+              className="w-full py-3 bg-[#E23744] hover:bg-[#C2212D] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5"
             >
               <span>Go to Dashboard</span>
               <ArrowRight className="w-4 h-4" />
@@ -88,12 +88,12 @@ export default function ResetPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleUpdate} className="space-y-4 text-xs">
-            <div className="space-y-1">
-              <label htmlFor="new-password" className="font-semibold text-slate-700 block">
+            <div className="space-y-1.5">
+              <label htmlFor="new-password" className="font-bold text-gray-700 dark:text-gray-300 block">
                 New Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
                 <input
                   id="new-password"
                   type="password"
@@ -102,17 +102,17 @@ export default function ResetPasswordPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded-md pl-9 pr-3 py-2 text-slate-900 focus:outline-none focus:border-amber-600"
+                  className="w-full bg-gray-50 dark:bg-[#101318] border border-gray-300 dark:border-gray-700 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1C1C1C] dark:text-white focus:outline-none focus:border-[#E23744]"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="confirm-password" className="font-semibold text-slate-700 block">
+            <div className="space-y-1.5">
+              <label htmlFor="confirm-password" className="font-bold text-gray-700 dark:text-gray-300 block">
                 Confirm New Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
                 <input
                   id="confirm-password"
                   type="password"
@@ -121,13 +121,13 @@ export default function ResetPasswordPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded-md pl-9 pr-3 py-2 text-slate-900 focus:outline-none focus:border-amber-600"
+                  className="w-full bg-gray-50 dark:bg-[#101318] border border-gray-300 dark:border-gray-700 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1C1C1C] dark:text-white focus:outline-none focus:border-[#E23744]"
                 />
               </div>
             </div>
 
             {error && (
-              <p role="alert" className="rounded-md bg-red-50 p-3 text-red-700 text-xs">
+              <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-3 text-red-700 dark:text-red-300 text-xs">
                 {error}
               </p>
             )}
@@ -135,7 +135,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-semibold text-xs rounded-md shadow-sm transition-colors flex items-center justify-center space-x-1.5"
+              className="w-full py-3 bg-[#E23744] hover:bg-[#C2212D] disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5"
             >
               <span>{loading ? 'Saving...' : 'Update Password'}</span>
               <ArrowRight className="w-4 h-4" />

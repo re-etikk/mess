@@ -1,37 +1,149 @@
-import Image from 'next/image';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { APP_CONFIG } from '@/lib/config';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useWebPreferences } from '@/components/WebThemeProvider';
 
 export default function Footer() {
+  const { t } = useWebPreferences();
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+    setSubscribed(true);
+    setEmail('');
+  };
+
   return (
-    <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-10 sm:px-8 md:grid-cols-[1.5fr_1fr_1fr] lg:px-10">
-        <div>
-          <Link href="/" className="inline-flex items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300" aria-label={`${APP_CONFIG.brandName} home`}>
-            <Image src="/brand/logo.png" alt="" width={40} height={40} className="rounded-xl border border-slate-700 bg-white object-contain p-0.5" />
-            <span><strong className="block text-lg font-black tracking-tight text-white">{APP_CONFIG.brandName}</strong><span className="text-xs text-orange-300">Partner workspace</span></span>
-          </Link>
-          <p className="mt-4 max-w-sm text-sm leading-6 text-slate-400">Tools for mess owners and administrators. Business records and activity shown in the portal come from the connected account.</p>
-          <p className="mt-3 max-w-sm text-xs leading-5 text-slate-500">Customer ordering and meal passes continue through the Thali mobile app for now.</p>
+    <footer className="bg-[#1C1C1C] dark:bg-[#0A0C10] text-gray-300 border-t border-gray-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-10 border-b border-gray-800">
+          <div>
+            <Link href="/" className="flex items-center gap-2.5 mb-3">
+              <img src="/brand/logo.png" alt="Thali Logo" className="w-8 h-8 object-contain" />
+              <div>
+                <span className="text-xl font-black tracking-tight text-white">thali</span>
+                <span className="ml-2 text-xs font-semibold text-gray-400">{t.tagline}</span>
+              </div>
+            </Link>
+            <p className="text-sm text-gray-400 leading-relaxed max-w-xs">
+              Verified daily messes, flexible meal subscriptions, counter QR check-in, and complete partner kitchen tools built for India.
+            </p>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Platform</h4>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <Link href="/explore" className="text-gray-400 hover:text-white transition">
+                  Explore Messes
+                </Link>
+              </li>
+              <li>
+                <Link href="/customer/dashboard" className="text-gray-400 hover:text-white transition">
+                  Customer Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/provider/portal" className="text-gray-400 hover:text-white transition">
+                  Partner Kitchen Portal
+                </Link>
+              </li>
+              <li>
+                <Link href="/rider/portal" className="text-gray-400 hover:text-white transition">
+                  Rider Delivery Portal
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Resources & Legal</h4>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <Link href="/about" className="text-gray-400 hover:text-white transition">
+                  About Thali
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="text-gray-400 hover:text-white transition">
+                  Frequently Asked Questions
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="text-gray-400 hover:text-white transition">
+                  Contact Support
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="text-gray-400 hover:text-white transition">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="text-gray-400 hover:text-white transition">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link href="/refund-policy" className="text-gray-400 hover:text-white transition">
+                  Refund Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Partner Updates</h4>
+            <p className="text-sm text-gray-400 mb-3 leading-relaxed">
+              Receive onboarding tips, new city launches, and kitchen operational guides.
+            </p>
+            {subscribed ? (
+              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2.5 text-xs font-semibold text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Subscribed for Thali product updates.</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubscribe} className="flex">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  aria-label="Email address for partner updates"
+                  className="w-full px-3.5 py-2.5 rounded-l-lg bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#E23744]"
+                />
+                <button
+                  type="submit"
+                  aria-label="Subscribe"
+                  className="px-3.5 py-2.5 rounded-r-lg bg-[#E23744] hover:bg-[#C2212D] text-white font-semibold transition flex items-center justify-center"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-        <nav aria-label="Partner links">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-white">Partner</h2>
-          <ul className="mt-3 space-y-2 text-sm text-slate-400">
-            <li><Link href="/provider/portal" className="hover:text-orange-300">Partner workspace</Link></li>
-            <li><Link href="/partner/login" className="hover:text-orange-300">Partner sign in</Link></li>
-            <li><Link href="/contact" className="hover:text-orange-300">Contact support</Link></li>
-          </ul>
-        </nav>
-        <nav aria-label="Policies">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-white">Policies</h2>
-          <ul className="mt-3 space-y-2 text-sm text-slate-400">
-            <li><Link href="/privacy" className="hover:text-orange-300">Privacy</Link></li>
-            <li><Link href="/terms" className="hover:text-orange-300">Terms</Link></li>
-            <li><Link href="/refund-policy" className="hover:text-orange-300">Refund information</Link></li>
-          </ul>
-        </nav>
+
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+          <p>© {new Date().getFullYear()} Thali Technologies. All rights reserved.</p>
+          <div className="flex items-center gap-5">
+            <Link href="/auth/login" className="hover:text-white transition">
+              Customer Sign In
+            </Link>
+            <Link href="/partner/login" className="hover:text-white transition">
+              Partner Sign In
+            </Link>
+            <Link href="/admin/login" className="hover:text-white transition">
+              Admin Gateway
+            </Link>
+          </div>
+        </div>
       </div>
-      <div className="border-t border-slate-800 px-5 py-4 text-center text-xs text-slate-500 sm:px-8">© {new Date().getFullYear()} {APP_CONFIG.brandName}. Partner tools require verified access.</div>
     </footer>
   );
 }

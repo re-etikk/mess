@@ -122,7 +122,7 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
     final isDeliveryOrder = item.fulfillmentMode == 'delivery' || (_data?.supportsDelivery == true && item.fulfillmentMode != 'pickup');
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -136,13 +136,13 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Update ${item.customerName}',
-                  style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ctx.ink),
                 ),
                 const SizedBox(height: 14),
                 if (!isDeliveryOrder) ...[
@@ -172,9 +172,9 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                   ),
                   if (_riders.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Or Assign Delivery Staff:',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.muted),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.muted),
                     ),
                     const SizedBox(height: 6),
                     for (final r in _riders) ...[
@@ -231,7 +231,7 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
     final items = q?.items ?? const <KitchenQueueItem>[];
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: const Text('Live Kitchen Queue'),
         actions: [
@@ -256,7 +256,7 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
       body: Column(
         children: [
           Container(
-            color: ThaliColors.card,
+            color: context.card,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               children: [
@@ -275,9 +275,9 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
-                              color: active ? ThaliColors.primary : ThaliColors.subtle,
+                              color: active ? ThaliColors.primary : context.subtle,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: active ? ThaliColors.primary : ThaliColors.stroke),
+                              border: Border.all(color: active ? ThaliColors.primary : context.stroke),
                             ),
                             alignment: Alignment.center,
                             child: Text(
@@ -285,7 +285,7 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: active ? Colors.white : ThaliColors.body,
+                                color: active ? Colors.white : context.body,
                               ),
                             ),
                           ),
@@ -298,15 +298,15 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      _statPill('Total', q.total, ThaliColors.subtle, ThaliColors.ink),
+                      _statPill('Total', q.total, context.subtle, context.ink),
                       const SizedBox(width: 6),
-                      _statPill('Prep', q.preparing, ThaliColors.amberSoft, ThaliColors.amberDark),
+                      _statPill('Prep', q.preparing, context.amberSoft, context.amberInk),
                       const SizedBox(width: 6),
-                      _statPill('Out/Ready', q.outCount, ThaliColors.greenSoft, ThaliColors.greenDark),
+                      _statPill('Out/Ready', q.outCount, context.greenSoft, context.greenInk),
                       const SizedBox(width: 6),
-                      _statPill('Done', q.delivered, const Color(0xFFDCFCE7), const Color(0xFF166534)),
+                      _statPill('Done', q.delivered, context.greenSoft, context.greenInk),
                       const SizedBox(width: 6),
-                      _statPill('Skip', q.skipped, ThaliColors.subtle, ThaliColors.muted),
+                      _statPill('Skip', q.skipped, context.subtle, context.muted),
                     ],
                   ),
                 ],
@@ -331,7 +331,7 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.cloud_off_rounded, size: 36, color: ThaliColors.muted),
+                                  Icon(Icons.cloud_off_rounded, size: 36, color: context.muted),
                                   const SizedBox(height: 10),
                                   Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: ThaliColors.red, fontSize: 13.5)),
                                   const SizedBox(height: 14),
@@ -350,18 +350,18 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                                   padding: const EdgeInsets.all(24),
                                   child: Column(
                                     children: [
-                                      const Icon(Icons.restaurant_outlined, size: 44, color: ThaliColors.muted),
+                                      Icon(Icons.restaurant_outlined, size: 44, color: context.muted),
                                       const SizedBox(height: 10),
                                       Text(
                                         'No meals scheduled for ${formatPartnerDate(_date)} (${_slot.toLowerCase()})',
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: context.ink),
                                       ),
                                       const SizedBox(height: 4),
-                                      const Text(
+                                      Text(
                                         'Active subscribers scheduled for this day appear here automatically.',
                                         textAlign: TextAlign.center,
-                                        style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                                        style: TextStyle(fontSize: 12.5, color: context.muted),
                                       ),
                                     ],
                                   ),
@@ -412,12 +412,12 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                   children: [
                     Text(
                       item.customerName,
-                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${item.planName}${item.timeWindow.isNotEmpty ? ' · ${item.timeWindow}' : ''}',
-                      style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                      style: TextStyle(fontSize: 12, color: context.muted),
                     ),
                   ],
                 ),
@@ -464,14 +464,14 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
             const SizedBox(height: 6),
             Text(
               'Address: ${item.deliveryAddress}',
-              style: const TextStyle(fontSize: 12, color: ThaliColors.body),
+              style: TextStyle(fontSize: 12, color: context.body),
             ),
           ],
           if (item.addons.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               'Add-ons: ${item.addons.map((a) => a is Map ? '${a['name'] ?? ''} x${a['qty'] ?? a['quantity'] ?? 1}' : a.toString()).join(', ')}',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primary),
             ),
           ],
           if (item.instructions.isNotEmpty) ...[
@@ -480,12 +480,12 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: ThaliColors.primarySoft,
+                color: context.primarySoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 'Note: ${item.instructions}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primary),
               ),
             ),
           ],
@@ -522,11 +522,11 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 40),
-                    side: const BorderSide(color: ThaliColors.stroke),
+                    side: BorderSide(color: context.stroke),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   onPressed: () => _pickDispatchOption(item),
-                  child: const Icon(Icons.more_horiz_rounded, color: ThaliColors.ink, size: 18),
+                  child: Icon(Icons.more_horiz_rounded, color: context.ink, size: 18),
                 ),
               ],
             ),
@@ -536,20 +536,22 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
     );
   }
 
-  Widget _tag(String label, IconData icon) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: ThaliColors.subtle,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: ThaliColors.stroke),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12.5, color: ThaliColors.body),
-            const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: ThaliColors.body)),
-          ],
+  Widget _tag(String label, IconData icon) => Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: context.subtle,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: context.stroke),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 12.5, color: context.body),
+              const SizedBox(width: 5),
+              Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.body)),
+            ],
+          ),
         ),
       );
 }

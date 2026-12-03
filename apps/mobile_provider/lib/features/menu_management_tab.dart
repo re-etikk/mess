@@ -94,7 +94,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -112,15 +112,15 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                 ),
               ),
               const SizedBox(height: 16),
-              Text('$slotTitle Single-Meal Rate', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+              Text('$slotTitle Single-Meal Rate', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Set the per-plate price for walk-in / single orders. Enter 0 to allow subscription plans only.',
-                style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                style: TextStyle(fontSize: 12.5, color: ctx.muted),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -175,7 +175,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -190,7 +190,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 6),
-              const Text('Edit Item Price', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+              Text('Edit Item Price', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
               const SizedBox(height: 14),
               TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Item Name')),
               const SizedBox(height: 12),
@@ -244,7 +244,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -263,15 +263,15 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Add Dish or Customize Extra', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                Text('Add Dish or Customize Extra', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink)),
                 const SizedBox(height: 14),
                 TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Dish Name (e.g. Paneer Masala, Extra Roti)')),
                 const SizedBox(height: 12),
-                const Text('Category', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                Text('Category', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ctx.ink)),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -291,7 +291,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                const Text('Meal Slot & Schedule Day', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                Text('Meal Slot & Schedule Day', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ctx.ink)),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -359,24 +359,26 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
   Widget _kindChip(String label, String value, String current, ValueChanged<String> onTap) {
     final active = value == current;
     return Expanded(
-      child: PressScale(
-        onTap: () => onTap(value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: active ? ThaliColors.primarySoft : ThaliColors.subtle,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: active ? ThaliColors.primary : ThaliColors.stroke),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: active ? ThaliColors.primaryDark : ThaliColors.body,
+      child: Builder(
+        builder: (context) => PressScale(
+          onTap: () => onTap(value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            decoration: BoxDecoration(
+              color: active ? context.primarySoft : context.subtle,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: active ? ThaliColors.primary : context.stroke),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: active ? ThaliColors.primary : context.body,
+              ),
             ),
           ),
         ),
@@ -419,28 +421,28 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
     final unavailable = ((slotMap?['items_unavailable'] as List?) ?? const []).map((e) => e.toString().toLowerCase()).toSet();
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Container(
-              color: ThaliColors.card,
+              color: context.card,
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           '7-Day Menu Builder',
-                          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: context.ink),
                         ),
                       ),
                       TextButton.icon(
                         onPressed: _aiSnapMenuSheet,
-                        icon: const Icon(Icons.document_scanner_outlined, size: 17, color: ThaliColors.ink),
-                        label: const Text('Scan Menu', style: TextStyle(color: ThaliColors.ink, fontWeight: FontWeight.w700)),
+                        icon: Icon(Icons.document_scanner_outlined, size: 17, color: context.ink),
+                        label: Text('Scan Menu', style: TextStyle(color: context.ink, fontWeight: FontWeight.w700)),
                       ),
                       TextButton.icon(
                         onPressed: _addItemSheet,
@@ -464,7 +466,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
-                              color: active ? ThaliColors.primary : ThaliColors.subtle,
+                              color: active ? ThaliColors.primary : context.subtle,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             alignment: Alignment.center,
@@ -473,7 +475,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: active ? Colors.white : ThaliColors.body,
+                                color: active ? Colors.white : context.body,
                               ),
                             ),
                           ),
@@ -494,9 +496,9 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 9),
                               decoration: BoxDecoration(
-                                color: active ? ThaliColors.primarySoft : ThaliColors.scaffold,
+                                color: active ? context.primarySoft : context.scaffold,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: active ? ThaliColors.primary : ThaliColors.stroke),
+                                border: Border.all(color: active ? ThaliColors.primary : context.stroke),
                               ),
                               alignment: Alignment.center,
                               child: Text(
@@ -506,7 +508,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: active ? ThaliColors.primaryDark : ThaliColors.body,
+                                  color: active ? ThaliColors.primary : context.body,
                                 ),
                               ),
                             ),
@@ -537,7 +539,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 16),
                                 child: CardSurface(
-                                  color: hasRate ? ThaliColors.primarySoft : ThaliColors.card,
+                                  color: hasRate ? context.primarySoft : context.card,
                                   borderColor: hasRate ? ThaliColors.primary.withValues(alpha: 0.4) : null,
                                   onTap: _editSlotRateSheet,
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -547,7 +549,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                         width: 36,
                                         height: 36,
                                         decoration: BoxDecoration(
-                                          color: ThaliColors.card,
+                                          color: context.card,
                                           borderRadius: BorderRadius.circular(10),
                                         ),
                                         child: const Icon(Icons.sell_outlined, size: 18, color: ThaliColors.primary),
@@ -559,21 +561,21 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                           children: [
                                             Text(
                                               '$slotTitle Single-Meal Rate',
-                                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.ink),
                                             ),
                                             Text(
                                               hasRate ? '₹$rate / plate · Pay-per-meal active' : 'Subscription plans only (tap to set rate)',
-                                              style: const TextStyle(fontSize: 11.5, color: ThaliColors.body),
+                                              style: TextStyle(fontSize: 11.5, color: context.body),
                                             ),
                                           ],
                                         ),
                                       ),
                                       Text(
                                         hasRate ? '₹$rate' : 'Set ₹',
-                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.primary),
                                       ),
                                       const SizedBox(width: 4),
-                                      const Icon(Icons.edit_outlined, size: 16, color: ThaliColors.primaryDark),
+                                      const Icon(Icons.edit_outlined, size: 16, color: ThaliColors.primary),
                                     ],
                                   ),
                                 ),
@@ -583,11 +585,11 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                           SectionHeader(title: 'Main Thali Dishes (${included.length})', actionLabel: '+ Add', onAction: _addItemSheet),
                           const SizedBox(height: 8),
                           if (included.isEmpty)
-                            const CardSurface(
-                              padding: EdgeInsets.all(16),
+                            CardSurface(
+                              padding: const EdgeInsets.all(16),
                               child: Text(
                                 'No dishes in this slot yet.',
-                                style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                                style: TextStyle(fontSize: 12.5, color: context.muted),
                               ),
                             )
                           else
@@ -603,8 +605,8 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: ThaliColors.ink)),
-                                            Text(avail ? 'Available' : 'Paused today', style: TextStyle(fontSize: 11.5, color: avail ? ThaliColors.greenDark : ThaliColors.amberDark)),
+                                            Text(name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: context.ink)),
+                                            Text(avail ? 'Available' : 'Paused today', style: TextStyle(fontSize: 11.5, color: avail ? context.greenInk : context.amberInk)),
                                           ],
                                         ),
                                       ),
@@ -614,7 +616,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                         onChanged: (v) => _toggleAvailability(name, v),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline_rounded, size: 19, color: ThaliColors.muted),
+                                        icon: Icon(Icons.delete_outline_rounded, size: 19, color: context.muted),
                                         onPressed: () => _removeItem(name),
                                       ),
                                     ],
@@ -626,11 +628,11 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                           SectionHeader(title: 'Customize Add-Ons & Specials (${extras.length})', actionLabel: '+ Add', onAction: _addItemSheet),
                           const SizedBox(height: 8),
                           if (extras.isEmpty)
-                            const CardSurface(
-                              padding: EdgeInsets.all(16),
+                            CardSurface(
+                              padding: const EdgeInsets.all(16),
                               child: Text(
                                 'No add-ons or specials yet.',
-                                style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                                style: TextStyle(fontSize: 12.5, color: context.muted),
                               ),
                             )
                           else
@@ -648,8 +650,8 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: ThaliColors.ink)),
-                                            Text('${rupee(price)} add-on', style: const TextStyle(fontSize: 12, color: ThaliColors.primaryDark, fontWeight: FontWeight.w600)),
+                                            Text(name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: context.ink)),
+                                            Text('${rupee(price)} add-on', style: const TextStyle(fontSize: 12, color: ThaliColors.primary, fontWeight: FontWeight.w600)),
                                           ],
                                         ),
                                       ),
@@ -663,7 +665,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                                         onChanged: (v) => _toggleAvailability(name, v),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline_rounded, size: 19, color: ThaliColors.muted),
+                                        icon: Icon(Icons.delete_outline_rounded, size: 19, color: context.muted),
                                         onPressed: () => _removeItem(name),
                                       ),
                                     ],
@@ -695,7 +697,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -714,26 +716,26 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Icon(Icons.document_scanner_outlined, size: 20, color: ThaliColors.ink),
+                    Icon(Icons.document_scanner_outlined, size: 20, color: ctx.ink),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Scan Menu (${_selectedSlot[0].toUpperCase()}${_selectedSlot.substring(1)} · $_selectedDay)',
-                        style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ctx.ink),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Paste your dishes list or pick a photo of your menu board.',
-                  style: TextStyle(fontSize: 12, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 12, color: ctx.muted),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -818,20 +820,20 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: ThaliColors.subtle,
+                      color: ctx.subtle,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: ThaliColors.stroke),
+                      border: Border.all(color: ctx.stroke),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Detected ${dietaryGuess.toUpperCase()}${calories != null ? ' · ~$calories kcal' : ''}',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ThaliColors.greenDark),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ctx.greenInk),
                         ),
                         if (included.isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          const Text('Included Items (tap to remove):', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.muted)),
+                          Text('Included Items (tap to remove):', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ctx.muted)),
                           const SizedBox(height: 4),
                           Wrap(
                             spacing: 6,
@@ -846,7 +848,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                         ],
                         if (extras.isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          const Text('Extras / Specials:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.muted)),
+                          Text('Extras / Specials:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ctx.muted)),
                           const SizedBox(height: 4),
                           Wrap(
                             spacing: 6,

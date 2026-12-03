@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../animations/thali_animations.dart';
 import '../models/mess_models.dart';
+import '../theme/thali_semantic_colors.dart';
 import '../theme/thali_theme.dart';
 
 /// Clean Thali logo mark (without any "MESS" wordmark below).
@@ -69,7 +70,7 @@ class ThaliLogoMark extends StatelessWidget {
               style: TextStyle(
                 fontSize: size * 0.65,
                 fontWeight: FontWeight.w800,
-                color: textColor ?? ThaliColors.ink,
+                color: textColor ?? context.ink,
                 letterSpacing: -0.6,
                 height: 1.0,
               ),
@@ -82,7 +83,7 @@ class ThaliLogoMark extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: (textColor ?? ThaliColors.muted).withValues(alpha: 0.85),
+                    color: (textColor ?? context.muted).withValues(alpha: 0.85),
                   ),
                 ),
               ),
@@ -103,7 +104,7 @@ class MessLogo extends StatelessWidget {
   Widget build(BuildContext context) => ThaliLogoMark(
         size: compact ? 28 : 38,
         withWordmark: true,
-        textColor: light ? Colors.white : ThaliColors.ink,
+        textColor: light ? Colors.white : context.ink,
       );
 }
 
@@ -178,8 +179,8 @@ class MessActionButton extends StatelessWidget {
         ? theme.cardColor
         : (disabled ? (isDark ? theme.colorScheme.surfaceContainerHighest : ThaliColors.subtle) : (color ?? ThaliColors.primary));
     final fg = secondary
-        ? (disabled ? ThaliColors.hint : (color ?? ThaliColors.primary))
-        : (disabled ? ThaliColors.hint : Colors.white);
+        ? (disabled ? context.hint : (color ?? ThaliColors.primary))
+        : (disabled ? context.hint : Colors.white);
 
     return PressScale(
       onTap: disabled ? null : onPressed,
@@ -192,7 +193,7 @@ class MessActionButton extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(12),
           border: secondary
-              ? Border.all(color: disabled ? ThaliColors.stroke : (color ?? ThaliColors.primary))
+              ? Border.all(color: disabled ? context.stroke : (color ?? ThaliColors.primary))
               : null,
         ),
         alignment: Alignment.center,
@@ -296,14 +297,14 @@ class RatingBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasRating = rating != null;
-    final bg = hasRating ? ThaliColors.green : ThaliColors.subtle;
-    final fg = hasRating ? Colors.white : ThaliColors.body;
+    final bg = hasRating ? ThaliColors.green : context.subtle;
+    final fg = hasRating ? Colors.white : context.body;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 2.5 : 3.5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(6),
-        border: hasRating ? null : Border.all(color: ThaliColors.stroke),
+        border: hasRating ? null : Border.all(color: context.stroke),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -341,52 +342,52 @@ class MealStatusBadge extends StatelessWidget {
 
     switch (st) {
       case 'preparing':
-        fg = ThaliColors.amberDark;
-        bg = ThaliColors.amberSoft;
-        bd = ThaliColors.amberBorder;
+        fg = context.amberInk;
+        bg = context.amberSoft;
+        bd = context.amberBorder;
         ic = Icons.local_fire_department_outlined;
         label = 'Preparing your meal';
         break;
       case 'out_for_delivery':
-        fg = ThaliColors.greenDark;
-        bg = ThaliColors.greenSoft;
-        bd = ThaliColors.greenBorder;
+        fg = context.greenInk;
+        bg = context.greenSoft;
+        bd = context.greenBorder;
         ic = Icons.delivery_dining_outlined;
         label = 'Out for delivery';
         break;
       case 'ready_at_counter':
-        fg = ThaliColors.greenDark;
-        bg = ThaliColors.greenSoft;
-        bd = ThaliColors.greenBorder;
+        fg = context.greenInk;
+        bg = context.greenSoft;
+        bd = context.greenBorder;
         ic = Icons.storefront_outlined;
         label = 'Ready at counter';
         break;
       case 'delivered':
       case 'redeemed':
-        fg = const Color(0xFF166534);
-        bg = const Color(0xFFDCFCE7);
-        bd = ThaliColors.greenBorder;
+        fg = context.greenInk;
+        bg = context.greenSoft;
+        bd = context.greenBorder;
         ic = Icons.check_circle_outline_rounded;
         label = 'Delivered';
         break;
       case 'skipped':
-        fg = ThaliColors.body;
-        bg = ThaliColors.subtle;
-        bd = ThaliColors.stroke;
+        fg = context.body;
+        bg = context.subtle;
+        bd = context.stroke;
         ic = Icons.redo_rounded;
         label = 'Meal skipped';
         break;
       case 'cancelled_by_kitchen':
-        fg = ThaliColors.red;
-        bg = ThaliColors.redSoft;
-        bd = ThaliColors.redBorder;
+        fg = context.redInk;
+        bg = context.redSoft;
+        bd = context.redBorder;
         ic = Icons.cancel_outlined;
         label = 'Meal cancelled by kitchen';
         break;
       default:
-        fg = ThaliColors.blue;
-        bg = ThaliColors.blueSoft;
-        bd = ThaliColors.blueBorder;
+        fg = context.blueInk;
+        bg = context.blueSoft;
+        bd = context.blueBorder;
         ic = Icons.schedule_rounded;
         label = 'Scheduled';
     }
@@ -421,6 +422,7 @@ class MessCoverVisual extends StatelessWidget {
     super.key,
     this.imageUrl,
     this.height = 140,
+    this.aspectRatio,
     this.radius = 12,
     this.caption,
     this.closed = false,
@@ -428,6 +430,7 @@ class MessCoverVisual extends StatelessWidget {
 
   final String? imageUrl;
   final double height;
+  final double? aspectRatio;
   final double radius;
   final String? caption;
   final bool closed;
@@ -474,12 +477,10 @@ class MessCoverVisual extends StatelessWidget {
       );
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: Stack(
+    final frame = SizedBox(
+      height: aspectRatio == null ? height : null,
+      width: double.infinity,
+      child: Stack(
           fit: StackFit.expand,
           children: [
             mediaWidget,
@@ -542,8 +543,12 @@ class MessCoverVisual extends StatelessWidget {
                 ),
               ),
           ],
-        ),
       ),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: aspectRatio != null ? AspectRatio(aspectRatio: aspectRatio!, child: frame) : frame,
     );
   }
 
@@ -591,10 +596,10 @@ class FoodGlyph extends StatelessWidget {
             ? Icons.nights_stay_outlined
             : Icons.wb_sunny_outlined;
     final bg = lower.contains('breakfast')
-        ? ThaliColors.breakfastTile
+        ? context.breakfastTile
         : lower.contains('dinner')
-            ? ThaliColors.dinnerTile
-            : ThaliColors.lunchTile;
+            ? context.dinnerTile
+            : context.lunchTile;
     final fg = lower.contains('breakfast')
         ? ThaliColors.primary
         : lower.contains('dinner')
@@ -622,7 +627,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.ink),
             ),
           ),
           if (actionLabel != null && onAction != null)
@@ -713,7 +718,7 @@ class ThaliLoadingView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               label!,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: ThaliColors.muted),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.muted),
             ),
           ],
         ],

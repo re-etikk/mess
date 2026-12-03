@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/mess_models.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -33,7 +34,7 @@ class HistoryScreen extends StatelessWidget {
         }
 
         return Scaffold(
-          backgroundColor: ThaliColors.scaffold,
+          backgroundColor: context.scaffold,
           appBar: AppBar(title: const Text('Meal History')),
           body: ListView(
             physics: const BouncingScrollPhysics(),
@@ -41,8 +42,8 @@ class HistoryScreen extends StatelessWidget {
             children: [
               if (sub != null && sub.isValidToday) ...[
                 CardSurface(
-                  color: ThaliColors.ink,
-                  borderColor: ThaliColors.ink,
+                  color: context.isDark ? const Color(0xFF1F2330) : ThaliColors.ink,
+                  borderColor: context.isDark ? context.stroke : ThaliColors.ink,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,21 +94,21 @@ class HistoryScreen extends StatelessWidget {
               const SectionHeader(title: 'Recent Check-Ins'),
               const SizedBox(height: 8),
               if (history.isEmpty)
-                const CardSurface(
-                  padding: EdgeInsets.all(24),
+                CardSurface(
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      Icon(Icons.receipt_long_outlined, size: 36, color: ThaliColors.muted),
-                      SizedBox(height: 8),
+                      Icon(Icons.receipt_long_outlined, size: 36, color: context.muted),
+                      const SizedBox(height: 8),
                       Text(
                         'No meal redemptions yet',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
                         'Scan the kitchen counter QR when collecting or dining in to build your meal log.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                        style: TextStyle(fontSize: 12.5, color: context.muted),
                       ),
                     ],
                   ),
@@ -127,12 +128,12 @@ class HistoryScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     '${r.slotName} · ${r.providerName}',
-                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     '${formatDate(r.redeemedAt)} at ${formatTime(r.redeemedAt)}',
-                                    style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                                    style: TextStyle(fontSize: 12, color: context.muted),
                                   ),
                                 ],
                               ),

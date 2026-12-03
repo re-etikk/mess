@@ -200,30 +200,30 @@ export default function RiderPortalPage() {
 
   if (!loggedIn) {
     return (
-      <main className="min-h-screen bg-[#f4f4f6] flex items-center justify-center p-4 font-sans">
-        <div className="w-full max-w-sm bg-white rounded-2xl border border-[#e4e4e7] p-6 shadow-sm">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fff3ee] text-[#e95f35] text-xs font-bold mb-3">
+      <main className="flex-1 bg-[#FAFAFA] dark:bg-[#0F1115] flex items-center justify-center p-4 font-sans">
+        <div className="w-full max-w-sm bg-white dark:bg-[#171A21] rounded-2xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF0F0] dark:bg-[#E23744]/15 text-[#E23744] text-xs font-bold mb-3">
             <Truck className="w-3.5 h-3.5" /> Thali Kitchen Delivery
           </div>
-          <h1 className="text-xl font-extrabold text-[#18181b]">Rider Staff Login</h1>
-          <p className="text-sm text-[#71717b] mt-1">
+          <h1 className="text-xl font-extrabold text-[#1C1C1C] dark:text-white">Rider Staff Login</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Enter your mobile number and 4-digit PIN shared by your kitchen owner.
           </p>
 
           <form onSubmit={handleLogin} className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#3f3f46] mb-1">Mobile Number</label>
+              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Mobile Number</label>
               <input
                 type="tel"
                 required
                 placeholder="10-digit mobile number"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e4e4e7] text-sm focus:outline-none focus:border-[#e95f35]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#101318] text-sm text-[#1C1C1C] dark:text-white focus:outline-none focus:border-[#E23744]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#3f3f46] mb-1">4-Digit PIN</label>
+              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">4-Digit PIN</label>
               <input
                 type="password"
                 inputMode="numeric"
@@ -232,12 +232,12 @@ export default function RiderPortalPage() {
                 placeholder="1234"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e4e4e7] text-sm tracking-widest focus:outline-none focus:border-[#e95f35]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#101318] text-sm text-[#1C1C1C] dark:text-white tracking-widest focus:outline-none focus:border-[#E23744]"
               />
             </div>
 
             {error && (
-              <div className="rounded-xl bg-[#fee2e2] border border-[#fecaca] px-3 py-2 text-xs font-semibold text-[#b91c1c]">
+              <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300">
                 {error}
               </div>
             )}
@@ -245,7 +245,7 @@ export default function RiderPortalPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#e95f35] hover:bg-[#d14d24] text-white font-bold text-sm py-3 rounded-xl transition disabled:opacity-60"
+              className="w-full bg-[#E23744] hover:bg-[#C2212D] text-white font-bold text-sm py-3 rounded-xl transition disabled:opacity-60"
             >
               {loading ? 'Signing in...' : 'Open Delivery Route'}
             </button>
@@ -260,8 +260,8 @@ export default function RiderPortalPage() {
   const doneCount = orders.filter((o) => o.status === 'delivered').length;
 
   return (
-    <main className="min-h-screen bg-[#f4f4f6] pb-16 font-sans">
-      <header className="bg-[#e95f35] text-white px-4 pt-5 pb-4 rounded-b-3xl shadow-sm">
+    <main className="flex-1 bg-[#FAFAFA] dark:bg-[#0F1115] pb-16 font-sans">
+      <header className="bg-[#E23744] text-white px-4 pt-5 pb-4 rounded-b-3xl shadow-sm">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold opacity-90">{providerName}</div>
@@ -293,7 +293,7 @@ export default function RiderPortalPage() {
           <button
             onClick={toggleGps}
             className={`px-3 py-1 rounded-lg text-xs font-bold ${
-              gpsActive ? 'bg-white text-[#e95f35]' : 'bg-[#18181b] text-white'
+              gpsActive ? 'bg-white text-[#E23744]' : 'bg-[#1C1C1C] text-white'
             }`}
           >
             {gpsActive ? 'Stop' : 'Share GPS'}
@@ -312,8 +312,8 @@ export default function RiderPortalPage() {
               }}
               className={`py-2 rounded-xl text-xs font-bold border transition ${
                 slot === s
-                  ? 'bg-[#e95f35] text-white border-[#e95f35]'
-                  : 'bg-white text-[#52525c] border-[#e4e4e7]'
+                  ? 'bg-[#E23744] text-white border-[#E23744]'
+                  : 'bg-white dark:bg-[#171A21] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-800'
               }`}
             >
               {s[0] + s.slice(1).toLowerCase()}
@@ -322,30 +322,30 @@ export default function RiderPortalPage() {
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="bg-white border border-[#e4e4e7] rounded-xl py-2">
-            <div className="text-base font-extrabold text-[#18181b]">{pendingCount}</div>
-            <div className="text-[11px] font-semibold text-[#71717b]">To Dispatch</div>
+          <div className="bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 rounded-xl py-2">
+            <div className="text-base font-extrabold text-[#1C1C1C] dark:text-white">{pendingCount}</div>
+            <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">To Dispatch</div>
           </div>
-          <div className="bg-white border border-[#e4e4e7] rounded-xl py-2">
-            <div className="text-base font-extrabold text-[#e95f35]">{outCount}</div>
-            <div className="text-[11px] font-semibold text-[#71717b]">Out Now</div>
+          <div className="bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 rounded-xl py-2">
+            <div className="text-base font-extrabold text-[#E23744]">{outCount}</div>
+            <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Out Now</div>
           </div>
-          <div className="bg-white border border-[#e4e4e7] rounded-xl py-2">
+          <div className="bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 rounded-xl py-2">
             <div className="text-base font-extrabold text-[#16a34a]">{doneCount}</div>
-            <div className="text-[11px] font-semibold text-[#71717b]">Delivered</div>
+            <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Delivered</div>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-xl bg-[#fee2e2] border border-[#fecaca] px-3 py-2 text-xs font-semibold text-[#b91c1c]">
+          <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
         {orders.length === 0 ? (
-          <div className="bg-white border border-[#e4e4e7] rounded-2xl p-8 text-center">
-            <p className="text-sm font-bold text-[#18181b]">No home deliveries scheduled for {slot.toLowerCase()}.</p>
-            <p className="text-xs text-[#71717b] mt-1">Counter pickup subscribers are handled directly at the mess counter.</p>
+          <div className="bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 rounded-2xl p-8 text-center">
+            <p className="text-sm font-bold text-[#1C1C1C] dark:text-white">No home deliveries scheduled for {slot.toLowerCase()}.</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Counter pickup subscribers are handled directly at the mess counter.</p>
           </div>
         ) : (
           orders.map((order) => {
@@ -356,16 +356,16 @@ export default function RiderPortalPage() {
                 : encodeURIComponent(order.address);
 
             return (
-              <div key={order.subscription_id} className="bg-white border border-[#e4e4e7] rounded-2xl p-4 space-y-3">
+              <div key={order.subscription_id} className="bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-extrabold text-[#18181b]">{order.customer_name}</h2>
-                    <p className="text-xs text-[#71717b] flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#e95f35]" />
+                    <h2 className="text-base font-extrabold text-[#1C1C1C] dark:text-white">{order.customer_name}</h2>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#E23744]" />
                       <span>{order.address}</span>
                     </p>
                     {order.instructions && (
-                      <p className="text-xs font-medium text-[#b45309] bg-[#fffbeb] rounded-lg px-2 py-1 mt-1.5">
+                      <p className="text-xs font-medium text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 rounded-lg px-2 py-1 mt-1.5">
                         Note: {order.instructions}
                       </p>
                     )}
@@ -373,10 +373,10 @@ export default function RiderPortalPage() {
                   <span
                     className={`px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${
                       order.status === 'delivered'
-                        ? 'bg-[#dcfce7] text-[#15803d]'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
                         : order.status === 'out_for_delivery'
-                          ? 'bg-[#fff3ee] text-[#e95f35]'
-                          : 'bg-[#f4f4f5] text-[#52525c]'
+                          ? 'bg-[#FFF0F0] dark:bg-[#E23744]/15 text-[#E23744]'
+                          : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
                     }`}
                   >
                     {order.status.replace(/_/g, ' ')}
@@ -387,25 +387,25 @@ export default function RiderPortalPage() {
                   {order.customer_phone && (
                     <a
                       href={`tel:${order.customer_phone}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#e4e4e7] text-xs font-bold text-[#18181b]"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-[#1C1C1C] dark:text-white"
                     >
-                      <Phone className="w-3.5 h-3.5 text-[#e95f35]" /> Call
+                      <Phone className="w-3.5 h-3.5 text-[#E23744]" /> Call
                     </a>
                   )}
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#e4e4e7] text-xs font-bold text-[#18181b]"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-[#1C1C1C] dark:text-white"
                   >
-                    <Navigation className="w-3.5 h-3.5 text-[#e95f35]" /> Map
+                    <Navigation className="w-3.5 h-3.5 text-[#E23744]" /> Map
                   </a>
 
                   {order.status !== 'delivered' && order.status !== 'out_for_delivery' && (
                     <button
                       disabled={busy}
                       onClick={() => updateOrder(order, 'out_for_delivery')}
-                      className="flex-1 bg-[#e95f35] hover:bg-[#d14d24] text-white text-xs font-bold py-2 px-3 rounded-xl inline-flex items-center justify-center gap-1.5"
+                      className="flex-1 bg-[#E23744] hover:bg-[#C2212D] text-white text-xs font-bold py-2 px-3 rounded-xl inline-flex items-center justify-center gap-1.5"
                     >
                       <Truck className="w-3.5 h-3.5" /> Start Delivery
                     </button>

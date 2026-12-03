@@ -59,7 +59,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: const Text('Partner Notifications'),
         leading: widget.onBack != null ? IconButton(icon: const Icon(Icons.chevron_left_rounded, size: 26), onPressed: widget.onBack) : null,
@@ -80,21 +80,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     padding: const EdgeInsets.all(24),
-                    children: const [
-                      SizedBox(height: 48),
+                    children: [
+                      const SizedBox(height: 48),
                       CardSurface(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.notifications_none_rounded, size: 44, color: ThaliColors.primary),
-                            SizedBox(height: 12),
-                            Text('No Notifications Yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                            SizedBox(height: 6),
+                            const Icon(Icons.notifications_none_rounded, size: 44, color: ThaliColors.primary),
+                            const SizedBox(height: 12),
+                            Text('No Notifications Yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.ink)),
+                            const SizedBox(height: 6),
                             Text(
                               'New subscriptions, counter cash approvals, meal skips, and QR check-ins appear here.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: ThaliColors.muted, fontSize: 13),
+                              style: TextStyle(color: context.muted, fontSize: 13),
                             ),
                           ],
                         ),
@@ -116,8 +116,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         onTap: () {
                           if (isPending && widget.onOpenPending != null) widget.onOpenPending!();
                         },
-                        color: isUnread ? ThaliColors.primarySoft : ThaliColors.card,
-                        borderColor: isUnread ? ThaliColors.primary : ThaliColors.stroke,
+                        color: isUnread ? context.primarySoft : context.card,
+                        borderColor: isUnread ? ThaliColors.primary : context.stroke,
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,14 +126,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               width: 38,
                               height: 38,
                               decoration: BoxDecoration(
-                                color: isPending ? ThaliColors.primarySoft : ThaliColors.subtle,
+                                color: isPending ? context.primarySoft : context.subtle,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 type == 'redemption'
                                     ? Icons.restaurant_rounded
                                     : (isPending ? Icons.payments_outlined : Icons.notifications_none_rounded),
-                                color: isPending ? ThaliColors.primary : ThaliColors.ink,
+                                color: isPending ? ThaliColors.primary : context.ink,
                                 size: 20,
                               ),
                             ),
@@ -147,13 +147,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: isUnread ? FontWeight.w800 : FontWeight.w700,
-                                      color: ThaliColors.ink,
+                                      color: context.ink,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
                                     n['message']?.toString() ?? '',
-                                    style: const TextStyle(fontSize: 12.5, color: ThaliColors.body, height: 1.35),
+                                    style: TextStyle(fontSize: 12.5, color: context.body, height: 1.35),
                                   ),
                                 ],
                               ),

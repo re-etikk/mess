@@ -21,6 +21,19 @@ abstract interface class MessRepository {
     String? city,
   });
 
+  Future<MessSearchResult> searchProvidersDetailed({
+    String query = '',
+    double? lat,
+    double? lng,
+    String? dietary,
+    String? city,
+    String? slot,
+    int? maxMealPriceInr,
+    int? maxMonthlyInr,
+    bool deliveryOnly = false,
+    String? sort,
+  });
+
   Future<MessProvider?> getProvider(String providerId);
   Future<MessProvider?> fetchLiveProvider(String providerId, {String? day});
 

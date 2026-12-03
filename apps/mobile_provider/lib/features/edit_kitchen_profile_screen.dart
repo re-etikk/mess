@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/theme/thali_partner_theme.dart';
+import '../core/utils/cover_image_cropper.dart';
 import '../core/widgets/partner_widgets.dart';
 import '../models/models.dart';
 import '../services/provider_api_service.dart';
@@ -117,23 +118,28 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
     try {
       final xfile = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: isLogo ? 700 : 1280,
-        imageQuality: 78,
+        maxWidth: isLogo ? 1024 : 1600,
+        imageQuality: 88,
       );
       if (xfile == null) return;
       final bytes = await xfile.readAsBytes();
-      final ext = xfile.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
-      final dataUri = 'data:image/$ext;base64,${base64Encode(bytes)}';
+      final cropped = isLogo ? await cropLogoBytes1x1(bytes) : await cropCoverBytes16x9(bytes);
       if (!mounted) return;
       setState(() {
         if (isLogo) {
-          _logoBase64 = dataUri;
-          _logoPath = dataUri;
+          _logoBase64 = cropped.dataUrl;
+          _logoPath = cropped.dataUrl;
         } else {
-          _coverBase64 = dataUri;
-          _coverPath = dataUri;
+          _coverBase64 = cropped.dataUrl;
+          _coverPath = cropped.dataUrl;
         }
       });
+      showPartnerNotice(
+        context,
+        isLogo
+            ? 'Logo cropped (${cropped.width}x${cropped.height}). Tap Save Changes.'
+            : 'Cover cropped to 16:9 (${cropped.width}x${cropped.height}). Tap Save Changes.',
+      );
     } catch (e) {
       if (mounted) {
         showPartnerNotice(context, ProviderApiService.friendlyError(e, action: 'pick image'), isError: true);
@@ -254,13 +260,15 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
     return child;
   }
 
-  Widget _placeholder(bool isLogo) => Container(
-        color: ThaliColors.primarySoft,
-        alignment: Alignment.center,
-        child: Icon(
-          isLogo ? Icons.storefront_rounded : Icons.restaurant_menu_rounded,
-          size: isLogo ? 34 : 30,
-          color: ThaliColors.primary,
+  Widget _placeholder(bool isLogo) => Builder(
+        builder: (context) => Container(
+          color: context.primarySoft,
+          alignment: Alignment.center,
+          child: Icon(
+            isLogo ? Icons.storefront_rounded : Icons.restaurant_menu_rounded,
+            size: isLogo ? 34 : 30,
+            color: ThaliColors.primary,
+          ),
         ),
       );
 
@@ -268,7 +276,7 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
   Widget build(BuildContext context) {
     final needOtp = _contactChanged;
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Edit Kitchen Profile')),
       body: _loading
           ? const PartnerSkeletonList(itemCount: 3, cardHeight: 110)
@@ -289,13 +297,27 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                             onTap: () => _pickImage(false),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
-                              child: SizedBox(
-                                height: 132,
-                                width: double.infinity,
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
                                     _mediaPreview(_coverPath, isLogo: false),
+                                    Positioned(
+                                      left: 10,
+                                      top: 10,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.62),
+                                          borderRadius: BorderRadius.circular(99),
+                                        ),
+                                        child: const Text(
+                                          '16:9 · 1200×675 px',
+                                          style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ),
                                     Positioned(
                                       right: 10,
                                       top: 10,
@@ -305,12 +327,15 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                                           color: Colors.black.withValues(alpha: 0.62),
                                           borderRadius: BorderRadius.circular(99),
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(Icons.photo_camera_outlined, size: 14, color: Colors.white),
-                                            SizedBox(width: 5),
-                                            Text('Cover', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                            const Icon(Icons.photo_camera_outlined, size: 14, color: Colors.white),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              (_coverPath == null || _coverPath!.trim().isEmpty) ? 'Upload 16:9' : 'Cover',
+                                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -357,10 +382,17 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                         ],
                       ),
                       const SizedBox(height: 32),
-                      const Center(
+                      Center(
                         child: Text(
-                          'Tap banner or logo to update photos',
-                          style: TextStyle(fontSize: 12, color: ThaliColors.muted, fontWeight: FontWeight.w600),
+                          (_coverPath == null || _coverPath!.trim().isEmpty)
+                              ? 'Upload a 16:9 kitchen cover (1200×675) to stand out to diners'
+                              : 'Tap cover (auto-cropped 16:9 · 1200×675) or logo (1:1)',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: (_coverPath == null || _coverPath!.trim().isEmpty) ? ThaliColors.primary : context.muted,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -373,7 +405,7 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Kitchen Details', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                      Text('Kitchen Details', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _nameCtrl,
@@ -420,19 +452,19 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                     children: [
                       Row(
                         children: [
-                          const Expanded(
-                            child: Text('Contact Info', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                          Expanded(
+                            child: Text('Contact Info', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: ThaliColors.amberSoft,
+                              color: context.amberSoft,
                               borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: ThaliColors.amberBorder),
+                              border: Border.all(color: context.amberBorder),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Email OTP on edit',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: context.amberInk),
                             ),
                           ),
                         ],
@@ -462,7 +494,7 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: ThaliColors.primarySoft,
+                            color: context.primarySoft,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: ThaliColors.primary.withValues(alpha: 0.35)),
                           ),
@@ -471,7 +503,7 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                             children: [
                               Text(
                                 'Verify via code sent to $_verificationTargetEmail',
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.primaryDark),
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.primary),
                               ),
                               const SizedBox(height: 10),
                               Row(
@@ -482,10 +514,10 @@ class _EditKitchenProfileScreenState extends State<EditKitchenProfileScreen> {
                                       keyboardType: TextInputType.number,
                                       maxLength: 6,
                                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                      decoration: const InputDecoration(
+                                      decoration: InputDecoration(
                                         hintText: '6-digit code',
                                         counterText: '',
-                                        fillColor: Colors.white,
+                                        fillColor: context.card,
                                       ),
                                     ),
                                   ),

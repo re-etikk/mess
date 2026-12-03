@@ -102,6 +102,50 @@ class CartMealSelection {
 }
 
 @immutable
+class MatchedDish {
+  const MatchedDish({
+    required this.name,
+    this.slot = '',
+    this.dayOfWeek = '',
+    this.priceInr,
+    this.isAddOn = false,
+  });
+
+  final String name;
+  final String slot;
+  final String dayOfWeek;
+  final int? priceInr;
+  final bool isAddOn;
+
+  factory MatchedDish.fromJson(Map<String, dynamic> json) {
+    return MatchedDish(
+      name: json['name']?.toString() ?? '',
+      slot: json['slot']?.toString() ?? '',
+      dayOfWeek: json['day_of_week']?.toString() ?? '',
+      priceInr: (json['price_inr'] as num?)?.toInt(),
+      isAddOn: json['is_add_on'] == true,
+    );
+  }
+}
+
+@immutable
+class MessSearchResult {
+  const MessSearchResult({
+    required this.providers,
+    this.normalizedQuery = '',
+    this.cleanQuery = '',
+    this.appliedFilters = const {},
+    this.suggestedQueries = const [],
+  });
+
+  final List<MessProvider> providers;
+  final String normalizedQuery;
+  final String cleanQuery;
+  final Map<String, dynamic> appliedFilters;
+  final List<String> suggestedQueries;
+}
+
+@immutable
 class MessProvider {
   const MessProvider({
     required this.id,
@@ -132,6 +176,8 @@ class MessProvider {
     this.isFeatured = false,
     this.featuredRank = 999,
     this.isVerifiedBadge = true,
+    this.matchedDishes = const [],
+    this.matchReason = '',
   });
 
   final String id;
@@ -162,6 +208,8 @@ class MessProvider {
   final bool isFeatured;
   final int featuredRank;
   final bool isVerifiedBadge;
+  final List<MatchedDish> matchedDishes;
+  final String matchReason;
 
   String get distanceLabel {
     if (distanceKm == null) return area;

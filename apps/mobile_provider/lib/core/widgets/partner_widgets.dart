@@ -72,7 +72,7 @@ class ThaliLogoMark extends StatelessWidget {
                   style: TextStyle(
                     fontSize: size * 0.62,
                     fontWeight: FontWeight.w800,
-                    color: textColor ?? ThaliColors.ink,
+                    color: textColor ?? context.ink,
                     letterSpacing: -0.6,
                     height: 1.0,
                   ),
@@ -84,7 +84,7 @@ class ThaliLogoMark extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: (textColor == Colors.white)
                           ? Colors.white.withValues(alpha: 0.2)
-                          : ThaliColors.primarySoft,
+                          : context.primarySoft,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -92,7 +92,7 @@ class ThaliLogoMark extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: (textColor == Colors.white) ? Colors.white : ThaliColors.primaryDark,
+                        color: (textColor == Colors.white) ? Colors.white : ThaliColors.primary,
                       ),
                     ),
                   ),
@@ -177,8 +177,8 @@ class PartnerActionButton extends StatelessWidget {
         ? theme.cardColor
         : (disabled ? (isDark ? theme.colorScheme.surfaceContainerHighest : ThaliColors.subtle) : (color ?? ThaliColors.primary));
     final fg = secondary
-        ? (disabled ? ThaliColors.hint : (color ?? ThaliColors.primary))
-        : (disabled ? ThaliColors.hint : Colors.white);
+        ? (disabled ? context.hint : (color ?? ThaliColors.primary))
+        : (disabled ? context.hint : Colors.white);
 
     return PressScale(
       onTap: disabled ? null : onPressed,
@@ -191,7 +191,7 @@ class PartnerActionButton extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(12),
           border: secondary
-              ? Border.all(color: disabled ? ThaliColors.stroke : (color ?? ThaliColors.primary))
+              ? Border.all(color: disabled ? context.stroke : (color ?? ThaliColors.primary))
               : null,
         ),
         alignment: Alignment.center,
@@ -270,52 +270,52 @@ class MealStatusBadge extends StatelessWidget {
 
     switch (st) {
       case 'preparing':
-        fg = ThaliColors.amberDark;
-        bg = ThaliColors.amberSoft;
-        bd = ThaliColors.amberBorder;
+        fg = context.amberInk;
+        bg = context.amberSoft;
+        bd = context.amberBorder;
         ic = Icons.local_fire_department_outlined;
         label = 'Preparing';
         break;
       case 'out_for_delivery':
-        fg = ThaliColors.greenDark;
-        bg = ThaliColors.greenSoft;
-        bd = ThaliColors.greenBorder;
+        fg = context.greenInk;
+        bg = context.greenSoft;
+        bd = context.greenBorder;
         ic = Icons.delivery_dining_outlined;
         label = 'Out for delivery';
         break;
       case 'ready_at_counter':
-        fg = ThaliColors.greenDark;
-        bg = ThaliColors.greenSoft;
-        bd = ThaliColors.greenBorder;
+        fg = context.greenInk;
+        bg = context.greenSoft;
+        bd = context.greenBorder;
         ic = Icons.storefront_outlined;
         label = 'Ready at counter';
         break;
       case 'delivered':
       case 'redeemed':
-        fg = const Color(0xFF166534);
-        bg = const Color(0xFFDCFCE7);
-        bd = ThaliColors.greenBorder;
+        fg = context.greenInk;
+        bg = context.greenSoft;
+        bd = context.greenBorder;
         ic = Icons.check_circle_outline_rounded;
         label = 'Delivered';
         break;
       case 'skipped':
-        fg = ThaliColors.body;
-        bg = ThaliColors.subtle;
-        bd = ThaliColors.stroke;
+        fg = context.body;
+        bg = context.subtle;
+        bd = context.stroke;
         ic = Icons.redo_rounded;
         label = 'Skipped';
         break;
       case 'cancelled_by_kitchen':
-        fg = ThaliColors.red;
-        bg = ThaliColors.redSoft;
-        bd = ThaliColors.redBorder;
+        fg = context.redInk;
+        bg = context.redSoft;
+        bd = context.redBorder;
         ic = Icons.cancel_outlined;
         label = 'Cancelled';
         break;
       default:
-        fg = ThaliColors.blue;
-        bg = ThaliColors.blueSoft;
-        bd = ThaliColors.blueBorder;
+        fg = context.blueInk;
+        bg = context.blueSoft;
+        bd = context.blueBorder;
         ic = Icons.schedule_rounded;
         label = 'Scheduled';
     }
@@ -352,9 +352,9 @@ class RatingBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: hasRating ? ThaliColors.green : ThaliColors.subtle,
+        color: hasRating ? ThaliColors.green : context.subtle,
         borderRadius: BorderRadius.circular(6),
-        border: hasRating ? null : Border.all(color: ThaliColors.stroke),
+        border: hasRating ? null : Border.all(color: context.stroke),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -368,7 +368,7 @@ class RatingBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: hasRating ? Colors.white : ThaliColors.body,
+              color: hasRating ? Colors.white : context.body,
             ),
           ),
         ],
@@ -393,12 +393,12 @@ class SlotIconTile extends StatelessWidget {
                 ? 'assets/images/ui/icon_dinner.svg'
                 : 'assets/images/ui/icon_lunch.svg';
     final bg = s.contains('breakfast')
-        ? ThaliColors.breakfastTile
+        ? context.breakfastTile
         : s.contains('snack')
-            ? ThaliColors.snacksTile
+            ? context.snacksTile
             : s.contains('dinner')
-                ? ThaliColors.dinnerTile
-                : ThaliColors.lunchTile;
+                ? context.dinnerTile
+                : context.lunchTile;
 
     return Container(
       width: size + 8,
@@ -427,7 +427,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.ink),
             ),
           ),
           if (actionLabel != null && onAction != null)
@@ -519,7 +519,7 @@ class PartnerLoadingView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               label!,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: ThaliColors.muted),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.muted),
             ),
           ],
         ],

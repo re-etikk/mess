@@ -42,7 +42,7 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ThaliColors.card,
+        backgroundColor: ctx.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('Archive Plan?', style: TextStyle(fontWeight: FontWeight.w800)),
         content: Text('Remove "$name" from new customer checkouts? Active subscribers retain access.'),
@@ -81,7 +81,7 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -100,13 +100,13 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   existing == null ? 'Create Subscription Plan' : 'Edit Subscription Plan',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink),
                 ),
                 const SizedBox(height: 14),
                 TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Plan Title (e.g. Monthly 2-Meal Plan)')),
@@ -120,15 +120,17 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                   runSpacing: 6,
                   children: [
                     ChoiceChip(
-                      label: const Text('Early Plan (Fixed)'),
+                      label: Text('Early Plan (Fixed)', style: TextStyle(color: planType == 'fixed_period' ? ThaliColors.primary : ctx.ink, fontWeight: FontWeight.w600)),
                       selected: planType == 'fixed_period',
-                      selectedColor: ThaliColors.primarySoft,
+                      selectedColor: ctx.primarySoft,
+                      backgroundColor: ctx.card,
                       onSelected: (_) => setSheetState(() => planType = 'fixed_period'),
                     ),
                     ChoiceChip(
-                      label: const Text('Premium Flex (Count Rollover)'),
+                      label: Text('Premium Flex (Count Rollover)', style: TextStyle(color: planType == 'meal_credits' ? ThaliColors.primary : ctx.ink, fontWeight: FontWeight.w600)),
                       selected: planType == 'meal_credits',
-                      selectedColor: ThaliColors.primarySoft,
+                      selectedColor: ctx.primarySoft,
+                      backgroundColor: ctx.card,
                       onSelected: (_) => setSheetState(() => planType = 'meal_credits'),
                     ),
                   ],
@@ -166,7 +168,7 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                   contentPadding: EdgeInsets.zero,
                   activeThumbColor: ThaliColors.primary,
                   title: const Text('Published & visible to diners', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Turn off to keep as unlisted/draft plan', style: TextStyle(fontSize: 11.5, color: ThaliColors.muted)),
+                  subtitle: Text('Turn off to keep as unlisted/draft plan', style: TextStyle(fontSize: 11.5, color: ctx.muted)),
                   value: published,
                   onChanged: (v) => setSheetState(() => published = v),
                 ),
@@ -214,20 +216,20 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Container(
-              color: ThaliColors.card,
+              color: context.card,
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Subscription Plans',
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: context.ink),
                     ),
                   ),
                   TextButton.icon(
@@ -258,10 +260,10 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                                     const SizedBox(height: 12),
                                     const Text('No Plans Published', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                                     const SizedBox(height: 6),
-                                    const Text(
+                                    Text(
                                       'Create Weekly, Monthly, or Meal-Credit plans for subscribers to purchase online or at counter.',
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(color: ThaliColors.muted, fontSize: 13),
+                                      style: TextStyle(color: context.muted, fontSize: 13),
                                     ),
                                     const SizedBox(height: 16),
                                     PartnerActionButton(label: 'Create First Plan', onPressed: () => _savePlanSheet()),
@@ -296,13 +298,13 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                                           child: Row(
                                             children: [
                                               Flexible(
-                                                child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                                child: Text(name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.ink)),
                                               ),
                                               const SizedBox(width: 6),
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                 decoration: BoxDecoration(
-                                                  color: p['published'] == false ? ThaliColors.subtle : ThaliColors.primarySoft,
+                                                  color: p['published'] == false ? context.subtle : context.primarySoft,
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
                                                 child: Text(
@@ -310,7 +312,7 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                                                   style: TextStyle(
                                                     fontSize: 9.5,
                                                     fontWeight: FontWeight.w800,
-                                                    color: p['published'] == false ? ThaliColors.muted : ThaliColors.primary,
+                                                    color: p['published'] == false ? context.muted : ThaliColors.primary,
                                                   ),
                                                 ),
                                               ),
@@ -323,11 +325,11 @@ class _PlansManagementTabState extends State<PlansManagementTab> {
                                     const SizedBox(height: 6),
                                     Text(
                                       '$type · $days days${credits != null ? ' · $credits meals' : ''}',
-                                      style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted, fontWeight: FontWeight.w600),
+                                      style: TextStyle(fontSize: 12.5, color: context.muted, fontWeight: FontWeight.w600),
                                     ),
                                     if ((p['description']?.toString() ?? '').isNotEmpty) ...[
                                       const SizedBox(height: 6),
-                                      Text(p['description'].toString(), style: const TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                                      Text(p['description'].toString(), style: TextStyle(fontSize: 12.5, color: context.body)),
                                     ],
                                     const SizedBox(height: 10),
                                     Row(

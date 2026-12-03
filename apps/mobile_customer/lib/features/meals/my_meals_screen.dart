@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
 import '../../core/services/customer_auth_service.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
@@ -133,11 +134,18 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
       lastDate: DateTime.now().add(const Duration(days: 90)),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: ThaliColors.primary,
-            onPrimary: Colors.white,
-            onSurface: ThaliColors.ink,
-          ),
+          colorScheme: ctx.isDark
+              ? ColorScheme.dark(
+                  primary: ThaliColors.primary,
+                  onPrimary: Colors.white,
+                  surface: ctx.card,
+                  onSurface: ctx.ink,
+                )
+              : const ColorScheme.light(
+                  primary: ThaliColors.primary,
+                  onPrimary: Colors.white,
+                  onSurface: ThaliColors.ink,
+                ),
         ),
         child: child ?? const SizedBox.shrink(),
       ),
@@ -195,10 +203,10 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: s.contains('breakfast')
-            ? ThaliColors.breakfastTile
+            ? context.breakfastTile
             : s.contains('dinner')
-                ? ThaliColors.dinnerTile
-                : ThaliColors.lunchTile,
+                ? context.dinnerTile
+                : context.lunchTile,
         borderRadius: BorderRadius.circular(12),
       ),
       child: SvgPicture.asset(
@@ -274,16 +282,16 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
     final nextMeal = _nextUpcomingMeal();
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             // Behance Clean Top App Bar + 7-Day Strip
             Container(
-              decoration: const BoxDecoration(
-                color: ThaliColors.card,
-                border: Border(bottom: BorderSide(color: ThaliColors.stroke)),
+              decoration: BoxDecoration(
+                color: context.card,
+                border: Border(bottom: BorderSide(color: context.stroke)),
               ),
               child: Column(
                 children: [
@@ -296,20 +304,20 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                             padding: const EdgeInsets.only(right: 6),
                             child: IconButton(
                               onPressed: () => Navigator.pop(context),
-                              icon: const Icon(Icons.chevron_left_rounded, size: 24, color: ThaliColors.ink),
+                              icon: Icon(Icons.chevron_left_rounded, size: 24, color: context.ink),
                               style: IconButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: const Size(32, 32),
                               ),
                             ),
                           ),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Your Meals',
                             style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
-                              color: ThaliColors.ink,
+                              color: context.ink,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -323,7 +331,7 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                             margin: const EdgeInsets.only(right: 8),
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                             decoration: BoxDecoration(
-                              color: ThaliColors.primarySoft,
+                              color: context.primarySoft,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(color: ThaliColors.primary.withValues(alpha: 0.35)),
                             ),
@@ -345,23 +353,23 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                             decoration: BoxDecoration(
-                              color: ThaliColors.subtle,
+                              color: context.subtle,
                               borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: ThaliColors.stroke),
+                              border: Border.all(color: context.stroke),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   _monthYearLabel(_selectedDate),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
-                                    color: ThaliColors.ink,
+                                    color: context.ink,
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: ThaliColors.ink),
+                                Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: context.ink),
                               ],
                             ),
                           ),
@@ -399,7 +407,7 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: isSelected ? Colors.white.withValues(alpha: 0.9) : ThaliColors.muted,
+                                      color: isSelected ? Colors.white.withValues(alpha: 0.9) : context.muted,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -408,7 +416,7 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
-                                      color: isSelected ? Colors.white : ThaliColors.ink,
+                                      color: isSelected ? Colors.white : context.ink,
                                     ),
                                   ),
                                   const SizedBox(height: 5),
@@ -445,12 +453,12 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                                 padding: const EdgeInsets.all(20),
                                 child: Column(
                                   children: [
-                                    const Icon(Icons.cloud_off_rounded, size: 36, color: ThaliColors.muted),
+                                    Icon(Icons.cloud_off_rounded, size: 36, color: context.muted),
                                     const SizedBox(height: 10),
                                     Text(
                                       _error!,
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(color: ThaliColors.body, fontSize: 13.5),
+                                      style: TextStyle(color: context.body, fontSize: 13.5),
                                     ),
                                     const SizedBox(height: 14),
                                     MessActionButton(label: 'Retry', onPressed: _loadMeals, height: 44),
@@ -503,16 +511,16 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'No meals scheduled today',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Subscribe to a verified mess kitchen near you to track daily Breakfast, Lunch and Dinner.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.5, color: ThaliColors.muted, height: 1.45),
+                style: TextStyle(fontSize: 13.5, color: context.muted, height: 1.45),
               ),
               const SizedBox(height: 20),
               MessActionButton(
@@ -561,13 +569,13 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: context.ink),
               ),
               const SizedBox(height: 6),
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: ThaliColors.muted, height: 1.45),
+                style: TextStyle(fontSize: 13, color: context.muted, height: 1.45),
               ),
               const SizedBox(height: 18),
               if (hasUpcoming) ...[
@@ -609,7 +617,7 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
             : nextMeal.timeWindow;
 
     return CardSurface(
-      color: ThaliColors.card,
+      color: context.card,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,15 +630,15 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                   children: [
                     Text(
                       'Showing for ${formatDate(_selectedDate)}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.muted),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.muted),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$upcomingCount upcoming meal${upcomingCount == 1 ? '' : 's'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: ThaliColors.ink,
+                        color: context.ink,
                         letterSpacing: -0.4,
                       ),
                     ),
@@ -645,9 +653,9 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: ThaliColors.scaffold,
+                color: context.scaffold,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: ThaliColors.stroke),
+                border: Border.all(color: context.stroke),
               ),
               child: Row(
                 children: [
@@ -655,28 +663,28 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Next meal', style: TextStyle(fontSize: 11, color: ThaliColors.muted)),
+                        Text('Next meal', style: TextStyle(fontSize: 11, color: context.muted)),
                         const SizedBox(height: 3),
                         Text(
                           etaText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink),
                         ),
                       ],
                     ),
                   ),
-                  Container(width: 1, height: 26, color: ThaliColors.stroke),
+                  Container(width: 1, height: 26, color: context.stroke),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Fulfillment', style: TextStyle(fontSize: 11, color: ThaliColors.muted)),
+                        Text('Fulfillment', style: TextStyle(fontSize: 11, color: context.muted)),
                         const SizedBox(height: 3),
                         Text(
                           fulfillment,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.ink),
                         ),
                       ],
                     ),
@@ -705,24 +713,24 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: ThaliColors.primarySoft,
+              color: context.primarySoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.qr_code_scanner_rounded, color: ThaliColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Scan Counter QR',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'At the kitchen? Check in instantly for dine-in or pickup.',
-                  style: TextStyle(fontSize: 12, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 12, color: context.muted),
                 ),
               ],
             ),
@@ -762,11 +770,11 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                   children: [
                     Text(
                       titleName,
-                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: context.ink),
                     ),
                     Text(
                       '$_remainingSkips of $_skipAllowance skips left this week',
-                      style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                      style: TextStyle(fontSize: 12, color: context.muted),
                     ),
                   ],
                 ),
@@ -809,10 +817,10 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                               Expanded(
                                 child: Text(
                                   meal.slotLabel,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
-                                    color: ThaliColors.ink,
+                                    color: context.ink,
                                   ),
                                 ),
                               ),
@@ -825,23 +833,23 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                               meal.menuSummary,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5, color: ThaliColors.body, height: 1.35),
+                              style: TextStyle(fontSize: 12.5, color: context.body, height: 1.35),
                             ),
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(Icons.access_time_rounded, size: 13.5, color: ThaliColors.muted),
+                              Icon(Icons.access_time_rounded, size: 13.5, color: context.muted),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
                                   meal.timeWindow.isNotEmpty ? meal.timeWindow : 'Standard meal hours',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.muted),
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.muted),
                                 ),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: meal.fulfillmentMode == 'delivery' ? ThaliColors.primarySoft : ThaliColors.subtle,
+                                  color: meal.fulfillmentMode == 'delivery' ? context.primarySoft : context.subtle,
                                   borderRadius: BorderRadius.circular(99),
                                 ),
                                 child: Text(
@@ -849,12 +857,12 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
-                                    color: meal.fulfillmentMode == 'delivery' ? ThaliColors.primary : ThaliColors.muted,
+                                    color: meal.fulfillmentMode == 'delivery' ? ThaliColors.primary : context.muted,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(Icons.chevron_right_rounded, size: 18, color: ThaliColors.muted),
+                              Icon(Icons.chevron_right_rounded, size: 18, color: context.muted),
                             ],
                           ),
                           if (meal.riderName != null && meal.riderName!.isNotEmpty) ...[
@@ -862,13 +870,13 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
-                                color: ThaliColors.greenSoft,
+                                color: context.greenSoft,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: ThaliColors.green.withValues(alpha: 0.25)),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.delivery_dining_rounded, size: 15, color: ThaliColors.greenDark),
+                                  Icon(Icons.delivery_dining_rounded, size: 15, color: context.greenInk),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -877,15 +885,15 @@ class _MyMealsScreenState extends State<MyMealsScreen> {
                                           : 'Rider: ${meal.riderName}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ThaliColors.greenDark),
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.greenInk),
                                     ),
                                   ),
                                   if (meal.riderPhone != null && meal.riderPhone!.isNotEmpty)
                                     InkWell(
                                       onTap: () => launchUrl(Uri.parse('tel:${meal.riderPhone}')),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        child: Icon(Icons.call_rounded, size: 15, color: ThaliColors.greenDark),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        child: Icon(Icons.call_rounded, size: 15, color: context.greenInk),
                                       ),
                                     ),
                                   if (meal.riderLat != null && meal.riderLng != null)
@@ -968,7 +976,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
 
     final selected = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
@@ -982,18 +990,18 @@ class _MealManageScreenState extends State<MealManageScreen> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'Reschedule ${_meal.slotLabel}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Choose a preferred delivery or pickup window for today.',
-                  style: TextStyle(fontSize: 13, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 13, color: ctx.muted),
                 ),
                 const SizedBox(height: 16),
                 ...options.map((slotTime) {
@@ -1002,15 +1010,15 @@ class _MealManageScreenState extends State<MealManageScreen> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: CardSurface(
                       onTap: () => setSheetState(() => chosen = slotTime),
-                      color: active ? ThaliColors.primarySoft : ThaliColors.card,
-                      borderColor: active ? ThaliColors.primary : ThaliColors.stroke,
+                      color: active ? ctx.primarySoft : ctx.card,
+                      borderColor: active ? ThaliColors.primary : ctx.stroke,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                       child: Row(
                         children: [
                           Icon(
                             active ? Icons.radio_button_checked : Icons.radio_button_off,
                             size: 20,
-                            color: active ? ThaliColors.primary : ThaliColors.muted,
+                            color: active ? ThaliColors.primary : ctx.muted,
                           ),
                           const SizedBox(width: 10),
                           Text(
@@ -1018,7 +1026,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: active ? ThaliColors.primaryDark : ThaliColors.ink,
+                              color: active ? ThaliColors.primary : ctx.ink,
                             ),
                           ),
                         ],
@@ -1142,7 +1150,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
     final savedText = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
@@ -1159,18 +1167,18 @@ class _MealManageScreenState extends State<MealManageScreen> {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Delivery & Kitchen Instructions',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Add gate notes, spice preference, or call-on-arrival instructions.',
-              style: TextStyle(fontSize: 13, color: ThaliColors.muted),
+              style: TextStyle(fontSize: 13, color: ctx.muted),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -1273,7 +1281,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: ThaliColors.card,
+      backgroundColor: context.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -1291,13 +1299,13 @@ class _MealManageScreenState extends State<MealManageScreen> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: ctx.stroke, borderRadius: BorderRadius.circular(99)),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Report Meal Issue',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.ink),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1307,9 +1315,9 @@ class _MealManageScreenState extends State<MealManageScreen> {
                     .map((cat) => ChoiceChip(
                           label: Text(cat),
                           selected: category == cat,
-                          selectedColor: ThaliColors.primarySoft,
+                          selectedColor: ctx.primarySoft,
                           labelStyle: TextStyle(
-                            color: category == cat ? ThaliColors.primaryDark : ThaliColors.body,
+                            color: category == cat ? ThaliColors.primary : ctx.body,
                             fontWeight: FontWeight.w700,
                             fontSize: 12.5,
                           ),
@@ -1390,7 +1398,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
         if (!didPop) Navigator.pop(context, _changed);
       },
       child: Scaffold(
-        backgroundColor: ThaliColors.scaffold,
+        backgroundColor: context.scaffold,
         appBar: AppBar(
           leading: IconButton(
             onPressed: () => Navigator.pop(context, _changed),
@@ -1417,7 +1425,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
                           children: [
                             Text(
                               _meal.slotLabel,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
                             ),
                             const SizedBox(height: 6),
                             MealStatusBadge(status: _meal.status),
@@ -1425,17 +1433,17 @@ class _MealManageScreenState extends State<MealManageScreen> {
                             if (_meal.menuSummary.isNotEmpty)
                               Text(
                                 _meal.menuSummary,
-                                style: const TextStyle(fontSize: 12.5, color: ThaliColors.body, height: 1.4),
+                                style: TextStyle(fontSize: 12.5, color: context.body, height: 1.4),
                               ),
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                const Icon(Icons.schedule_rounded, size: 13.5, color: ThaliColors.muted),
+                                Icon(Icons.schedule_rounded, size: 13.5, color: context.muted),
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
                                     _meal.timeWindow.isNotEmpty ? _meal.timeWindow : 'Scheduled slot',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.muted),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.muted),
                                   ),
                                 ),
                               ],
@@ -1459,9 +1467,9 @@ class _MealManageScreenState extends State<MealManageScreen> {
                           child: Container(
                             height: 112,
                             decoration: BoxDecoration(
-                              color: ThaliColors.subtle,
+                              color: context.subtle,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: ThaliColors.stroke),
+                              border: Border.all(color: context.stroke),
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(11),
@@ -1495,11 +1503,11 @@ class _MealManageScreenState extends State<MealManageScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.all(4),
                                       decoration: BoxDecoration(
-                                        color: Colors.white,
+                                        color: context.card,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: ThaliColors.stroke),
+                                        border: Border.all(color: context.stroke),
                                       ),
-                                      child: const Icon(Icons.open_in_full_rounded, size: 12, color: ThaliColors.ink),
+                                      child: Icon(Icons.open_in_full_rounded, size: 12, color: context.ink),
                                     ),
                                   ),
                                 ],
@@ -1571,14 +1579,14 @@ class _MealManageScreenState extends State<MealManageScreen> {
                                   children: [
                                     Text(
                                       other.slotLabel,
-                                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: context.ink),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       other.menuSummary.isNotEmpty ? other.menuSummary : other.timeWindow,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                                      style: TextStyle(fontSize: 12, color: context.muted),
                                     ),
                                   ],
                                 ),
@@ -1603,24 +1611,24 @@ class _MealManageScreenState extends State<MealManageScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: ThaliColors.greenSoft,
+                                color: context.greenSoft,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(Icons.delivery_dining_rounded, size: 18, color: ThaliColors.greenDark),
+                              child: Icon(Icons.delivery_dining_rounded, size: 18, color: context.greenInk),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Assigned Delivery Rider', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.muted)),
-                                  Text(_meal.riderName!, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                  Text('Assigned Delivery Rider', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.muted)),
+                                  Text(_meal.riderName!, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink)),
                                 ],
                               ),
                             ),
                             if (_meal.riderPhone != null && _meal.riderPhone!.isNotEmpty)
                               IconButton(
-                                icon: const Icon(Icons.call_rounded, color: ThaliColors.greenDark),
+                                icon: Icon(Icons.call_rounded, color: context.greenInk),
                                 tooltip: 'Call rider',
                                 onPressed: () => launchUrl(Uri.parse('tel:${_meal.riderPhone}')),
                               ),
@@ -1641,7 +1649,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
                             _meal.riderPhone != null && _meal.riderPhone!.isNotEmpty
                                 ? 'Kitchen self-delivery staff assigned (${_meal.riderPhone}). Live map pin appears once rider enables GPS sharing.'
                                 : 'Kitchen self-delivery staff assigned. Live map pin appears once rider starts route.',
-                            style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                            style: TextStyle(fontSize: 11.5, color: context.muted),
                           ),
                       ],
                     ),
@@ -1717,10 +1725,10 @@ class _MealManageScreenState extends State<MealManageScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: enabled ? ThaliColors.subtle : ThaliColors.scaffold,
+                color: enabled ? context.subtle : context.scaffold,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 18, color: enabled ? ThaliColors.ink : ThaliColors.hint),
+              child: Icon(icon, size: 18, color: enabled ? context.ink : context.hint),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1732,7 +1740,7 @@ class _MealManageScreenState extends State<MealManageScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: enabled ? ThaliColors.ink : ThaliColors.hint,
+                      color: enabled ? context.ink : context.hint,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1740,12 +1748,12 @@ class _MealManageScreenState extends State<MealManageScreen> {
                     subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                    style: TextStyle(fontSize: 12, color: context.muted),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 20, color: enabled ? ThaliColors.muted : ThaliColors.hint),
+            Icon(Icons.chevron_right_rounded, size: 20, color: enabled ? context.muted : context.hint),
           ],
         ),
       ),
@@ -1873,7 +1881,7 @@ class _SkipConfirmScreenState extends State<_SkipConfirmScreen> {
     }
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: const Text('Skip Meal')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -1885,28 +1893,28 @@ class _SkipConfirmScreenState extends State<_SkipConfirmScreen> {
               children: [
                 Text(
                   '${widget.meal.slotLabel} · ${widget.meal.providerName}',
-                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${widget.meal.serviceDate} · ${widget.meal.timeWindow}',
-                  style: const TextStyle(fontSize: 13, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 13, color: context.muted),
                 ),
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: ThaliColors.primarySoft,
+                    color: context.primarySoft,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline_rounded, size: 18, color: ThaliColors.primaryDark),
+                      const Icon(Icons.info_outline_rounded, size: 18, color: ThaliColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '${widget.remainingSkips} of ${widget.skipAllowance} weekly skips remaining.${widget.meal.cutoffTime.isNotEmpty ? ' Cutoff: ${widget.meal.cutoffTime}.' : ''}',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ThaliColors.primary),
                         ),
                       ),
                     ],
@@ -1916,9 +1924,9 @@ class _SkipConfirmScreenState extends State<_SkipConfirmScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Reason for skipping',
-            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: context.ink),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -1929,12 +1937,12 @@ class _SkipConfirmScreenState extends State<_SkipConfirmScreen> {
               return ChoiceChip(
                 label: Text(r),
                 selected: active,
-                selectedColor: ThaliColors.primarySoft,
-                backgroundColor: ThaliColors.card,
-                side: BorderSide(color: active ? ThaliColors.primary : ThaliColors.stroke),
+                selectedColor: context.primarySoft,
+                backgroundColor: context.card,
+                side: BorderSide(color: active ? ThaliColors.primary : context.stroke),
                 labelStyle: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: active ? ThaliColors.primaryDark : ThaliColors.body,
+                  color: active ? ThaliColors.primary : context.body,
                 ),
                 onSelected: (_) => setState(() => _selectedReason = r),
               );
@@ -2026,7 +2034,7 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
     final centerLng = meal.riderLng ?? meal.providerLng ?? appState.userLng ?? 77.3649;
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(
         title: Text('${meal.slotLabel} Live Tracking'),
         actions: [
@@ -2117,7 +2125,7 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
                                     '${meal.providerName}${meal.providerLocality.isNotEmpty ? ' · ${meal.providerLocality}' : ''}${widget.customerLocation.isNotEmpty ? ' -> ${widget.customerLocation}' : ''}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ink),
                                   ),
                                   if (meal.riderLat != null && meal.riderLng != null)
                                     Text(
@@ -2153,21 +2161,22 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Live Meal Progress',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 14),
-                _timelineStep('Scheduled', 'Meal confirmed in kitchen queue', stepIndex >= 0),
-                _timelineStep('Preparing', 'Fresh home-style cooking in progress', stepIndex >= 1),
+                _timelineStep(context, 'Scheduled', 'Meal confirmed in kitchen queue', stepIndex >= 0),
+                _timelineStep(context, 'Preparing', 'Fresh home-style cooking in progress', stepIndex >= 1),
                 _timelineStep(
+                  context,
                   meal.fulfillmentMode.toLowerCase().contains('pickup') ? 'Ready at Counter' : 'Out for Delivery',
                   meal.fulfillmentMode.toLowerCase().contains('pickup')
                       ? 'Scan Counter QR to collect meal'
                       : 'Tiffin dispatched for delivery',
                   stepIndex >= 2,
                 ),
-                _timelineStep('Completed', 'Meal delivered or checked in', stepIndex >= 3, isLast: true),
+                _timelineStep(context, 'Completed', 'Meal delivered or checked in', stepIndex >= 3, isLast: true),
               ],
             ),
           ),
@@ -2176,7 +2185,7 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
     );
   }
 
-  Widget _timelineStep(String title, String sub, bool done, {bool isLast = false}) {
+  Widget _timelineStep(BuildContext context, String title, String sub, bool done, {bool isLast = false}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2186,9 +2195,9 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
               width: 18,
               height: 18,
               decoration: BoxDecoration(
-                color: done ? ThaliColors.green : ThaliColors.subtle,
+                color: done ? ThaliColors.green : context.subtle,
                 shape: BoxShape.circle,
-                border: Border.all(color: done ? ThaliColors.green : ThaliColors.stroke),
+                border: Border.all(color: done ? ThaliColors.green : context.stroke),
               ),
               child: done ? const Icon(Icons.check_rounded, size: 12, color: Colors.white) : null,
             ),
@@ -2196,7 +2205,7 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
               Container(
                 width: 2,
                 height: 28,
-                color: done ? ThaliColors.greenBorder : ThaliColors.stroke,
+                color: done ? context.greenBorder : context.stroke,
               ),
           ],
         ),
@@ -2212,10 +2221,10 @@ class _ExtendedMapScreenState extends State<_ExtendedMapScreen> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: done ? ThaliColors.ink : ThaliColors.muted,
+                    color: done ? context.ink : context.muted,
                   ),
                 ),
-                Text(sub, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                Text(sub, style: TextStyle(fontSize: 12, color: context.muted)),
               ],
             ),
           ),

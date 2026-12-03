@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/thali_theme.dart';
+import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/widgets/mess_widgets.dart';
 
 class LegalScreen extends StatelessWidget {
@@ -49,7 +49,7 @@ class LegalScreen extends StatelessWidget {
           ];
 
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: context.scaffold,
       appBar: AppBar(title: Text(title)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -61,12 +61,12 @@ class LegalScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.ink),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Last updated: November 2026',
-                  style: TextStyle(fontSize: 12, color: ThaliColors.muted),
+                  style: TextStyle(fontSize: 12, color: context.muted),
                 ),
                 const SizedBox(height: 16),
                 ...items.map((pair) => Padding(
@@ -74,9 +74,9 @@ class LegalScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(pair.$1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                          Text(pair.$1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
                           const SizedBox(height: 4),
-                          Text(pair.$2, style: const TextStyle(fontSize: 13, color: ThaliColors.body, height: 1.45)),
+                          Text(pair.$2, style: TextStyle(fontSize: 13, color: context.body, height: 1.45)),
                         ],
                       ),
                     )),
