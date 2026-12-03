@@ -18,6 +18,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
   bool loading = true;
   String? error;
   List<Map<String, dynamic>> items = [];
+  final Set<String> _busyIds = {};
 
   @override
   void initState() {
@@ -27,7 +28,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
 
   Future<void> _loadPending() async {
     setState(() {
-      loading = true;
+      loading = items.isEmpty;
       error = null;
     });
     try {
@@ -41,7 +42,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          error = e.toString().replaceAll('Exception: ', '');
+          error = ProviderApiService.friendlyError(e, action: 'load approvals');
           loading = false;
         });
       }
@@ -49,83 +50,126 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
   }
 
   Future<void> _approve(String subId, String customerName, int amountInr) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ThaliColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Confirm Counter Cash Received?', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: Text(
-          'Confirm you received ${rupee(amountInr)} in Cash from $customerName. This immediately activates their meal pass.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: ThaliColors.green),
-            child: const Text('Confirm & Activate'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true) return;
+    if (_busyIds.contains(subId)) return;
+    setState(() => _busyIds.add(subId));
     try {
       await ProviderApiService.approveSubscription(
         providerId: widget.session.providerId,
         subscriptionId: subId,
       );
       if (!mounted) return;
-      showPartnerNotice(context, 'Activated pass for $customerName.');
+      setState(() {
+        items.removeWhere((e) => e['id']?.toString() == subId);
+      });
+      showPartnerNotice(context, 'Activated pass (${rupee(amountInr)}) for $customerName.');
       await _loadPending();
     } catch (e) {
       if (mounted) {
-        showPartnerNotice(context, e.toString().replaceAll('Exception: ', ''), isError: true);
+        showPartnerNotice(context, ProviderApiService.friendlyError(e, action: 'approve payment'), isError: true);
       }
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(subId));
     }
   }
 
   Future<void> _reject(String subId, String customerName) async {
+    if (_busyIds.contains(subId)) return;
     final reasonController = TextEditingController(text: 'Cash payment not received at counter.');
-    final confirm = await showDialog<bool>(
+    const quickReasons = [
+      'Cash payment not received at counter.',
+      'Wrong cash amount.',
+      'Duplicate request submitted.',
+    ];
+    final selectedReason = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ThaliColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Decline Cash Request', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Enter reason for declining $customerName:'),
-            const SizedBox(height: 10),
-            TextField(controller: reasonController, decoration: const InputDecoration(hintText: 'Reason')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: ThaliColors.red),
-            child: const Text('Decline'),
+      isScrollControlled: true,
+      backgroundColor: ThaliColors.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('Decline Request · $customerName', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: quickReasons.map((r) {
+                    final active = reasonController.text.trim() == r;
+                    return ChoiceChip(
+                      label: Text(r, style: const TextStyle(fontSize: 12)),
+                      selected: active,
+                      selectedColor: ThaliColors.redSoft,
+                      onSelected: (_) => setSheetState(() => reasonController.text = r),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: reasonController,
+                  decoration: const InputDecoration(hintText: 'Reason for customer'),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PartnerActionButton(
+                        label: 'Cancel',
+                        secondary: true,
+                        height: 44,
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: PartnerActionButton(
+                        label: 'Decline Request',
+                        color: ThaliColors.red,
+                        height: 44,
+                        onPressed: () => Navigator.pop(ctx, reasonController.text.trim()),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
-    if (confirm != true) return;
+    if (selectedReason == null) return;
+    setState(() => _busyIds.add(subId));
     try {
       await ProviderApiService.rejectSubscription(
         providerId: widget.session.providerId,
         subscriptionId: subId,
-        reason: reasonController.text.trim(),
+        reason: selectedReason,
       );
       if (!mounted) return;
-      showPartnerNotice(context, 'Request declined.');
+      setState(() {
+        items.removeWhere((e) => e['id']?.toString() == subId);
+      });
+      showPartnerNotice(context, 'Declined $customerName\'s request.');
       await _loadPending();
     } catch (e) {
       if (mounted) {
-        showPartnerNotice(context, e.toString().replaceAll('Exception: ', ''), isError: true);
+        showPartnerNotice(context, ProviderApiService.friendlyError(e, action: 'decline payment'), isError: true);
       }
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(subId));
     }
   }
 
@@ -198,9 +242,12 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                           final name = item['customer_name']?.toString() ?? 'Subscriber';
                           final phone = item['customer_phone']?.toString() ?? '';
                           final plan = item['plan_name']?.toString() ?? 'Plan';
-                          final priceInr = ((item['price_paise'] ?? item['price_paid_paise']) as num?)?.toInt() ?? 0;
-                          final displayPriceInr = priceInr > 0 ? priceInr ~/ 100 : ((item['price_inr'] as num?)?.toInt() ?? 0);
+                          final pricePaise = ((item['price_paise'] ?? item['price_paid_paise']) as num?)?.toInt() ?? 0;
+                          final displayPriceInr = pricePaise > 0 ? pricePaise ~/ 100 : ((item['price_inr'] as num?)?.toInt() ?? 0);
                           final subId = item['id']?.toString() ?? '';
+                          final isBusy = _busyIds.contains(subId);
+                          final isUpgrade = item['upgrade_from_subscription_id'] != null ||
+                              item['upgrade_details'] != null;
 
                           return CardSurface(
                             padding: const EdgeInsets.all(15),
@@ -226,13 +273,17 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: ThaliColors.amberSoft,
+                                    color: isUpgrade ? ThaliColors.primarySoft : ThaliColors.amberSoft,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: ThaliColors.amberBorder),
+                                    border: Border.all(color: isUpgrade ? ThaliColors.primary : ThaliColors.amberBorder),
                                   ),
                                   child: Text(
-                                    '$plan · Pending Counter Cash Confirmation',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                                    '$plan · ${isUpgrade ? 'Plan Upgrade' : 'Pending Counter Cash'}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: isUpgrade ? ThaliColors.primaryDark : ThaliColors.amberDark,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -244,17 +295,18 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen> {
                                         secondary: true,
                                         color: ThaliColors.red,
                                         height: 42,
-                                        onPressed: () => _reject(subId, name),
+                                        onPressed: isBusy ? null : () => _reject(subId, name),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       flex: 2,
                                       child: PartnerActionButton(
-                                        label: 'Approve & Activate',
+                                        label: isBusy ? 'Activating...' : 'Approve in 1 Tap',
+                                        loading: isBusy,
                                         color: ThaliColors.green,
                                         height: 42,
-                                        onPressed: () => _approve(subId, name, priceInr),
+                                        onPressed: isBusy ? null : () => _approve(subId, name, displayPriceInr),
                                       ),
                                     ),
                                   ],

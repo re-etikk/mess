@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/repositories/mess_repository.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
 import '../../core/widgets/mess_widgets.dart';
+import '../../core/widgets/thali_google_map_view.dart';
 import '../../mess_app.dart';
 
 /// Complete your profile (Step 1) -> Location Search (Step 2) -> Confirm Pin Map (Step 3).
@@ -22,7 +27,9 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
   late int _step; // 0 = profile, 1 = location search, 2 = map pin confirm
   String _foodPref = 'veg';
   bool _loadingLocations = false;
+  bool _locatingGps = false;
   bool _saving = false;
+  Timer? _geocodeDebounce;
   List<Map<String, dynamic>> _predictions = [];
 
   String _selectedLocality = '';
@@ -43,15 +50,71 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
         _selectedLocality = s.location;
         _selectedCity = s.selectedCity;
       }
+      _lat = s.userLat;
+      _lng = s.userLng;
       _runSearch('');
     });
   }
 
   @override
   void dispose() {
+    _geocodeDebounce?.cancel();
     _nameController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _useCurrentGps() async {
+    if (_locatingGps) return;
+    setState(() => _locatingGps = true);
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please enable GPS/Location services on your phone.')),
+          );
+        }
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Location permission denied. Type your area above instead.')),
+          );
+        }
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)),
+      );
+      if (!mounted) return;
+      final repo = AppStateScope.of(context).repository;
+      final addr = await repo.reverseGeocode(pos.latitude, pos.longitude);
+      if (!mounted) return;
+      setState(() {
+        _lat = pos.latitude;
+        _lng = pos.longitude;
+        _selectedLocality = addr['locality']?.toString().isNotEmpty == true
+            ? addr['locality'].toString()
+            : 'Current Location';
+        _selectedCity = addr['city']?.toString() ?? '';
+        _selectedFormatted = addr['formatted']?.toString() ?? _selectedLocality;
+        _step = 2;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyCustomerError(e, action: 'detect GPS location'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _locatingGps = false);
+    }
   }
 
   Future<void> _runSearch(String query) async {
@@ -218,37 +281,22 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
           ),
           const SizedBox(height: 12),
           InkWell(
-            onTap: () {
-              final q = _searchController.text.trim();
-              if (q.isNotEmpty) {
-                setState(() {
-                  _selectedLocality = q.split(',').first.trim();
-                  _selectedCity = q.split(',').length > 1 ? q.split(',')[1].trim() : q;
-                  _selectedFormatted = q;
-                  _step = 2;
-                });
-              } else if (_predictions.isNotEmpty) {
-                final first = _predictions.first;
-                setState(() {
-                  _selectedLocality = first['main_text']?.toString() ?? first['description'].toString();
-                  _selectedCity = first['secondary_text']?.toString() ?? '';
-                  _selectedFormatted = first['description']?.toString() ?? '';
-                  _lat = (first['latitude'] as num?)?.toDouble();
-                  _lng = (first['longitude'] as num?)?.toDouble();
-                  _step = 2;
-                });
-              }
-            },
+            onTap: _locatingGps ? null : _useCurrentGps,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
-                children: const [
-                  Icon(Icons.my_location_rounded, size: 18, color: ThaliColors.primary),
-                  SizedBox(width: 10),
+                children: [
+                  _locatingGps
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location_rounded, size: 18, color: ThaliColors.primary),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Text('Use selected or nearby service area', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
+                    child: Text(
+                      _locatingGps ? 'Detecting your live GPS location...' : 'Use current GPS location',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ThaliColors.primary),
+                    ),
                   ),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: ThaliColors.muted),
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: ThaliColors.muted),
                 ],
               ),
             ),
@@ -293,13 +341,37 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                             leading: const Icon(Icons.location_on_outlined, color: ThaliColors.ink),
                             title: Text(main, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
                             subtitle: sub.isNotEmpty ? Text(sub, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)) : null,
-                            onTap: () {
+                            onTap: () async {
+                              double? lat = (item['latitude'] as num?)?.toDouble();
+                              double? lng = (item['longitude'] as num?)?.toDouble();
+                              String locMain = main;
+                              String citySub = sub.split(',').first.trim();
+                              String formatted = item['description']?.toString() ?? main;
+                              final pid = item['place_id']?.toString() ?? '';
+                              if ((lat == null || lng == null) && pid.isNotEmpty && !pid.startsWith('osm-') && !pid.startsWith('prov-area-')) {
+                                setState(() => _loadingLocations = true);
+                                final details = await AppStateScope.of(context, listen: false).repository.fetchPlaceDetails(pid);
+                                if (!mounted) return;
+                                lat = (details['latitude'] as num?)?.toDouble();
+                                lng = (details['longitude'] as num?)?.toDouble();
+                                if ((details['locality']?.toString() ?? '').isNotEmpty) {
+                                  locMain = details['locality'].toString();
+                                }
+                                if ((details['city']?.toString() ?? '').isNotEmpty) {
+                                  citySub = details['city'].toString();
+                                }
+                                if ((details['formatted']?.toString() ?? '').isNotEmpty) {
+                                  formatted = details['formatted'].toString();
+                                }
+                              }
+                              if (!mounted) return;
                               setState(() {
-                                _selectedLocality = main;
-                                _selectedCity = sub.split(',').first.trim();
-                                _selectedFormatted = item['description']?.toString() ?? main;
-                                _lat = (item['latitude'] as num?)?.toDouble();
-                                _lng = (item['longitude'] as num?)?.toDouble();
+                                _loadingLocations = false;
+                                _selectedLocality = locMain;
+                                _selectedCity = citySub;
+                                _selectedFormatted = formatted;
+                                _lat = lat;
+                                _lng = lng;
                                 _step = 2;
                               });
                             },
@@ -327,40 +399,87 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
 
   Widget _buildMapConfirmStep() {
     final shownLoc = _selectedLocality.isNotEmpty ? _selectedLocality : 'Selected Area';
+    final mapLat = _lat ?? 28.6273;
+    final mapLng = _lng ?? 77.3649;
     return Column(
       children: [
         Expanded(
           child: Stack(
             children: [
-              CustomPaint(
-                painter: _VectorStreetMapPainter(),
-                size: Size.infinite,
+              ThaliGoogleMapView(
+                initialLat: mapLat,
+                initialLng: mapLng,
+                zoom: 15.5,
+                myLocationEnabled: _lat != null && _lng != null,
+                markers: {
+                  Marker(
+                    markerId: const MarkerId('selected_pin'),
+                    position: LatLng(mapLat, mapLng),
+                  ),
+                },
+                onCameraIdleLatLng: (newLat, newLng) {
+                  _geocodeDebounce?.cancel();
+                  _geocodeDebounce = Timer(const Duration(milliseconds: 550), () async {
+                    if (!mounted) return;
+                    if ((newLat - mapLat).abs() < 0.0004 && (newLng - mapLng).abs() < 0.0004) return;
+                    final addr = await AppStateScope.of(context, listen: false).repository.reverseGeocode(newLat, newLng);
+                    if (!mounted || addr.isEmpty) return;
+                    setState(() {
+                      _lat = newLat;
+                      _lng = newLng;
+                      if ((addr['locality']?.toString() ?? '').isNotEmpty) {
+                        _selectedLocality = addr['locality'].toString();
+                      }
+                      if ((addr['city']?.toString() ?? '').isNotEmpty) {
+                        _selectedCity = addr['city'].toString();
+                      }
+                      if ((addr['formatted']?.toString() ?? '').isNotEmpty) {
+                        _selectedFormatted = addr['formatted'].toString();
+                      }
+                    });
+                  });
+                },
               ),
               Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: ThaliColors.ink,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
+                child: IgnorePointer(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: ThaliColors.ink,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
+                        ),
+                        child: Column(
+                          children: [
+                            Text('Delivering to $shownLoc', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            const Text('Drag map to fine-tune pin', style: TextStyle(fontSize: 10, color: Color(0xFFD4D4D8))),
+                          ],
+                        ),
                       ),
-                      child: Column(
-                        children: [
-                          Text('Delivering to $shownLoc', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                          const Text('Tap change below to pick another area', style: TextStyle(fontSize: 10, color: Color(0xFFD4D4D8))),
-                        ],
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(color: ThaliColors.primary.withValues(alpha: 0.2), shape: BoxShape.circle),
+                        child: const Icon(Icons.location_on_rounded, size: 34, color: ThaliColors.primary),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(color: ThaliColors.primary.withValues(alpha: 0.2), shape: BoxShape.circle),
-                      child: const Icon(Icons.location_on_rounded, size: 34, color: ThaliColors.primary),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 14,
+                bottom: 14,
+                child: FloatingActionButton.small(
+                  heroTag: 'gps_locate_btn',
+                  backgroundColor: ThaliColors.card,
+                  foregroundColor: ThaliColors.primary,
+                  onPressed: _locatingGps ? null : _useCurrentGps,
+                  child: _locatingGps
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location_rounded),
                 ),
               ),
             ],
@@ -439,27 +558,4 @@ class _PrefPill extends StatelessWidget {
       ),
     );
   }
-}
-
-class _VectorStreetMapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF3F4F6));
-    final blockPaint = Paint()..color = const Color(0xFFE5E7EB);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.14, size.height * 0.16, 95, 65), const Radius.circular(8)), blockPaint);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.56, size.height * 0.58, 120, 74), const Radius.circular(8)), blockPaint);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.08, size.height * 0.62, 72, 54), const Radius.circular(8)), Paint()..color = const Color(0xFFDCFCE7));
-
-    final roadPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 14
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(0, size.height * 0.25), Offset(size.width, size.height * 0.34), roadPaint);
-    canvas.drawLine(Offset(0, size.height * 0.62), Offset(size.width, size.height * 0.52), roadPaint);
-    canvas.drawLine(Offset(size.width * 0.35, 0), Offset(size.width * 0.42, size.height), roadPaint);
-    canvas.drawLine(Offset(size.width * 0.78, 0), Offset(size.width * 0.68, size.height), roadPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -170,13 +170,17 @@ export async function POST(req: NextRequest) {
   if (admin) {
     const { data: ownedSub } = await admin
       .from('subscriptions')
-      .select('id')
+      .select('id, fulfillment_mode, packaging_preference, delivery_address')
       .eq('id', subscriptionId)
       .eq('provider_id', providerId)
       .maybeSingle();
     if (!ownedSub) {
       return NextResponse.json({ success: false, error: 'Subscription not found for this kitchen.' }, { status: 404 });
     }
+    const resolvedFulfillment =
+      body.fulfillment_mode === 'pickup' || body.fulfillment_mode === 'delivery'
+        ? body.fulfillment_mode
+        : ownedSub.fulfillment_mode || (ownedSub.packaging_preference === 'dine_in' ? 'pickup' : 'delivery');
     const { data: ev, error } = await admin
       .from('daily_meal_events')
       .upsert(
@@ -187,6 +191,8 @@ export async function POST(req: NextRequest) {
           service_date: serviceDate,
           slot,
           status,
+          fulfillment_mode: resolvedFulfillment,
+          delivery_address: ownedSub.delivery_address || null,
           eta_minutes: etaMinutes,
           updated_at: nowIso,
         },

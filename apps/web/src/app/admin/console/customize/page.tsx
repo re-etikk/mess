@@ -156,6 +156,41 @@ export default function AdminCustomizePage() {
                 />
               </div>
               <div className="admin-field">
+                <label>Plan Upgrade Convenience Fee (₹, recommended ₹20–₹30)</label>
+                <input
+                  type="number"
+                  className="admin-input"
+                  min={0}
+                  max={250}
+                  value={Math.round((cfg.upgrade_platform_fee_paise ?? 2500) / 100)}
+                  onChange={(e) => setCfg({ ...cfg, upgrade_platform_fee_paise: Math.max(0, Number(e.target.value) * 100) })}
+                />
+              </div>
+              <div className="admin-field">
+                <label>Delivery Discovery Radius (km)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  className="admin-input"
+                  min={1}
+                  max={100}
+                  value={cfg.delivery_radius_km ?? 12}
+                  onChange={(e) => setCfg({ ...cfg, delivery_radius_km: Math.max(1, Number(e.target.value)) })}
+                />
+              </div>
+              <div className="admin-field">
+                <label>Pickup / Dine-in Discovery Radius (km)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  className="admin-input"
+                  min={0.5}
+                  max={50}
+                  value={cfg.pickup_radius_km ?? 4.5}
+                  onChange={(e) => setCfg({ ...cfg, pickup_radius_km: Math.max(0.5, Number(e.target.value)) })}
+                />
+              </div>
+              <div className="admin-field">
                 <label>Default Delivery Fee (₹)</label>
                 <input
                   type="number"

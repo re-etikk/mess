@@ -1,8 +1,9 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../localization/thali_strings.dart';
 import '../models/mess_models.dart';
 import '../models/app_notification.dart';
 import '../repositories/http_mess_repository.dart';
@@ -34,6 +35,10 @@ class AppState extends ChangeNotifier {
   String foodPreference = 'veg'; // veg | non_veg
   String authToken = '';
   String refreshToken = '';
+  ThemeMode themeMode = ThemeMode.system;
+  String localeCode = 'en';
+
+  String t(String key) => ThaliStrings.get(key, localeCode);
 
   String location = '';
   String selectedCity = '';
@@ -76,12 +81,16 @@ class AppState extends ChangeNotifier {
   DailyMealEntitlement? get dailyMeal => _dailyMeal;
   List<MealRedemption> get history => List.unmodifiable(_history);
   Map<String, int> get pendingAddOns => Map.unmodifiable(_pendingAddOns);
-  bool get hasActiveSubscription => _activeSubscription != null && _activeSubscription!.isValidToday && _activeSubscription!.hasMealsRemaining;
+  bool get hasActiveSubscription =>
+      activeSubscriptions.any((s) => s.isValidToday && s.hasMealsRemaining) ||
+      (_activeSubscription != null && _activeSubscription!.isValidToday && _activeSubscription!.hasMealsRemaining);
   bool get hasAnyMealAccess => hasActiveSubscription || (_dailyMeal?.isPaid == true && _dailyMeal!.isForToday(DateTime.now()));
   bool get canOpenScanner => true;
 
   MessProvider? get activeProvider {
-    final activeId = _activeSubscription?.isValidToday == true ? _activeSubscription!.providerId : null;
+    final validTodaySub = activeSubscriptions.where((s) => s.isValidToday && s.hasMealsRemaining).firstOrNull;
+    final activeId = validTodaySub?.providerId ??
+        (_activeSubscription?.isValidToday == true ? _activeSubscription!.providerId : null);
     final dailyId = _dailyMeal != null && _dailyMeal!.isForToday(DateTime.now()) ? _dailyMeal!.providerId : null;
     final id = activeId ?? dailyId ?? selectedProviderId;
     return _cachedProviders.where((item) => item.id == id).firstOrNull;
@@ -94,6 +103,15 @@ class AppState extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_legacyNotificationsKey);
       await prefs.remove(_legacyRecentSearchKey);
+      final savedTheme = prefs.getString('thali_theme_mode');
+      if (savedTheme == 'light') {
+        themeMode = ThemeMode.light;
+      } else if (savedTheme == 'dark') {
+        themeMode = ThemeMode.dark;
+      } else {
+        themeMode = ThemeMode.system;
+      }
+      localeCode = prefs.getString('thali_locale') ?? 'en';
       final str = prefs.getString(_sessionKey);
       if (str != null && str.isNotEmpty) {
         final data = jsonDecode(str) as Map<String, dynamic>;
@@ -329,7 +347,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<List<MessProvider>> searchProviders(String query, {String? dietary}) async {
-    return repository.searchProviders(query: query, lat: userLat, lng: userLng, dietary: dietary);
+    return repository.searchProviders(
+      query: query,
+      lat: userLat,
+      lng: userLng,
+      dietary: dietary,
+      city: selectedCity.isNotEmpty ? selectedCity : null,
+    );
   }
 
   Future<MessProvider?> getProvider(String id) => repository.getProvider(id);
@@ -596,7 +620,9 @@ class AppState extends ChangeNotifier {
       final rawPast = data['past_subscriptions'] as List<dynamic>? ?? [];
       activeSubscriptions = rawActive.map((e) => _parseRichSubscription(e as Map<String, dynamic>)).toList();
       pastSubscriptions = rawPast.map((e) => _parseRichSubscription(e as Map<String, dynamic>)).toList();
-      _activeSubscription = activeSubscriptions.isNotEmpty ? activeSubscriptions.first : null;
+      _activeSubscription =
+          activeSubscriptions.where((s) => s.isValidToday && s.hasMealsRemaining).firstOrNull ??
+              (activeSubscriptions.isNotEmpty ? activeSubscriptions.first : null);
       notifyListeners();
     } catch (_) {}
   }
@@ -856,6 +882,29 @@ class AppState extends ChangeNotifier {
 
   bool isSlotRedeemed(String providerId, String slotId, DateTime date) =>
       _redeemedSlots.contains('$providerId|${_dateKey(date)}|${slotId.toLowerCase()}');
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode = mode;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final value = mode == ThemeMode.light
+          ? 'light'
+          : mode == ThemeMode.dark
+              ? 'dark'
+              : 'system';
+      await prefs.setString('thali_theme_mode', value);
+    } catch (_) {}
+  }
+
+  Future<void> setLocale(String code) async {
+    localeCode = code;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('thali_locale', code);
+    } catch (_) {}
+  }
 
   static String _dateKey(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../core/localization/partner_strings.dart';
+import '../core/state/partner_prefs.dart';
 import '../core/theme/thali_partner_theme.dart';
 import '../core/widgets/partner_widgets.dart';
 import '../models/models.dart';
@@ -102,56 +105,84 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
   @override
   Widget build(BuildContext context) {
     final session = _session;
-    return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
-      appBar: AppBar(title: const Text('Kitchen Hub & Settings')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          CardSurface(
-            padding: const EdgeInsets.all(16),
-            onTap: _openEditProfile,
-            child: Row(
-              children: [
-                _kitchenAvatar(),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        session.businessName,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+    final theme = Theme.of(context);
+    return AnimatedBuilder(
+      animation: PartnerPrefs.instance,
+      builder: (context, _) {
+        final prefs = PartnerPrefs.instance;
+        final loc = prefs.localeCode;
+        return Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          appBar: AppBar(title: Text(PartnerStrings.get('settings_hub', loc))),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              CardSurface(
+                padding: const EdgeInsets.all(16),
+                onTap: _openEditProfile,
+                child: Row(
+                  children: [
+                    _kitchenAvatar(),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            session.businessName,
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            session.email,
+                            style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
+                          ),
+                          if (session.locality.isNotEmpty || session.city.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              [session.locality, session.city].where((s) => s.isNotEmpty).join(', '),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        session.email,
-                        style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted),
-                      ),
-                      if (session.locality.isNotEmpty || session.city.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          [session.locality, session.city].where((s) => s.isNotEmpty).join(', '),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      tooltip: 'Edit Kitchen Profile',
+                      onPressed: _openEditProfile,
+                      icon: const Icon(Icons.edit_outlined, size: 20, color: ThaliColors.primary),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'Edit Kitchen Profile',
-                  onPressed: _openEditProfile,
-                  icon: const Icon(Icons.edit_outlined, size: 20, color: ThaliColors.primary),
+              ),
+
+              const SizedBox(height: 12),
+              _KitchenSettingsQuickCard(session: session),
+
+              const SizedBox(height: 16),
+              SectionHeader(title: PartnerStrings.get('appearance_language', loc)),
+              const SizedBox(height: 8),
+              CardSurface(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _item(
+                      icon: Icons.brightness_6_outlined,
+                      title: '${PartnerStrings.get('theme', loc)} · ${PartnerStrings.labelForTheme(prefs.themeMode)}',
+                      onTap: () => _openThemeSheet(context),
+                    ),
+                    const Divider(height: 1),
+                    _item(
+                      icon: Icons.translate_rounded,
+                      title: '${PartnerStrings.get('language', loc)} · ${PartnerStrings.labelForLocale(prefs.localeCode)}',
+                      onTap: () => _openLanguageSheet(context),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
 
-          const SizedBox(height: 12),
-          _KitchenSettingsQuickCard(session: session),
-
-          const SizedBox(height: 16),
-          const SectionHeader(title: 'Operations'),
+              const SizedBox(height: 16),
+              SectionHeader(title: PartnerStrings.get('operations', loc)),
           const SizedBox(height: 8),
           CardSurface(
             padding: EdgeInsets.zero,
@@ -281,7 +312,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
           ),
           const SizedBox(height: 20),
           PartnerActionButton(
-            label: 'Sign Out',
+            label: PartnerStrings.get('sign_out', loc),
             secondary: true,
             color: ThaliColors.red,
             onPressed: () {
@@ -292,6 +323,71 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
         ],
       ),
     );
+      },
+    );
+  }
+
+  Future<void> _openThemeSheet(BuildContext context) async {
+    final prefs = PartnerPrefs.instance;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            Text(PartnerStrings.get('theme', prefs.localeCode), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            for (final mode in [ThemeMode.light, ThemeMode.dark, ThemeMode.system])
+              RadioListTile<ThemeMode>(
+                value: mode,
+                groupValue: prefs.themeMode,
+                activeColor: ThaliColors.primary,
+                title: Text(PartnerStrings.labelForTheme(mode), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                onChanged: (v) {
+                  if (v != null) prefs.setThemeMode(v);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLanguageSheet(BuildContext context) async {
+    final prefs = PartnerPrefs.instance;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            Text(PartnerStrings.get('language', prefs.localeCode), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            for (final item in PartnerStrings.supportedLocales)
+              RadioListTile<String>(
+                value: item['code']!,
+                groupValue: prefs.localeCode,
+                activeColor: ThaliColors.primary,
+                title: Text(item['label']!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                subtitle: Text(item['sub']!, style: const TextStyle(fontSize: 12)),
+                onChanged: (v) {
+                  if (v != null) prefs.setLocale(v);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _item({
@@ -300,6 +396,9 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
     required VoidCallback onTap,
     bool accent = false,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final inkColor = theme.colorScheme.onSurface;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -310,10 +409,12 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: accent ? ThaliColors.primarySoft : ThaliColors.subtle,
+                color: accent
+                    ? ThaliColors.primarySoft
+                    : (isDark ? theme.colorScheme.surfaceContainerHighest : ThaliColors.subtle),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 18, color: accent ? ThaliColors.primary : ThaliColors.ink),
+              child: Icon(icon, size: 18, color: accent ? ThaliColors.primary : inkColor),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -321,7 +422,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: ThaliColors.ink),
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: inkColor),
               ),
             ),
             const Icon(Icons.chevron_right_rounded, size: 20, color: ThaliColors.muted),
@@ -639,7 +740,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                 TextField(
                   controller: amountCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Cash Paid (INR)', prefixText: '₹ '),
+                  decoration: const InputDecoration(labelText: 'Cash Paid (INR)', prefixText: 'â‚¹ '),
                 ),
                 const SizedBox(height: 16),
                 PartnerActionButton(
@@ -731,6 +832,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
 
                       return CardSurface(
                         padding: const EdgeInsets.all(14),
+                        onTap: () => _openSubscriberDetail(s),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -764,10 +866,39 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(plan, style: const TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                if ((s['starts_at']?.toString() ?? '').isNotEmpty) ...[
+                                  const Icon(Icons.calendar_today_outlined, size: 11, color: ThaliColors.hint),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _formatShortDate(s['starts_at']?.toString() ?? ''),
+                                    style: const TextStyle(fontSize: 11, color: ThaliColors.muted),
+                                  ),
+                                  const SizedBox(width: 10),
+                                ],
+                                if ((s['expires_at']?.toString() ?? '').isNotEmpty) ...[
+                                  const Icon(Icons.event_busy_outlined, size: 11, color: ThaliColors.hint),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _formatShortDate(s['expires_at']?.toString() ?? ''),
+                                    style: const TextStyle(fontSize: 11, color: ThaliColors.muted),
+                                  ),
+                                ],
+                                if ((s['remaining_meal_credits'] as num?) != null) ...[
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    '${s['remaining_meal_credits']}/${s['initial_meal_credits'] ?? '?'} meals left',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ThaliColors.primaryDark),
+                                  ),
+                                ],
+                              ],
+                            ),
                             if (status != 'active' && subId.isNotEmpty) ...[
                               const SizedBox(height: 10),
                               PartnerActionButton(
-                                label: 'Renew Pass (30 Days · Cash)',
+                                label: 'Renew Pass (30 Days Â· Cash)',
                                 secondary: true,
                                 height: 38,
                                 onPressed: () async {
@@ -789,6 +920,206 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                     },
                   ),
                 ),
+    );
+  }
+
+  String _formatShortDate(String isoDate) {
+    if (isoDate.isEmpty) return '';
+    try {
+      final d = DateTime.parse(isoDate);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return '${d.day} ${months[d.month - 1]}';
+    } catch (_) {
+      return isoDate.length >= 10 ? isoDate.substring(0, 10) : isoDate;
+    }
+  }
+
+  Future<void> _openSubscriberDetail(Map<String, dynamic> s) async {
+    final name = s['customer_name']?.toString() ?? 'Subscriber';
+    final phone = s['customer_phone']?.toString() ?? '';
+    final plan = s['plan_name']?.toString() ?? 'Plan';
+    final status = s['status']?.toString() ?? 'active';
+    final customerId = s['customer_id']?.toString() ?? '';
+    final subId = s['id']?.toString() ?? '';
+    final remaining = s['remaining_meal_credits'] as num?;
+    final initial = s['initial_meal_credits'] as num?;
+    final startsAt = s['starts_at']?.toString() ?? '';
+    final expiresAt = s['expires_at']?.toString() ?? '';
+    final pricePaise = (s['price_paid_paise'] as num?)?.toInt() ?? 0;
+
+    List<Map<String, dynamic>> history = [];
+    bool loadingHistory = true;
+    bool historyFetched = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: ThaliColors.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          if (!historyFetched) {
+            historyFetched = true;
+            ProviderApiService.fetchSubscriberHistory(
+              widget.session.providerId,
+              customerId.isNotEmpty ? customerId : subId,
+            ).then((h) {
+              if (ctx.mounted) setSheetState(() { history = h; loadingHistory = false; });
+            }).catchError((_) {
+              if (ctx.mounted) setSheetState(() => loadingHistory = false);
+            });
+          }
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.65,
+            maxChildSize: 0.9,
+            minChildSize: 0.4,
+            builder: (_, scrollCtrl) => ListView(
+              controller: scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              children: [
+                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: ThaliColors.stroke, borderRadius: BorderRadius.circular(99)))),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: ThaliColors.primarySoft,
+                      child: Text(
+                        name.isNotEmpty ? name[0].toUpperCase() : 'S',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                          if (phone.isNotEmpty) Text(phone, style: const TextStyle(fontSize: 12.5, color: ThaliColors.muted)),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: status == 'active' ? ThaliColors.greenSoft : ThaliColors.subtle,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        status.toUpperCase(),
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: status == 'active' ? ThaliColors.greenDark : ThaliColors.muted),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                CardSurface(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(plan, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          _detailChip('Paid', rupee(pricePaise ~/ 100)),
+                          if (remaining != null) _detailChip('Left', '$remaining/${initial ?? '?'} meals'),
+                          if (startsAt.isNotEmpty) _detailChip('From', _formatShortDate(startsAt)),
+                          if (expiresAt.isNotEmpty) _detailChip('Until', _formatShortDate(expiresAt)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (phone.isNotEmpty) ...[
+                      Expanded(
+                        child: PartnerActionButton(
+                          label: 'Call',
+                          icon: Icons.phone_outlined,
+                          secondary: true,
+                          height: 40,
+                          onPressed: () => launchUrl(Uri.parse('tel:$phone')),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: PartnerActionButton(
+                        label: 'Chat',
+                        icon: Icons.chat_outlined,
+                        height: 40,
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.push(
+                            context,
+                            partnerRoute(CustomerChatsScreen(
+                              session: widget.session,
+                              initialCustomerId: customerId,
+                              initialCustomerName: name,
+                              onBack: () => Navigator.pop(context),
+                            )),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Recent Check-ins', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                const SizedBox(height: 8),
+                if (loadingHistory)
+                  const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(strokeWidth: 2)))
+                else if (history.isEmpty)
+                  const Text('No check-in history yet.', style: TextStyle(fontSize: 12.5, color: ThaliColors.muted))
+                else
+                  ...history.take(20).map((h) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32, height: 32,
+                          decoration: BoxDecoration(color: ThaliColors.greenSoft, borderRadius: BorderRadius.circular(8)),
+                          child: const Icon(Icons.check_circle_outline_rounded, size: 16, color: ThaliColors.greenDark),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${h['slot'] ?? 'MEAL'} Â· ${h['date'] ?? ''}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ThaliColors.ink)),
+                              Text(h['time_formatted']?.toString() ?? '', style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _detailChip(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('$label: ', style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
+          Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+        ],
+      ),
     );
   }
 }
@@ -1042,9 +1373,9 @@ class _OrderTimingsScreenState extends State<OrderTimingsScreen> {
                               controller: _priceCtrls[slot],
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                labelText: 'Single-Meal Rate (₹, optional)',
+                                labelText: 'Single-Meal Rate (â‚¹, optional)',
                                 hintText: 'Leave blank for subscription plans only',
-                                prefixText: '₹ ',
+                                prefixText: 'â‚¹ ',
                                 isDense: true,
                               ),
                             ),
@@ -1127,7 +1458,7 @@ class _DailyOrdersScreenState extends State<DailyOrdersScreen> {
               TextField(
                 controller: amtCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Amount (INR)', prefixText: '₹ '),
+                decoration: const InputDecoration(labelText: 'Amount (INR)', prefixText: 'â‚¹ '),
               ),
               const SizedBox(height: 16),
               PartnerActionButton(
@@ -1373,7 +1704,7 @@ class _KitchenSettingsQuickCardState extends State<_KitchenSettingsQuickCard> {
                 child: Text(
                   _loading
                       ? 'Self Delivery'
-                      : (_supportsDelivery ? 'Self Delivery · On' : 'Self Delivery · Pickup only'),
+                      : (_supportsDelivery ? 'Self Delivery Â· On' : 'Self Delivery Â· Pickup only'),
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink),
                 ),
               ),

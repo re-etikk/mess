@@ -75,30 +75,29 @@ class _SearchScreenState extends State<SearchScreen> {
           final maxBudget = (filters['max_monthly_inr'] as num?)?.toInt();
           final keywords = filters['keywords']?.toString().trim() ?? '';
 
-          final apiDietary = dietary == 'veg'
-              ? 'vegetarian'
-              : (dietary == 'non_veg' ? 'non_vegetarian' : (dietary == 'jain' ? 'jain' : null));
+          final apiDietary = dietary == 'veg' || dietary == 'vegetarian'
+              ? 'veg'
+              : (dietary == 'non_veg' || dietary == 'non_vegetarian'
+                  ? 'non_veg'
+                  : (dietary == 'jain' ? 'jain' : null));
 
-          var list = await appState.getProviders(
-            slot: slot.isNotEmpty ? slot.toUpperCase() : null,
-            openNow: filters['open_now'] == true,
-            deliveryOnly: deliveryOnly,
-            dietary: apiDietary,
-          );
+          var list = keywords.isNotEmpty
+              ? await appState.searchProviders(keywords, dietary: apiDietary)
+              : await appState.getProviders(
+                  slot: slot.isNotEmpty ? slot.toUpperCase() : null,
+                  openNow: filters['open_now'] == true,
+                  deliveryOnly: deliveryOnly,
+                  dietary: apiDietary,
+                );
           if (filters['open_now'] == true) {
             list = list.where((p) => p.isOpen).toList();
           }
-
-          if (keywords.isNotEmpty) {
-            final kwLower = keywords.toLowerCase();
-            final matched = list
-                .where((p) =>
-                    p.name.toLowerCase().contains(kwLower) ||
-                    p.area.toLowerCase().contains(kwLower) ||
-                    p.city.toLowerCase().contains(kwLower) ||
-                    p.description.toLowerCase().contains(kwLower))
-                .toList();
-            if (matched.isNotEmpty) list = matched;
+          if (deliveryOnly) {
+            list = list.where((p) => p.supportsDelivery).toList();
+          }
+          if (slot.isNotEmpty) {
+            final sLow = slot.toLowerCase();
+            list = list.where((p) => p.mealSlots.any((m) => m.id.toLowerCase() == sLow && m.enabled)).toList();
           }
 
           if (maxBudget != null && maxBudget > 0) {

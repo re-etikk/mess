@@ -220,6 +220,36 @@ class MealPlan {
     return '$durationDays days';
   }
 
+  String get tierDisplayName {
+    switch (type) {
+      case SubscriptionType.mealTracker:
+        return 'Premium Flex';
+      case SubscriptionType.fixedPeriod:
+        return 'Early Plan';
+      case SubscriptionType.dailyMeal:
+        return 'Single Meal';
+    }
+  }
+
+  String get tierTagline {
+    switch (type) {
+      case SubscriptionType.mealTracker:
+        return 'Rollover counts · Zero wastage';
+      case SubscriptionType.fixedPeriod:
+        return 'Fixed schedule · Best price';
+      case SubscriptionType.dailyMeal:
+        return 'Pay per plate today';
+    }
+  }
+
+  int? get effectivePerMealInr {
+    if (price <= 0) return null;
+    final denom = (includedMeals != null && includedMeals! > 0)
+        ? includedMeals!
+        : (durationDays > 0 ? durationDays : 30);
+    return (price / denom).round().clamp(1, price);
+  }
+
   DateTime expiryFrom(DateTime start) {
     if (durationMonths == null) return start.add(Duration(days: durationDays));
     final monthIndex = start.month - 1 + durationMonths!;

@@ -4,13 +4,14 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
 import { addPartnerNotification } from '@/lib/partner-notifications';
 import { sendCustomerInvoiceEmail } from '@/lib/notifications';
-import { isAllowedMediaUrl, requireCustomerIdentity } from '@/lib/auth-session';
+import { isAllowedMediaUrl, ensurePlanSlotsLinked, requireCustomerIdentity } from '@/lib/auth-session';
 import {
   resolveAuthoritativeDiscountPaise,
   resolveAuthoritativePlan,
 } from '@/lib/checkout-pricing';
 import { getPlatformAppConfig } from '@/lib/app-config';
 import { recordPromoRedemption } from '@/lib/promo-engine';
+import { normalizeSubscriptionStart } from '@/lib/ist-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -130,8 +131,7 @@ export async function POST(req: NextRequest) {
     const clientName = String(body.customer_name || '').trim().slice(0, 80) || 'Customer';
 
     const now = new Date();
-    const startDt = requestedStart ? new Date(requestedStart) : now;
-    const effectiveStart = isNaN(startDt.getTime()) || startDt.getTime() < now.getTime() ? now : startDt;
+    const effectiveStart = normalizeSubscriptionStart(requestedStart, now);
     const expiresAt = new Date(effectiveStart.getTime() + durDays * 24 * 60 * 60 * 1000);
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -183,6 +183,7 @@ export async function POST(req: NextRequest) {
           const { data: sub } = await admin.from('subscriptions').insert(baseInsert).select('*').single();
           if (sub) createdDbSub = sub;
         }
+        await ensurePlanSlotsLinked(admin, providerId);
       } catch (e) {
         console.warn('DB error inserting subscription:', e);
       }
@@ -250,21 +251,24 @@ export async function POST(req: NextRequest) {
       } catch {}
     }
     if (resolvedCustomerEmail && resolvedCustomerEmail.includes('@')) {
-      await sendCustomerInvoiceEmail({
-        to: resolvedCustomerEmail,
-        customerName: clientName,
-        providerName,
-        planName: effectivePlanName,
-        subscriptionId: subUuid,
-        amountInr: netPayablePaise / 100,
-        discountInr: verifiedDiscountPaise / 100,
-        promoCode: promoResult.code || undefined,
-        paymentMode: 'counter_cash',
-        paymentStatus: 'Pending Counter Cash Confirmation',
-        startsAtIso: effectiveStart.toISOString(),
-        expiresAtIso: expiresAt.toISOString(),
-        packagingPreference,
-      }).catch(() => null);
+      await Promise.race([
+        sendCustomerInvoiceEmail({
+          to: resolvedCustomerEmail,
+          customerName: clientName,
+          providerName,
+          planName: effectivePlanName,
+          subscriptionId: subUuid,
+          amountInr: netPayablePaise / 100,
+          discountInr: verifiedDiscountPaise / 100,
+          promoCode: promoResult.code || undefined,
+          paymentMode: 'counter_cash',
+          paymentStatus: 'Pending Counter Cash Confirmation',
+          startsAtIso: effectiveStart.toISOString(),
+          expiresAtIso: expiresAt.toISOString(),
+          packagingPreference,
+        }).catch(() => null),
+        new Promise((r) => setTimeout(r, 2500)),
+      ]);
     }
 
     return NextResponse.json({

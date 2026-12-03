@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
         admin.from('providers').select('display_name').eq('id', providerId).maybeSingle(),
         admin
           .from('provider_riders')
-          .select('id,provider_id,name,phone,is_active,last_lat,last_lng,last_location_at,created_at,updated_at')
+          .select('id,provider_id,name,phone,pin_code,is_active,last_lat,last_lng,last_location_at,created_at,updated_at')
           .eq('provider_id', providerId)
           .eq('is_active', true)
           .order('created_at', { ascending: false })
@@ -69,12 +69,17 @@ export async function GET(req: NextRequest) {
 
   const sanitized = riders.map((r) => {
     const p10 = String(r.phone || '').replace(/\D/g, '').slice(-10);
-    const links = buildInviteLinkWithoutPin(r.name || 'Rider', p10, providerName);
+    const pinStr = r.pin_code != null ? String(r.pin_code) : '----';
+    const links =
+      pinStr !== '----' && pinStr.length === 4
+        ? buildShareLink(r.name || 'Rider', p10, pinStr, providerName)
+        : buildInviteLinkWithoutPin(r.name || 'Rider', p10, providerName);
     return {
       id: r.id,
       provider_id: r.provider_id,
       name: r.name,
       phone: p10,
+      pin_code: pinStr,
       is_active: r.is_active !== false,
       has_pin: true,
       last_lat: r.last_lat ?? null,
@@ -220,6 +225,7 @@ export async function PATCH(req: NextRequest) {
         service_date: serviceDate,
         slot,
         fulfillment_mode: 'delivery',
+        status: 'out_for_delivery',
         rider_id: riderId,
         rider_name: riderName,
         rider_phone: riderPhone,
@@ -247,6 +253,7 @@ export async function PATCH(req: NextRequest) {
     service_date: serviceDate,
     slot,
     fulfillment_mode: 'delivery',
+    status: prev.status === 'delivered' ? 'delivered' : 'out_for_delivery',
     rider_id: riderId,
     rider_name: riderName,
     rider_phone: riderPhone,

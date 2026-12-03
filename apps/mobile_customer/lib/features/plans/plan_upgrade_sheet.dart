@@ -47,8 +47,11 @@ class _PlanUpgradeSheetState extends State<PlanUpgradeSheet> {
     try {
       final p = await state.getProvider(widget.subscription.providerId);
       if (!mounted) return;
-      final candidates = (p?.plans ?? []).where((pl) => pl.name != widget.subscription.planName).toList();
-      final plans = candidates.isNotEmpty ? candidates : (p?.plans ?? const <MealPlan>[]);
+      final currentPaid = widget.subscription.priceInr;
+      final plans = (p?.plans ?? [])
+          .where((pl) => pl.price > currentPaid)
+          .toList()
+        ..sort((a, b) => a.price.compareTo(b.price));
       setState(() {
         _provider = p;
         _availablePlans = plans;
@@ -139,7 +142,7 @@ class _PlanUpgradeSheetState extends State<PlanUpgradeSheet> {
       await state.refreshSubscriptionsFromServer();
       if (!mounted) return;
       Navigator.pop(context);
-      final payable = _quote?['upgrade_payable_inr'] ?? _selectedPlan!.price;
+      final payable = (_quote?['payable_inr'] ?? _quote?['upgrade_payable_inr'] ?? _selectedPlan!.price);
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -167,7 +170,15 @@ class _PlanUpgradeSheetState extends State<PlanUpgradeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final payableInr = (_quote?['upgrade_payable_inr'] as num?)?.toInt() ?? _selectedPlan?.price ?? 0;
+    final payableInr =
+        ((_quote?['payable_inr'] ?? _quote?['upgrade_payable_inr']) as num?)?.toInt() ?? _selectedPlan?.price ?? 0;
+    final targetPriceInr = ((_quote?['target_price_inr'] ?? _quote?['target_plan_price_inr']) as num?)?.toInt() ??
+        _selectedPlan?.price ??
+        0;
+    final residualInr = (_quote?['residual_credit_inr'] as num?)?.toInt() ?? 0;
+    final upgradeFeeInr = (_quote?['upgrade_fee_inr'] as num?)?.toInt() ?? 0;
+    final daysRemaining = (_quote?['days_remaining'] as num?)?.toInt() ?? widget.subscription.daysRemaining;
+    final mealsConsumed = (_quote?['meals_consumed'] as num?)?.toInt() ?? widget.subscription.mealsUsed;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -208,13 +219,14 @@ class _PlanUpgradeSheetState extends State<PlanUpgradeSheet> {
                     const CardSurface(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        'No alternate plans are configured for this kitchen yet.',
-                        style: TextStyle(color: ThaliColors.muted, fontSize: 13),
+                        'You are already on the highest-tier pass at this kitchen! Upgrades are only available for higher plans above your current pass.',
+                        style: TextStyle(color: ThaliColors.muted, fontSize: 13, height: 1.4),
                       ),
                     )
                   else ...[
                     ..._availablePlans.map((plan) {
                       final active = _selectedPlan?.id == plan.id;
+                      final isPremium = plan.type == SubscriptionType.mealTracker;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: CardSurface(
@@ -237,8 +249,33 @@ class _PlanUpgradeSheetState extends State<PlanUpgradeSheet> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(plan.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                                    Text(plan.durationLabel, style: const TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(plan.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: isPremium ? ThaliColors.amberSoft : ThaliColors.primarySoft,
+                                            borderRadius: BorderRadius.circular(5),
+                                          ),
+                                          child: Text(
+                                            plan.tierDisplayName,
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: isPremium ? ThaliColors.amberDark : ThaliColors.primaryDark,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Text(
+                                      '${plan.durationLabel}${plan.includedMeals != null ? ' · ${plan.includedMeals} meal credits' : ''}',
+                                      style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -259,14 +296,50 @@ class _PlanUpgradeSheetState extends State<PlanUpgradeSheet> {
                     else if (_quote != null) ...[
                       CardSurface(
                         color: ThaliColors.scaffold,
-                        padding: const EdgeInsets.all(13),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Prorated Upgrade Difference', style: TextStyle(fontSize: 13, color: ThaliColors.body)),
                             Text(
-                              rupee(payableInr),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.primary),
+                              'Hotstar-Style Switch Breakdown ($daysRemaining days left · $mealsConsumed meals used)',
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('New Plan Value', style: TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                                Text(rupee(targetPriceInr), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Unused Balance Credited', style: TextStyle(fontSize: 12.5, color: ThaliColors.greenDark)),
+                                Text('- ${rupee(residualInr)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.greenDark)),
+                              ],
+                            ),
+                            if (upgradeFeeInr > 0) ...[
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Upgrade Platform Charge', style: TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                                  Text('+ ${rupee(upgradeFeeInr)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                ],
+                              ),
+                            ],
+                            const Divider(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Net Payable Now', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                Text(
+                                  rupee(payableInr),
+                                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ThaliColors.primary),
+                                ),
+                              ],
                             ),
                           ],
                         ),

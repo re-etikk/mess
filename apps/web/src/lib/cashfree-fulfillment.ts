@@ -4,6 +4,8 @@ import { addPartnerNotification } from './partner-notifications';
 import { sendCustomerInvoiceEmail } from './notifications';
 import { cashfreeOrderStore, type PendingCashfreeOrderMeta } from './cashfree';
 import { recordPromoRedemption } from './promo-engine';
+import { ensurePlanSlotsLinked } from './auth-session';
+import { normalizeSubscriptionStart } from './ist-date';
 
 export interface FulfillCashfreeOrderInput {
   orderId: string;
@@ -119,8 +121,8 @@ export async function fulfillCashfreePaidOrder(
           .maybeSingle();
 
         if (currentSub) {
-          const requestedStart = currentSub.starts_at ? new Date(currentSub.starts_at) : now;
-          const effectiveStart = requestedStart.getTime() > now.getTime() ? requestedStart : now;
+          const isUpgrade = purpose === 'plan_upgrade';
+          const effectiveStart = isUpgrade ? now : normalizeSubscriptionStart(currentSub.starts_at, now);
           const effectiveExpires = new Date(effectiveStart.getTime() + durationDays * 24 * 60 * 60 * 1000);
           const { data: updated } = await admin
             .from('subscriptions')
@@ -136,6 +138,7 @@ export async function fulfillCashfreePaidOrder(
             .select('*')
             .single();
           if (updated) activatedSub = updated;
+          if (providerId) await ensurePlanSlotsLinked(admin, providerId);
         }
       } catch (err) {
         console.warn('DB error activating Cashfree subscription:', err);
@@ -145,8 +148,7 @@ export async function fulfillCashfreePaidOrder(
     // 2. Activate in platformStore
     const storeSub = platformStore.subscriptions.get(subscriptionId);
     if (storeSub) {
-      const requestedStart = storeSub.starts_at ? new Date(storeSub.starts_at) : now;
-      const effectiveStart = requestedStart.getTime() > now.getTime() ? requestedStart : now;
+      const effectiveStart = purpose === 'plan_upgrade' ? now : normalizeSubscriptionStart(storeSub.starts_at, now);
       const effectiveExpires = new Date(effectiveStart.getTime() + durationDays * 24 * 60 * 60 * 1000);
       storeSub.status = 'active';
       storeSub.starts_at = effectiveStart.toISOString();
@@ -171,7 +173,13 @@ export async function fulfillCashfreePaidOrder(
       }
       if (admin) {
         try {
-          await admin.from('subscriptions').update({ status: 'cancelled' }).eq('id', upgradeFromId);
+          const updOld = await admin
+            .from('subscriptions')
+            .update({ status: 'cancelled', replaced_by_subscription_id: subscriptionId })
+            .eq('id', upgradeFromId);
+          if (updOld.error) {
+            await admin.from('subscriptions').update({ status: 'cancelled' }).eq('id', upgradeFromId);
+          }
         } catch {}
       }
     }
@@ -258,19 +266,22 @@ export async function fulfillCashfreePaidOrder(
         if (provRow?.display_name) resolvedProviderName = provRow.display_name;
       } catch {}
     }
-    await sendCustomerInvoiceEmail({
-      to: recipientEmail,
-      customerName,
-      providerName: resolvedProviderName,
-      planName,
-      subscriptionId: subscriptionId || input.orderId,
-      amountInr,
-      paymentMode: 'cashfree_online',
-      paymentStatus: 'Paid & Active',
-      startsAtIso: now.toISOString(),
-      expiresAtIso: (activatedSub?.expires_at as string) || new Date(now.getTime() + 30 * 86400000).toISOString(),
-      transactionRef: input.cfPaymentId || input.orderId,
-    }).catch(() => null);
+    await Promise.race([
+      sendCustomerInvoiceEmail({
+        to: recipientEmail,
+        customerName,
+        providerName: resolvedProviderName,
+        planName,
+        subscriptionId: subscriptionId || input.orderId,
+        amountInr,
+        paymentMode: 'cashfree_online',
+        paymentStatus: 'Paid & Active',
+        startsAtIso: now.toISOString(),
+        expiresAtIso: (activatedSub?.expires_at as string) || new Date(now.getTime() + 30 * 86400000).toISOString(),
+        transactionRef: input.cfPaymentId || input.orderId,
+      }).catch(() => null),
+      new Promise((r) => setTimeout(r, 2500)),
+    ]);
   }
 
   return {

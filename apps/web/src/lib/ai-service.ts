@@ -113,6 +113,20 @@ export interface ChurnAlert {
   days_since_last_scan: number | null;
 }
 
+export interface DailyTrendPoint {
+  date: string;
+  label: string;
+  plates_served: number;
+  estimated_revenue_inr: number;
+}
+
+export interface PlanMixSummary {
+  early_plan_count: number;
+  premium_flex_count: number;
+  single_meal_count: number;
+  total_active: number;
+}
+
 export function computeKitchenForecast({
   subscriptions,
   eventsToday,
@@ -134,6 +148,8 @@ export function computeKitchenForecast({
   total_skipped: number;
   total_waste_saved_inr: number;
   churn_alerts: ChurnAlert[];
+  daily_trend: DailyTrendPoint[];
+  plan_mix: PlanMixSummary;
 } {
   const dowJs = new Date(`${targetDateStr}T12:00:00+05:30`).getUTCDay();
   const dow1To7 = dowJs === 0 ? 7 : dowJs;
@@ -270,6 +286,58 @@ export function computeKitchenForecast({
     }
   }
 
+  const dayCounts = new Map<string, number>();
+  for (const r of redemptionsLast28Days) {
+    let dayKey = '';
+    if (typeof r?.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(r.date)) {
+      dayKey = r.date.slice(0, 10);
+    } else {
+      const booking = Array.isArray(r?.meal_bookings) ? r.meal_bookings[0] : r?.meal_bookings;
+      if (typeof booking?.service_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(booking.service_date)) {
+        dayKey = booking.service_date.slice(0, 10);
+      } else if (r?.redeemed_at) {
+        const dt = new Date(r.redeemed_at);
+        if (!Number.isNaN(dt.getTime())) {
+          dayKey = new Date(dt.getTime() + 19800000).toISOString().slice(0, 10);
+        }
+      }
+    }
+    if (dayKey) dayCounts.set(dayKey, (dayCounts.get(dayKey) ?? 0) + 1);
+  }
+
+  const baseNoonMs = Date.parse(`${targetDateStr}T12:00:00Z`);
+  const dailyTrend: DailyTrendPoint[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const dt = new Date((Number.isNaN(baseNoonMs) ? Date.now() : baseNoonMs) - offset * 86400000);
+    const dateKey = dt.toISOString().slice(0, 10);
+    const label = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(
+      new Date(`${dateKey}T12:00:00+05:30`)
+    );
+    const platesServed = dayCounts.get(dateKey) ?? 0;
+    dailyTrend.push({
+      date: dateKey,
+      label,
+      plates_served: platesServed,
+      estimated_revenue_inr: Math.round(platesServed * avgMealPriceInr),
+    });
+  }
+
+  let earlyPlanCount = 0;
+  let premiumFlexCount = 0;
+  let singleMealCount = 0;
+  for (const s of subscriptions) {
+    if (s.status !== 'active') continue;
+    const planType = String(s.plan_type_snapshot || s.plan_type || 'fixed_period').toLowerCase();
+    const isSingle = Number(s.duration_days || 0) === 1 || (planType === 'meal_credits' && Number(s.initial_meal_credits || 0) === 1);
+    if (isSingle) {
+      singleMealCount += 1;
+    } else if (planType === 'meal_credits') {
+      premiumFlexCount += 1;
+    } else {
+      earlyPlanCount += 1;
+    }
+  }
+
   return {
     date: targetDateStr,
     slots,
@@ -277,6 +345,13 @@ export function computeKitchenForecast({
     total_skipped: slots.reduce((acc, s) => acc + s.skipped_today, 0),
     total_waste_saved_inr: slots.reduce((acc, s) => acc + s.estimated_waste_saved_inr, 0),
     churn_alerts: churnAlerts.slice(0, 10),
+    daily_trend: dailyTrend,
+    plan_mix: {
+      early_plan_count: earlyPlanCount,
+      premium_flex_count: premiumFlexCount,
+      single_meal_count: singleMealCount,
+      total_active: earlyPlanCount + premiumFlexCount + singleMealCount,
+    },
   };
 }
 

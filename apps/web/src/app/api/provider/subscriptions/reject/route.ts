@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = getAdminClient();
+    let updatedInDb = false;
     let dbCustomerId = '';
     let dbPlanName = 'Meal Pass';
     if (admin) {
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
         if (subRow) {
           dbCustomerId = subRow.customer_id || '';
           dbPlanName = subRow.plan_name_snapshot || dbPlanName;
-          await admin
+          const { error: rejErr } = await admin
             .from('subscriptions')
             .update({
               status: 'cancelled',
@@ -52,6 +53,14 @@ export async function POST(req: NextRequest) {
             .eq('id', subscriptionId)
             .eq('provider_id', providerId)
             .eq('status', 'pending_payment');
+
+          if (rejErr) {
+            return NextResponse.json(
+              { success: false, error: 'Could not decline payment request in database.' },
+              { status: 500 }
+            );
+          }
+          updatedInDb = true;
 
           if (dbCustomerId) {
             await admin
@@ -73,6 +82,9 @@ export async function POST(req: NextRequest) {
 
     const storeSub = platformStore.subscriptions.get(subscriptionId);
     if (storeSub) {
+      if (!updatedInDb && storeSub.provider_id !== providerId) {
+        return NextResponse.json({ success: false, error: 'Subscription belongs to another kitchen.' }, { status: 403 });
+      }
       storeSub.status = 'cancelled';
       platformStore.subscriptions.set(subscriptionId, storeSub);
 
@@ -86,6 +98,10 @@ export async function POST(req: NextRequest) {
         is_read: false,
         created_at: new Date().toISOString(),
       });
+    }
+
+    if (!updatedInDb && !storeSub) {
+      return NextResponse.json({ success: false, error: 'Pending subscription not found.' }, { status: 404 });
     }
 
     return NextResponse.json({

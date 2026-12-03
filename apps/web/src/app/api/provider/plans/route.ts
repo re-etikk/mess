@@ -302,6 +302,10 @@ export async function POST(req: NextRequest) {
         await db.from('plan_meal_slots').insert(links);
       } catch {}
     }
+    const adminForLink = getAdminClient();
+    if (adminForLink) {
+      await ensurePlanSlotsLinked(adminForLink, input.provider_id);
+    }
 
     return NextResponse.json({ success: true, plan: newPlan ?? storePlan }, { status: 201 });
   } catch (error: any) {

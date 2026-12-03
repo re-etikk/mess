@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/localization/partner_strings.dart';
+import 'core/state/partner_prefs.dart';
 import 'core/theme/thali_partner_theme.dart';
 import 'core/widgets/partner_widgets.dart';
 import 'features/daily_qr_tab.dart';
@@ -21,6 +23,7 @@ void main() async {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
   ));
+  await PartnerPrefs.instance.load();
   final savedSession = await ProviderApiService.loadSavedSession();
   bool hasSeenAd = false;
   try {
@@ -64,51 +67,56 @@ class _MessProviderAppState extends State<MessProviderApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Thali Partner',
-      debugShowCheckedModeBanner: false,
-      navigatorKey: appNavigatorKey,
-      theme: ThaliPartnerTheme.light,
-      home: _showSplash
-          ? const _PartnerSplashScreen()
-          : (_session != null
-              ? ProviderShell(
-                  session: _session!,
-                  onSessionUpdated: (updated) {
-                    ProviderApiService.saveSession(updated);
-                    if (mounted) setState(() => _session = updated);
-                  },
-                  onSignOut: () async {
-                    await ProviderApiService.clearSession();
-                    if (mounted) setState(() => _session = null);
-                  },
-                )
-              : (!_hasSeenAd
-                  ? ProviderAdOnboardingScreen(
-                      onSignIn: _markAdSeen,
-                      onRegister: () {
-                        _markAdSeen();
-                        appNavigatorKey.currentState?.push(
-                          partnerRoute(
-                            ProviderOnboardingScreen(
-                              onComplete: (s) => setState(() => _session = s),
+    return AnimatedBuilder(
+      animation: PartnerPrefs.instance,
+      builder: (context, _) => MaterialApp(
+        title: 'Thali Partner',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: appNavigatorKey,
+        themeMode: PartnerPrefs.instance.themeMode,
+        theme: ThaliPartnerTheme.light,
+        darkTheme: ThaliPartnerTheme.dark,
+        home: _showSplash
+            ? const _PartnerSplashScreen()
+            : (_session != null
+                ? ProviderShell(
+                    session: _session!,
+                    onSessionUpdated: (updated) {
+                      ProviderApiService.saveSession(updated);
+                      if (mounted) setState(() => _session = updated);
+                    },
+                    onSignOut: () async {
+                      await ProviderApiService.clearSession();
+                      if (mounted) setState(() => _session = null);
+                    },
+                  )
+                : (!_hasSeenAd
+                    ? ProviderAdOnboardingScreen(
+                        onSignIn: _markAdSeen,
+                        onRegister: () {
+                          _markAdSeen();
+                          appNavigatorKey.currentState?.push(
+                            partnerRoute(
+                              ProviderOnboardingScreen(
+                                onComplete: (s) => setState(() => _session = s),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    )
-                  : ProviderLoginScreen(
-                      onLoginSuccess: (s) => setState(() => _session = s),
-                      onRegister: () {
-                        appNavigatorKey.currentState?.push(
-                          partnerRoute(
-                            ProviderOnboardingScreen(
-                              onComplete: (s) => setState(() => _session = s),
+                          );
+                        },
+                      )
+                    : ProviderLoginScreen(
+                        onLoginSuccess: (s) => setState(() => _session = s),
+                        onRegister: () {
+                          appNavigatorKey.currentState?.push(
+                            partnerRoute(
+                              ProviderOnboardingScreen(
+                                onComplete: (s) => setState(() => _session = s),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ))),
+                          );
+                        },
+                      ))),
+      ),
     );
   }
 }
@@ -179,8 +187,12 @@ class _ProviderShellState extends State<ProviderShell> {
       DailyQrTab(session: widget.session),
     ];
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final loc = PartnerPrefs.instance.localeCode;
+
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           IndexedStack(index: _tab, children: pages),
@@ -194,18 +206,18 @@ class _ProviderShellState extends State<ProviderShell> {
                 height: 64,
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: ThaliColors.card,
+                  color: theme.cardColor,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: ThaliColors.stroke),
+                  border: Border.all(color: isDark ? theme.dividerColor : ThaliColors.stroke),
                   boxShadow: const [
                     BoxShadow(color: Color(0x1418181B), blurRadius: 20, offset: Offset(0, 6)),
                   ],
                 ),
                 child: Row(
                   children: [
-                    _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-                    _navItem(1, Icons.restaurant_menu_outlined, Icons.restaurant_menu_rounded, 'Menu'),
-                    _navItem(2, Icons.card_membership_outlined, Icons.card_membership_rounded, 'Plans'),
+                    _navItem(0, Icons.home_outlined, Icons.home_rounded, PartnerStrings.get('overview', loc)),
+                    _navItem(1, Icons.restaurant_menu_outlined, Icons.restaurant_menu_rounded, PartnerStrings.get('menu', loc)),
+                    _navItem(2, Icons.card_membership_outlined, Icons.card_membership_rounded, PartnerStrings.get('plans', loc)),
                     _navItem(3, Icons.qr_code_2_outlined, Icons.qr_code_2_rounded, 'Check-In'),
                   ],
                 ),

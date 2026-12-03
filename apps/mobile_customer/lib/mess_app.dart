@@ -19,17 +19,22 @@ class MessApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStateScope(
       notifier: appState,
-      child: MaterialApp(
-        title: 'Thali',
-        debugShowCheckedModeBanner: false,
-        theme: ThaliTheme.light,
-        home: SplashScreen(
-          nextScreen: hasSeenOnboarding ? const MessRootGate() : const AdOnboardingScreen(),
+      child: AnimatedBuilder(
+        animation: appState,
+        builder: (context, _) => MaterialApp(
+          title: 'Thali',
+          debugShowCheckedModeBanner: false,
+          themeMode: appState.themeMode,
+          theme: ThaliTheme.light,
+          darkTheme: ThaliTheme.dark,
+          home: SplashScreen(
+            nextScreen: hasSeenOnboarding ? const MessRootGate() : const AdOnboardingScreen(),
+          ),
+          onGenerateRoute: (settings) {
+            if (settings.name == '/login') return messRoute(const LoginScreen());
+            return null;
+          },
         ),
-        onGenerateRoute: (settings) {
-          if (settings.name == '/login') return messRoute(const LoginScreen());
-          return null;
-        },
       ),
     );
   }

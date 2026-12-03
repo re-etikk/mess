@@ -27,10 +27,30 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
 
   static const _days = ['Daily', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  static String _todayWeekdayName() {
+    const map = {
+      1: 'Monday',
+      2: 'Tuesday',
+      3: 'Wednesday',
+      4: 'Thursday',
+      5: 'Friday',
+      6: 'Saturday',
+      7: 'Sunday',
+    };
+    return map[DateTime.now().weekday] ?? 'Daily';
+  }
+
+  static String _todayBannerLabel() {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final now = DateTime.now();
+    return "${_todayWeekdayName().toUpperCase()}, ${now.day} ${months[now.month - 1].toUpperCase()}";
+  }
+
   @override
   void initState() {
     super.initState();
     _provider = widget.provider;
+    _selectedDay = _todayWeekdayName();
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppStateScope.of(context).setSelectedProvider(_provider.id);
@@ -165,8 +185,16 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                       const SizedBox(width: 12),
                       Expanded(
                         child: MessActionButton(
-                          label: unitTotal > 0 ? 'Add ${slot.name.toLowerCase()} ₹${unitTotal * qty}' : 'Add ${slot.name.toLowerCase()}',
+                          label: unitTotal > 0 ? 'Add ${slot.name.toLowerCase()} · ₹${unitTotal * qty}' : 'Select Plan to Unlock',
                           onPressed: () {
+                            if (unitTotal <= 0) {
+                              Navigator.pop(ctx);
+                              Navigator.push(
+                                context,
+                                messRoute(CreateSubscriptionScreen(provider: _provider, forceSubscriptionMode: true)),
+                              );
+                              return;
+                            }
                             appState.setMealSelection(CartMealSelection(
                               slotId: slot.id,
                               slotLabel: slot.name,
@@ -429,8 +457,13 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                 top: false,
                 child: Builder(
                   builder: (_) {
-                    final cartTotal = appState.mealCart.values.fold<int>(0, (s, e) => s + e.total);
-                    final hasPaidSingleOrder = cartCount > 0 && cartTotal > 0;
+                    final paidCartEntries = appState.mealCart.values.where((e) => e.total > 0).toList();
+                    final paidCartCount = paidCartEntries.fold<int>(0, (s, e) => s + e.quantity);
+                    final cartTotal = paidCartEntries.fold<int>(0, (s, e) => s + e.total);
+                    final hasPaidSingleOrder = paidCartCount > 0 && cartTotal > 0;
+                    final cheapestPlanPrice = _provider.plans.isNotEmpty
+                        ? _provider.plans.map((p) => p.price).reduce((a, b) => a < b ? a : b)
+                        : null;
                     return GestureDetector(
                       onTap: () {
                         Navigator.push(
@@ -454,13 +487,15 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                           children: [
                             Text(
                               hasPaidSingleOrder
-                                  ? '$cartCount Meal${cartCount == 1 ? '' : 's'} · ₹$cartTotal'
-                                  : (cartCount > 0 ? '$cartCount Slot${cartCount == 1 ? '' : 's'} Selected' : 'Monthly & Weekly Plans'),
-                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                  ? '$paidCartCount Meal${paidCartCount == 1 ? '' : 's'} Today · ₹$cartTotal'
+                                  : (cheapestPlanPrice != null
+                                      ? 'Early & Premium Passes · From ₹$cheapestPlanPrice'
+                                      : 'Early & Premium Passes'),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
                             ),
                             const Spacer(),
                             Text(
-                              hasPaidSingleOrder ? 'Order Now' : 'Subscribe',
+                              hasPaidSingleOrder ? 'Order Today' : 'Choose Pass',
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
                             ),
                             const SizedBox(width: 4),
@@ -486,7 +521,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
   }
 
   Widget _buildOrderTab(appState) {
-    if (_provider.mealSlots.isEmpty) {
+    if (_provider.mealSlots.isEmpty && _provider.plans.isEmpty) {
       return RefreshIndicator(
         color: ThaliColors.primary,
         onRefresh: _refreshAll,
@@ -500,165 +535,344 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
         ),
       );
     }
+
+    final singleRefInr = _provider.startingMealPrice ?? 80;
+    final plans = List<MealPlan>.from(_provider.plans)
+      ..sort((a, b) => a.price.compareTo(b.price));
+
     return RefreshIndicator(
       color: ThaliColors.primary,
       onRefresh: _refreshAll,
-      child: ListView.builder(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 92),
-        itemCount: _provider.mealSlots.length,
-        itemBuilder: (_, i) {
-          final slot = _provider.mealSlots[i];
-          final expanded = _expandedSlots.contains(slot.id);
-          final cartItem = appState.mealCart[slot.id];
-          final hasExtras = slot.items.any((x) => x.kind != FoodItemKind.included);
-          final priceDisplay = (slot.startingPrice != null && slot.startingPrice! > 0) ? slot.startingPrice : null;
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 108),
+        children: [
+          // Today's Day Menu Banner
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: ThaliColors.primarySoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: ThaliColors.primary.withValues(alpha: 0.28)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.today_rounded, size: 18, color: ThaliColors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "TODAY'S MENU · ${_todayBannerLabel()}",
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark, letterSpacing: 0.4),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Order a single plate for today — or switch to an Early / Premium pass to save up to 25%.',
+                        style: TextStyle(fontSize: 11.5, color: ThaliColors.body),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: CardSurface(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () => setState(() {
-                      if (expanded) {
-                        _expandedSlots.remove(slot.id);
-                      } else {
-                        _expandedSlots.add(slot.id);
-                      }
-                    }),
+          // Today's Slots
+          for (final slot in _provider.mealSlots) ...[
+            Builder(builder: (_) {
+              final expanded = _expandedSlots.contains(slot.id);
+              final cartItem = appState.mealCart[slot.id];
+              final hasExtras = slot.items.any((x) => x.kind != FoodItemKind.included);
+              final priceDisplay = (slot.startingPrice != null && slot.startingPrice! > 0) ? slot.startingPrice : null;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: CardSurface(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        onTap: () => setState(() {
+                          if (expanded) {
+                            _expandedSlots.remove(slot.id);
+                          } else {
+                            _expandedSlots.add(slot.id);
+                          }
+                        }),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(slot.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                                      if (!slot.enabled) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                          decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(6)),
+                                          child: const Text('Closed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ThaliColors.muted)),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  Text(
+                                    '${_provider.supportsDelivery ? 'Delivers' : 'Pickup'} between ${slot.timeLabel}',
+                                    style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: ThaliColors.ink),
+                          ],
+                        ),
+                      ),
+                      if (expanded) ...[
+                        const SizedBox(height: 10),
+                        const Divider(),
+                        const SizedBox(height: 10),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      VegIndicator(isVeg: !_provider.dietaryTypes.contains('non_vegetarian')),
+                                      const SizedBox(width: 6),
+                                      Text("${_todayWeekdayName().substring(0, 3)}'s ${slot.name}", style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(slot.menuSummary, style: const TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                                  const SizedBox(height: 6),
+                                  if (priceDisplay != null)
+                                    Text(
+                                      '₹$priceDisplay / plate today',
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                                    )
+                                  else
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: ThaliColors.amberSoft,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: ThaliColors.amberBorder),
+                                      ),
+                                      child: const Text(
+                                        'Included in Early & Premium Passes',
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ThaliColors.amberDark),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              children: [
+                                if (priceDisplay == null)
+                                  InkWell(
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      messRoute(CreateSubscriptionScreen(provider: _provider, forceSubscriptionMode: true)),
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: ThaliColors.primarySoft,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: ThaliColors.primary),
+                                      ),
+                                      child: const Text('Pass Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ThaliColors.primaryDark)),
+                                    ),
+                                  )
+                                else if (cartItem == null)
+                                  InkWell(
+                                    onTap: () {
+                                      if (hasExtras) {
+                                        _openCustomizeSheet(slot);
+                                      } else {
+                                        appState.setMealSelection(CartMealSelection(
+                                          slotId: slot.id,
+                                          slotLabel: slot.name,
+                                          basePrice: priceDisplay,
+                                          quantity: 1,
+                                          addOns: const {},
+                                          preferredWindow: slot.timeLabel,
+                                        ));
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                                      decoration: BoxDecoration(color: ThaliColors.primary, borderRadius: BorderRadius.circular(10)),
+                                      child: const Text('Add +', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: ThaliColors.primarySoft,
+                                      border: Border.all(color: ThaliColors.primary),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        InkWell(
+                                          onTap: () => appState.adjustMealQuantity(slot.id, -1),
+                                          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.remove_rounded, size: 16, color: ThaliColors.primary)),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                                          child: Text('${cartItem.quantity}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
+                                        ),
+                                        InkWell(
+                                          onTap: () => appState.adjustMealQuantity(slot.id, 1),
+                                          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.add_rounded, size: 16, color: ThaliColors.primary)),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (hasExtras && priceDisplay != null)
+                                  GestureDetector(
+                                    onTap: () => _openCustomizeSheet(slot),
+                                    child: const Padding(
+                                      padding: EdgeInsets.only(top: 4),
+                                      child: Text('Customisable', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: ThaliColors.primary)),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ],
+
+          // Smart Plans Conversion Section
+          if (plans.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Early & Premium Meal Passes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                      Text('Skip daily checkout & unlock lower per-meal pricing', style: TextStyle(fontSize: 12, color: ThaliColors.muted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final plan in plans)
+              Builder(builder: (_) {
+                final isPremium = plan.type == SubscriptionType.mealTracker;
+                final perMeal = plan.effectivePerMealInr;
+                final savesPerMeal = (perMeal != null && singleRefInr > perMeal) ? (singleRefInr - perMeal) : 0;
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: CardSurface(
+                    onTap: () => Navigator.push(
+                      context,
+                      messRoute(
+                        CreateSubscriptionScreen(
+                          provider: _provider,
+                          forceSubscriptionMode: true,
+                          initialPlan: plan,
+                        ),
+                      ),
+                    ),
+                    borderColor: isPremium ? ThaliColors.amberBorder : ThaliColors.stroke,
+                    padding: const EdgeInsets.all(14),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Text(slot.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
-                                  if (!slot.enabled) ...[
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                      decoration: BoxDecoration(color: ThaliColors.subtle, borderRadius: BorderRadius.circular(6)),
-                                      child: const Text('Closed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ThaliColors.muted)),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isPremium ? ThaliColors.amberSoft : ThaliColors.primarySoft,
+                                      borderRadius: BorderRadius.circular(6),
                                     ),
-                                  ],
+                                    child: Text(
+                                      plan.tierDisplayName.toUpperCase(),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: isPremium ? ThaliColors.amberDark : ThaliColors.primaryDark,
+                                      ),
+                                    ),
+                                  ),
+                                  if (savesPerMeal > 0)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: ThaliColors.greenSoft,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'Save ₹$savesPerMeal/meal',
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: ThaliColors.greenDark),
+                                      ),
+                                    ),
                                 ],
                               ),
+                              const SizedBox(height: 6),
+                              Text(plan.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+                              const SizedBox(height: 2),
                               Text(
-                                '${_provider.supportsDelivery ? 'Delivers' : 'Pickup'} between ${slot.timeLabel}',
-                                style: const TextStyle(fontSize: 11.5, color: ThaliColors.muted),
+                                '${plan.durationLabel}${plan.includedMeals != null ? ' · ${plan.includedMeals} meals rollover' : ' · Daily schedule'} · ${plan.tierTagline}',
+                                style: const TextStyle(fontSize: 12, color: ThaliColors.muted),
                               ),
                             ],
                           ),
                         ),
-                        Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: ThaliColors.ink),
-                      ],
-                    ),
-                  ),
-                if (expanded) ...[
-                  const SizedBox(height: 10),
-                  const Divider(),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Row(
-                              children: [
-                                VegIndicator(isVeg: !_provider.dietaryTypes.contains('non_vegetarian')),
-                                const SizedBox(width: 6),
-                                Text(slot.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(slot.menuSummary, style: const TextStyle(fontSize: 12.5, color: ThaliColors.body)),
+                            Text('₹${plan.price}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
+                            if (perMeal != null)
+                              Text('~₹$perMeal/meal', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ThaliColors.muted)),
                             const SizedBox(height: 6),
-                            Text(
-                              priceDisplay != null ? '₹$priceDisplay/meal' : 'Included in Plans',
-                              style: TextStyle(
-                                fontSize: priceDisplay != null ? 14 : 12,
-                                fontWeight: FontWeight.w800,
-                                color: priceDisplay != null ? ThaliColors.ink : ThaliColors.primary,
-                              ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(color: ThaliColors.ink, borderRadius: BorderRadius.circular(8)),
+                              child: const Text('Select >', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        children: [
-                          if (cartItem == null)
-                            InkWell(
-                              onTap: () {
-                                if (hasExtras) {
-                                  _openCustomizeSheet(slot);
-                                } else {
-                                  appState.setMealSelection(CartMealSelection(
-                                    slotId: slot.id,
-                                    slotLabel: slot.name,
-                                    basePrice: priceDisplay ?? 0,
-                                    quantity: 1,
-                                    addOns: const {},
-                                    preferredWindow: slot.timeLabel,
-                                  ));
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                                decoration: BoxDecoration(color: ThaliColors.primary, borderRadius: BorderRadius.circular(10)),
-                                child: const Text('Add +', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
-                              ),
-                            )
-                          else
-                            Container(
-                              decoration: BoxDecoration(
-                                color: ThaliColors.primarySoft,
-                                border: Border.all(color: ThaliColors.primary),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  InkWell(
-                                    onTap: () => appState.adjustMealQuantity(slot.id, -1),
-                                    child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.remove_rounded, size: 16, color: ThaliColors.primary)),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                                    child: Text('${cartItem.quantity}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ThaliColors.primary)),
-                                  ),
-                                  InkWell(
-                                    onTap: () => appState.adjustMealQuantity(slot.id, 1),
-                                    child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.add_rounded, size: 16, color: ThaliColors.primary)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (hasExtras)
-                            GestureDetector(
-                              onTap: () => _openCustomizeSheet(slot),
-                              child: const Padding(
-                                padding: EdgeInsets.only(top: 4),
-                                child: Text('Customisable', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: ThaliColors.primary)),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
+                );
+              }),
+          ],
+        ],
       ),
     );
   }

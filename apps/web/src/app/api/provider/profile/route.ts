@@ -7,6 +7,7 @@ import {
   publicErrorMessage,
   timingSafeStringEqual,
 } from '@/lib/auth-session';
+import { geocodeAddressText } from '@/lib/geocoding';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -193,6 +194,21 @@ export async function POST(req: NextRequest) {
   if (typeof body.address_line1 === 'string') updates.address_line1 = body.address_line1.trim();
   if (typeof body.locality === 'string') updates.locality = body.locality.trim();
   if (typeof body.city === 'string') updates.city = body.city.trim();
+  if (typeof body.latitude === 'number' && Number.isFinite(body.latitude)) updates.latitude = body.latitude;
+  if (typeof body.longitude === 'number' && Number.isFinite(body.longitude)) updates.longitude = body.longitude;
+  if (
+    (updates.latitude == null || updates.longitude == null) &&
+    (typeof body.address_line1 === 'string' || typeof body.locality === 'string' || typeof body.city === 'string')
+  ) {
+    const geoQuery = [body.address_line1, body.locality, body.city].filter(Boolean).join(', ');
+    if (geoQuery.trim()) {
+      const geo = await geocodeAddressText(geoQuery).catch(() => null);
+      if (geo?.latitude != null && geo?.longitude != null) {
+        updates.latitude = geo.latitude;
+        updates.longitude = geo.longitude;
+      }
+    }
+  }
   if (typeof body.supports_delivery === 'boolean') updates.supports_delivery = body.supports_delivery;
   if (typeof body.supports_pickup === 'boolean') updates.supports_pickup = body.supports_pickup;
   if (typeof body.allows_takeaway === 'boolean') updates.allows_takeaway = body.allows_takeaway;

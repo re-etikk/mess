@@ -171,10 +171,12 @@ class MessActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final disabled = onPressed == null || loading;
     final bg = secondary
-        ? ThaliColors.card
-        : (disabled ? ThaliColors.subtle : (color ?? ThaliColors.primary));
+        ? theme.cardColor
+        : (disabled ? (isDark ? theme.colorScheme.surfaceContainerHighest : ThaliColors.subtle) : (color ?? ThaliColors.primary));
     final fg = secondary
         ? (disabled ? ThaliColors.hint : (color ?? ThaliColors.primary))
         : (disabled ? ThaliColors.hint : Colors.white);
@@ -225,7 +227,7 @@ class CardSurface extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(14),
     this.onTap,
-    this.color = ThaliColors.card,
+    this.color,
     this.borderColor,
     this.radius = 14,
   });
@@ -233,18 +235,21 @@ class CardSurface extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final Color? borderColor;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final resolvedBg = color ?? theme.cardColor;
+    final resolvedStroke = borderColor ?? (theme.brightness == Brightness.dark ? theme.dividerColor : ThaliColors.stroke);
     final container = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: resolvedBg,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor ?? ThaliColors.stroke),
+        border: Border.all(color: resolvedStroke),
       ),
       child: child,
     );

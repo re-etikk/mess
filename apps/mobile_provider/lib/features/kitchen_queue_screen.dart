@@ -438,8 +438,6 @@ class _KitchenQueueScreenState extends State<KitchenQueueScreen> {
                 item.packagingPreference == 'disposable' ? 'Disposable Container' : 'Reusable Tiffin',
                 Icons.inventory_2_outlined,
               ),
-              if (item.riderName.isNotEmpty)
-                _tag('Rider: ${item.riderName}', Icons.person_pin_circle_outlined),
               if (item.customerPhone.isNotEmpty)
                 GestureDetector(
                   onTap: () => _callCustomer(item.customerPhone),

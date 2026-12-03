@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/thali_partner_theme.dart';
@@ -118,15 +119,17 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
         ? '${m!.locality}${m.city.isNotEmpty ? ', ${m.city}' : ''}'
         : (widget.session.locality.isNotEmpty ? widget.session.locality : widget.session.email);
 
+    final theme = Theme.of(context);
+    final inkColor = theme.colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: ThaliColors.scaffold,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             // Behance Clean Partner Top Header
             Container(
-              color: ThaliColors.card,
+              color: theme.cardColor,
               padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
               child: Row(
                 children: [
@@ -140,7 +143,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                           widget.session.businessName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ThaliColors.ink),
+                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: inkColor),
                         ),
                         Text(
                           localityLabel,
@@ -380,6 +383,10 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
 
                     if (_forecast != null) ...[
                       _buildAiForecastCard(_forecast!),
+                      const SizedBox(height: 12),
+                      _buildTrendChart(_forecast!),
+                      const SizedBox(height: 12),
+                      _buildPlanMixPie(_forecast!),
                       const SizedBox(height: 16),
                     ],
 
@@ -656,6 +663,183 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
     );
   }
 
+  Widget _buildTrendChart(Map<String, dynamic> f) {
+    final trend = ((f['daily_trend'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    if (trend.isEmpty) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    final inkColor = theme.colorScheme.onSurface;
+    final maxY = trend.fold<double>(0, (m, t) {
+      final v = (t['plates_served'] as num?)?.toDouble() ?? 0;
+      return v > m ? v : m;
+    });
+    final double ceiling = (maxY * 1.3).ceilToDouble().clamp(5.0, 999.0).toDouble();
+
+    return CardSurface(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.trending_up_rounded, size: 16, color: ThaliColors.primary),
+              const SizedBox(width: 6),
+              Text(
+                '7-Day Check-in Trend',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: inkColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 150,
+            child: BarChart(
+              BarChartData(
+                maxY: ceiling,
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipColor: (_) => ThaliColors.ink,
+                    tooltipPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    tooltipRoundedRadius: 8,
+                    getTooltipItem: (group, gIdx, rod, rIdx) {
+                      final idx = group.x.toInt();
+                      if (idx < 0 || idx >= trend.length) return null;
+                      final t = trend[idx];
+                      return BarTooltipItem(
+                        '${t['label']}: ${t['plates_served']} plates\n${rupee((t['estimated_revenue_inr'] as num?)?.toInt() ?? 0)}',
+                        const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                      );
+                    },
+                  ),
+                ),
+                titlesData: FlTitlesData(
+                  show: true,
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 22,
+                      getTitlesWidget: (val, _) {
+                        final idx = val.toInt();
+                        if (idx < 0 || idx >= trend.length) return const SizedBox.shrink();
+                        return Text(
+                          trend[idx]['label']?.toString() ?? '',
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: ThaliColors.muted),
+                        );
+                      },
+                    ),
+                  ),
+                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                ),
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: (ceiling / 4).clamp(1.0, 999.0).toDouble(),
+                  getDrawingHorizontalLine: (v) => FlLine(
+                    color: ThaliColors.stroke,
+                    strokeWidth: 0.6,
+                    dashArray: [4, 4],
+                  ),
+                ),
+                borderData: FlBorderData(show: false),
+                barGroups: List.generate(trend.length, (i) {
+                  final v = (trend[i]['plates_served'] as num?)?.toDouble() ?? 0;
+                  final isToday = i == trend.length - 1;
+                  return BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: v,
+                        width: 18,
+                        color: isToday ? ThaliColors.primary : ThaliColors.primary.withValues(alpha: 0.45),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanMixPie(Map<String, dynamic> f) {
+    final mix = f['plan_mix'] as Map<String, dynamic>?;
+    if (mix == null || ((mix['total_active'] as num?) ?? 0) == 0) return const SizedBox.shrink();
+
+    final early = (mix['early_plan_count'] as num?)?.toInt() ?? 0;
+    final premium = (mix['premium_flex_count'] as num?)?.toInt() ?? 0;
+    final single = (mix['single_meal_count'] as num?)?.toInt() ?? 0;
+
+    final sections = <PieChartSectionData>[];
+    const earlyColor = Color(0xFF6930CA);
+    const premiumColor = Color(0xFFE85D36);
+    const singleColor = Color(0xFF3B82F6);
+
+    if (early > 0) {
+      sections.add(PieChartSectionData(
+        value: early.toDouble(), color: earlyColor, radius: 42,
+        title: '$early', titleStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+      ));
+    }
+    if (premium > 0) {
+      sections.add(PieChartSectionData(
+        value: premium.toDouble(), color: premiumColor, radius: 42,
+        title: '$premium', titleStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+      ));
+    }
+    if (single > 0) {
+      sections.add(PieChartSectionData(
+        value: single.toDouble(), color: singleColor, radius: 42,
+        title: '$single', titleStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+      ));
+    }
+
+    return CardSurface(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 100, height: 100,
+            child: PieChart(PieChartData(sections: sections, centerSpaceRadius: 18, sectionsSpace: 2)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Active Plan Mix', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+                const SizedBox(height: 10),
+                if (early > 0) _legendRow('Early Plan', early, earlyColor),
+                if (premium > 0) _legendRow('Premium Flex', premium, premiumColor),
+                if (single > 0) _legendRow('Single Meal', single, singleColor),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendRow(String label, int count, Color color) {
+    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? ThaliColors.body;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 8),
+          Text('$label ($count)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: bodyColor)),
+        ],
+      ),
+    );
+  }
+
   Widget _kpiCard({
     required String title,
     required String value,
@@ -663,6 +847,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
+    final inkColor = Theme.of(context).colorScheme.onSurface;
     return CardSurface(
       onTap: onTap,
       padding: const EdgeInsets.all(13),
@@ -677,7 +862,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: ThaliColors.ink)),
+          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
           const SizedBox(height: 2),
           Text(sub, style: const TextStyle(fontSize: 11, color: ThaliColors.muted)),
         ],

@@ -57,13 +57,14 @@ describe('Phase 1 AI/ML Engine & Mess Rider Workflows', () => {
   });
 
   it('computes accurate kitchen plate forecast & renewal churn alerts', () => {
+    const todayDateStr = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
     const res = computeKitchenForecast({
       subscriptions: [platformStore.subscriptions.get(subId)!],
       eventsToday: [
         { subscription_id: subId, slot: 'BREAKFAST', status: 'skipped' },
       ],
       redemptionsLast28Days: [],
-      targetDateStr: '2026-11-26',
+      targetDateStr: todayDateStr,
       supportsDelivery: true,
       avgMealPriceInr: 90,
     });

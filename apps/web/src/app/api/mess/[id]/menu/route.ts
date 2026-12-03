@@ -90,9 +90,22 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         });
         platformStore.providerStatuses.set(provider.id, isOpenToday);
 
-        const slots = (rawSlots ?? [])
-          .filter((s) => String(s.name || '').trim().toLowerCase() !== 'all')
-          .sort((a, b) => (SLOT_ORDER[String(a.name).toLowerCase()] ?? 99) - (SLOT_ORDER[String(b.name).toLowerCase()] ?? 99));
+        const dedupSlotMap = new Map<string, any>();
+        for (const s of rawSlots ?? []) {
+          const norm = String(s.name || '').trim().toLowerCase();
+          if (!norm || norm === 'all') continue;
+          const prev = dedupSlotMap.get(norm);
+          if (
+            !prev ||
+            (prev.active === false && s.active !== false) ||
+            (prev.single_meal_price_paise == null && s.single_meal_price_paise != null)
+          ) {
+            dedupSlotMap.set(norm, s);
+          }
+        }
+        const slots = Array.from(dedupSlotMap.values()).sort(
+          (a, b) => (SLOT_ORDER[String(a.name).toLowerCase()] ?? 99) - (SLOT_ORDER[String(b.name).toLowerCase()] ?? 99)
+        );
 
         let filteredItems = dbItems ?? [];
         if (dayFilter && dayFilter !== 'Daily') {
@@ -220,10 +233,13 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .map((sName) => {
         const m = platformStore.menus.get(`${providerId}_${keyDay}_${sName}`) || platformStore.menus.get(`${providerId}_Daily_${sName}`);
         if (!m) return null;
+        const storePaise = Number((m as any).single_meal_price_paise || 0);
         return {
           slot: sName,
           slot_id: `slot-${sName.toLowerCase()}`,
           enabled: true,
+          single_meal_price_paise: storePaise > 0 ? storePaise : null,
+          single_meal_price_inr: storePaise > 0 ? Math.round(storePaise / 100) : null,
           items_included: m.items_included || [],
           items_extra: (m.items_extra || []).map((e, i) => ({
             id: `ext-${i}`,

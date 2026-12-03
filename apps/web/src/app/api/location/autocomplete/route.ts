@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { sanitizePostgrestSearch } from '@/lib/auth-session';
+import { geocodePlaceId } from '@/lib/geocoding';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const input = searchParams.get('input')?.trim() || '';
+  const placeId = searchParams.get('place_id')?.trim() || '';
   const lat = searchParams.get('lat')?.trim();
   const lng = searchParams.get('lng')?.trim();
 
   const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+  // 0. Resolve exact coordinates + city/locality for a Google Place ID
+  if (placeId) {
+    const resolved = await geocodePlaceId(placeId);
+    if (resolved) {
+      return NextResponse.json({ success: true, address: resolved });
+    }
+    return NextResponse.json({ success: false, error: 'Unable to resolve coordinates for selected place.' }, { status: 404 });
+  }
 
   // 1. Reverse geocoding when lat/lng coordinates are passed
   if (lat && lng) {

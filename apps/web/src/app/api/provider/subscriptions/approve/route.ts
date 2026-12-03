@@ -3,6 +3,8 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
 import { requireProviderOwnership } from '@/lib/provider-auth';
 import { sendCustomerInvoiceEmail } from '@/lib/notifications';
+import { ensurePlanSlotsLinked } from '@/lib/auth-session';
+import { normalizeSubscriptionStart } from '@/lib/ist-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,11 +56,11 @@ export async function POST(req: NextRequest) {
           oldSubToUpgrade = currentSub.upgrade_from_subscription_id || null;
 
           const dur = currentSub.duration_days || 30;
-          const existingStart = currentSub.starts_at ? new Date(currentSub.starts_at) : null;
-          const effectiveStart = existingStart && existingStart.getTime() > now.getTime() ? existingStart : now;
+          const isUpgrade = Boolean(oldSubToUpgrade);
+          const effectiveStart = isUpgrade ? now : normalizeSubscriptionStart(currentSub.starts_at, now);
           const expiresAt = new Date(effectiveStart.getTime() + dur * 24 * 60 * 60 * 1000);
 
-          await admin
+          const { error: updErr } = await admin
             .from('subscriptions')
             .update({
               status: 'active',
@@ -66,11 +68,20 @@ export async function POST(req: NextRequest) {
               activated_at: now.toISOString(),
               payment_verified_at: now.toISOString(),
               expires_at: expiresAt.toISOString(),
-              remaining_meal_credits: currentSub.initial_meal_credits || null,
+              remaining_meal_credits: currentSub.initial_meal_credits ?? null,
             })
             .eq('id', subscriptionId)
-            .eq('provider_id', providerId);
+            .eq('provider_id', providerId)
+            .eq('status', 'pending_payment');
 
+          if (updErr) {
+            return NextResponse.json(
+              { success: false, error: 'Failed to activate subscription in database. Please retry.' },
+              { status: 500 }
+            );
+          }
+
+          await ensurePlanSlotsLinked(admin, providerId);
           updatedInDb = true;
         }
       } catch (e) {
@@ -85,8 +96,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'Subscription belongs to another kitchen.' }, { status: 403 });
       }
       storeSub.status = 'active';
-      const existingStart = storeSub.starts_at ? new Date(storeSub.starts_at) : null;
-      const effectiveStart = existingStart && existingStart.getTime() > now.getTime() ? existingStart : now;
+      oldSubToUpgrade = oldSubToUpgrade || (storeSub as any).upgrade_from_subscription_id || null;
+      const effectiveStart = oldSubToUpgrade ? now : normalizeSubscriptionStart(storeSub.starts_at, now);
       storeSub.starts_at = effectiveStart.toISOString();
       (storeSub as any).activated_at = now.toISOString();
       const dur = (storeSub as any).duration_days || (storeSub.plan_type === 'meal_credits' ? 45 : 30);
@@ -94,7 +105,6 @@ export async function POST(req: NextRequest) {
       if (storeSub.plan_type === 'meal_credits') {
         storeSub.remaining_meal_credits = storeSub.initial_meal_credits || 30;
       }
-      oldSubToUpgrade = oldSubToUpgrade || (storeSub as any).upgrade_from_subscription_id || null;
       approvedCustomerId = approvedCustomerId || storeSub.customer_id;
       approvedPlanName = storeSub.plan_name || approvedPlanName;
       platformStore.subscriptions.set(subscriptionId, storeSub);
@@ -144,21 +154,24 @@ export async function POST(req: NextRequest) {
           const { data: prof } = await admin.from('profiles').select('display_name,email').eq('id', subRow.customer_id).maybeSingle();
           const custEmail = prof?.email || storeSub?.customer_email || '';
           if (custEmail && custEmail.includes('@')) {
-            await sendCustomerInvoiceEmail({
-              to: custEmail,
-              customerName: prof?.display_name || storeSub?.customer_name || 'Subscriber',
-              providerName: provRow?.display_name || 'Thali Mess Kitchen',
-              planName: subRow.plan_name_snapshot || storeSub?.plan_name || 'Meal Pass',
-              subscriptionId,
-              amountInr: Number(subRow.price_paid_paise || 0) / 100,
-              discountInr: Number(subRow.discount_paise || 0) / 100,
-              promoCode: subRow.promo_code || undefined,
-              paymentMode: 'counter_cash',
-              paymentStatus: 'Cash Paid & Pass Activated',
-              startsAtIso: subRow.starts_at || now.toISOString(),
-              expiresAtIso: subRow.expires_at || now.toISOString(),
-              packagingPreference: subRow.packaging_preference || 'reusable_tiffin',
-            }).catch(() => null);
+            await Promise.race([
+              sendCustomerInvoiceEmail({
+                to: custEmail,
+                customerName: prof?.display_name || storeSub?.customer_name || 'Subscriber',
+                providerName: provRow?.display_name || 'Thali Mess Kitchen',
+                planName: subRow.plan_name_snapshot || storeSub?.plan_name || 'Meal Pass',
+                subscriptionId,
+                amountInr: Number(subRow.price_paid_paise || 0) / 100,
+                discountInr: Number(subRow.discount_paise || 0) / 100,
+                promoCode: subRow.promo_code || undefined,
+                paymentMode: 'counter_cash',
+                paymentStatus: 'Cash Paid & Pass Activated',
+                startsAtIso: subRow.starts_at || now.toISOString(),
+                expiresAtIso: subRow.expires_at || now.toISOString(),
+                packagingPreference: subRow.packaging_preference || 'reusable_tiffin',
+              }).catch(() => null),
+              new Promise((r) => setTimeout(r, 2000)),
+            ]);
           }
         }
       } catch {}
@@ -173,7 +186,13 @@ export async function POST(req: NextRequest) {
       }
       if (admin) {
         try {
-          await admin.from('subscriptions').update({ status: 'cancelled' }).eq('id', oldSubToUpgrade);
+          const oldUpd = await admin
+            .from('subscriptions')
+            .update({ status: 'cancelled', replaced_by_subscription_id: subscriptionId })
+            .eq('id', oldSubToUpgrade);
+          if (oldUpd.error) {
+            await admin.from('subscriptions').update({ status: 'cancelled' }).eq('id', oldSubToUpgrade);
+          }
         } catch {}
       }
     }

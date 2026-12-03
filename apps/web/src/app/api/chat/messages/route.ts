@@ -46,13 +46,30 @@ export async function GET(req: NextRequest) {
   const admin = getAdminClient();
   if (admin) {
     try {
-      const { data: messages, error } = await admin
+      const before = searchParams.get('before')?.trim();
+      let q = admin
         .from('chat_messages')
         .select('*')
         .eq('provider_id', providerId)
-        .eq('customer_id', customerId)
-        .order('created_at', { ascending: true })
+        .eq('customer_id', customerId);
+      if (before) q = q.lt('created_at', before);
+
+      const { data: rawMessages, error } = await q
+        .order('created_at', { ascending: false })
         .limit(100);
+      const messages = rawMessages ? [...rawMessages].reverse() : null;
+
+      // Mark peer messages as read asynchronously so read receipts reflect live state
+      const otherRole = participant.role === 'customer' ? 'provider' : 'customer';
+      Promise.resolve(
+        admin
+          .from('chat_messages')
+          .update({ is_read: true })
+          .eq('provider_id', providerId)
+          .eq('customer_id', customerId)
+          .eq('sender_role', otherRole)
+          .eq('is_read', false)
+      ).catch(() => {});
 
       if (!error && messages) {
         for (const m of messages) {
@@ -96,12 +113,17 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const providerId = String(body.provider_id || body.providerId || '').trim();
     const customerId = String(body.customer_id || body.customerId || '').trim();
-    const message = String(body.message || '').trim().slice(0, 2000);
+    const rawMsg = String(body.message || '').trim().slice(0, 2000);
     const attachmentUrl = body.attachment_url ? String(body.attachment_url).trim() : null;
 
-    if (!providerId || !customerId || !message) {
-      return NextResponse.json({ success: false, error: 'provider_id, customer_id, and message are required.' }, { status: 400 });
+    if (attachmentUrl && !isAllowedMediaUrl(attachmentUrl)) {
+      return NextResponse.json({ success: false, error: 'Invalid attachment URL.' }, { status: 400 });
     }
+
+    if (!providerId || !customerId || (!rawMsg && !attachmentUrl)) {
+      return NextResponse.json({ success: false, error: 'provider_id, customer_id, and message or attachment are required.' }, { status: 400 });
+    }
+    const message = rawMsg || 'Photo';
     if (attachmentUrl && !isAllowedMediaUrl(attachmentUrl)) {
       return NextResponse.json({ success: false, error: 'Invalid attachment URL.' }, { status: 400 });
     }

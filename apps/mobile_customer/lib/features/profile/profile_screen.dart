@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/localization/thali_strings.dart';
 import '../../core/models/app_notification.dart';
 import '../../core/repositories/mess_repository.dart';
 import '../../core/services/customer_auth_service.dart';
@@ -30,13 +31,13 @@ class ProfileScreen extends StatelessWidget {
         final unreadCount = state.unreadNotificationsCount;
 
         return Scaffold(
-          backgroundColor: ThaliColors.scaffold,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
             leading: IconButton(
               onPressed: () => Navigator.maybePop(context),
               icon: const Icon(Icons.chevron_left_rounded, size: 26),
             ),
-            title: const Text('Account & Profile'),
+            title: Text(state.t('profile')),
           ),
           body: ListView(
             physics: const BouncingScrollPhysics(),
@@ -157,8 +158,9 @@ class ProfileScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     _row(
+                      context,
                       icon: Icons.location_on_outlined,
-                      title: 'Delivery Locality & Pin',
+                      title: state.t('delivery_locality'),
                       subtitle: state.location.isNotEmpty ? state.location : null,
                       onTap: () => Navigator.push(
                         context,
@@ -167,21 +169,24 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1),
                     _row(
+                      context,
                       icon: Icons.bookmark_border_rounded,
-                      title: 'Saved Addresses',
+                      title: state.t('saved_addresses'),
                       onTap: () => _openAddressesSheet(context, state),
                     ),
                     const Divider(height: 1),
                     _row(
+                      context,
                       icon: Icons.history_rounded,
-                      title: 'Meal Redemption History',
+                      title: state.t('meal_history'),
                       subtitle: state.history.isNotEmpty ? '${state.history.length} check-ins' : null,
                       onTap: () => Navigator.push(context, messRoute(const HistoryScreen())),
                     ),
                     const Divider(height: 1),
                     _row(
+                      context,
                       icon: Icons.notifications_none_rounded,
-                      title: 'Notifications',
+                      title: state.t('notifications'),
                       trailing: unreadCount > 0
                           ? Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -197,12 +202,28 @@ class ProfileScreen extends StatelessWidget {
                           : null,
                       onTap: () => _showNotificationsSheet(context, state),
                     ),
+                    const Divider(height: 1),
+                    _row(
+                      context,
+                      icon: Icons.brightness_6_outlined,
+                      title: state.t('theme'),
+                      subtitle: ThaliStrings.labelForTheme(state.themeMode),
+                      onTap: () => _openThemeSheet(context, state),
+                    ),
+                    const Divider(height: 1),
+                    _row(
+                      context,
+                      icon: Icons.translate_rounded,
+                      title: state.t('language'),
+                      subtitle: ThaliStrings.labelForLocale(state.localeCode),
+                      onTap: () => _openLanguageSheet(context, state),
+                    ),
                   ],
                 ),
               ),
 
               const SizedBox(height: 16),
-              const SectionHeader(title: 'Support & Policies'),
+              SectionHeader(title: state.t('support_policies')),
               const SizedBox(height: 8),
 
               CardSurface(
@@ -210,24 +231,28 @@ class ProfileScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     _row(
+                      context,
                       icon: Icons.support_agent_outlined,
                       title: 'Customer Support',
                       onTap: () => _showSupportSheet(context, state),
                     ),
                     const Divider(height: 1),
                     _row(
+                      context,
                       icon: Icons.confirmation_number_outlined,
                       title: 'My Support Tickets',
                       onTap: () => _showSupportTicketsSheet(context, state),
                     ),
                     const Divider(height: 1),
                     _row(
+                      context,
                       icon: Icons.description_outlined,
                       title: 'Terms of Service',
                       onTap: () => Navigator.push(context, messRoute(const LegalScreen(isPrivacy: false))),
                     ),
                     const Divider(height: 1),
                     _row(
+                      context,
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',
                       onTap: () => Navigator.push(context, messRoute(const LegalScreen(isPrivacy: true))),
@@ -263,13 +288,17 @@ class ProfileScreen extends StatelessWidget {
         child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
       );
 
-  Widget _row({
+  Widget _row(
+    BuildContext context, {
     required IconData icon,
     required String title,
     String? subtitle,
     required VoidCallback onTap,
     Widget? trailing,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final inkColor = theme.colorScheme.onSurface;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -280,17 +309,17 @@ class ProfileScreen extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: ThaliColors.subtle,
+                color: isDark ? theme.colorScheme.surfaceContainerHighest : ThaliColors.subtle,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 19, color: ThaliColors.ink),
+              child: Icon(icon, size: 19, color: inkColor),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.ink)),
+                  Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: inkColor)),
                   if (subtitle != null && subtitle.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
@@ -304,6 +333,67 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             trailing ?? const Icon(Icons.chevron_right_rounded, size: 20, color: ThaliColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openThemeSheet(BuildContext context, AppState state) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            Text(state.t('theme'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            for (final mode in [ThemeMode.light, ThemeMode.dark, ThemeMode.system])
+              RadioListTile<ThemeMode>(
+                value: mode,
+                groupValue: state.themeMode,
+                activeColor: ThaliColors.primary,
+                title: Text(ThaliStrings.labelForTheme(mode), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                onChanged: (v) {
+                  if (v != null) state.setThemeMode(v);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLanguageSheet(BuildContext context, AppState state) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            Text(state.t('language'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            for (final item in ThaliStrings.supportedLocales)
+              RadioListTile<String>(
+                value: item['code']!,
+                groupValue: state.localeCode,
+                activeColor: ThaliColors.primary,
+                title: Text(item['label']!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                subtitle: Text(item['sub']!, style: const TextStyle(fontSize: 12)),
+                onChanged: (v) {
+                  if (v != null) state.setLocale(v);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 8),
           ],
         ),
       ),

@@ -359,17 +359,20 @@ class ProviderApiService {
   }
 
   static Future<List<Map<String, dynamic>>> fetchPendingSubscriptions(String providerId) async {
+    final uri = Uri.parse('$baseUrl/api/provider/subscriptions/pending?provider_id=$providerId');
+    http.Response response;
     try {
-      final uri = Uri.parse('$baseUrl/api/provider/subscriptions/pending?provider_id=$providerId');
-      final response = await http.get(uri, headers: _authHeaders()).timeout(const Duration(seconds: 12));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return (data['pending'] as List<dynamic>? ?? [])
-            .map((e) => e as Map<String, dynamic>)
-            .toList();
-      }
-    } catch (_) {}
-    return [];
+      response = await http.get(uri, headers: _authHeaders()).timeout(const Duration(seconds: 12));
+    } catch (e) {
+      throw Exception(friendlyError(e, action: 'load counter cash approvals'));
+    }
+    final data = _decodeResponse(response, action: 'load counter cash approvals');
+    if (response.statusCode >= 400 || data['success'] == false) {
+      throw Exception(data['error'] ?? 'Could not load pending approvals.');
+    }
+    return (data['pending'] as List<dynamic>? ?? [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
   }
 
   static Future<void> approveSubscription({
@@ -524,6 +527,28 @@ class ProviderApiService {
       }
     } catch (_) {}
     return [];
+  }
+
+  static Future<String> uploadChatImage({
+    required String providerId,
+    required String customerId,
+    required List<int> bytes,
+    String fileName = 'photo.jpg',
+    String contentType = 'image/jpeg',
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/chat/upload');
+    final request = http.MultipartRequest('POST', uri);
+    request.headers.addAll(_authHeaders());
+    request.fields['provider_id'] = providerId;
+    request.fields['customer_id'] = customerId;
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+    final streamed = await request.send().timeout(const Duration(seconds: 20));
+    final response = await http.Response.fromStream(streamed);
+    final data = _decodeResponse(response);
+    if (response.statusCode >= 400 || data['success'] == false || (data['url']?.toString() ?? '').isEmpty) {
+      throw Exception(data['error'] ?? 'Failed to upload image');
+    }
+    return data['url'].toString();
   }
 
   static Future<Map<String, dynamic>> sendChatMessage({
