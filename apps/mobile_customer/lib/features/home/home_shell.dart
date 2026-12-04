@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/services/local_notification_service.dart';
 import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
@@ -8,14 +11,78 @@ import '../meals/my_meals_screen.dart';
 import '../plans/plans_screen.dart';
 import 'home_screen.dart';
 
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+  Timer? _syncTimer;
+  bool _didBootstrap = false;
+  bool _isResumed = true;
 
   static const _tabs = [
     (key: 'explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded),
     (key: 'my_meals', icon: Icons.room_service_outlined, activeIcon: Icons.room_service_rounded),
     (key: 'subscriptions', icon: Icons.credit_score_outlined, activeIcon: Icons.credit_score_rounded),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!ThaliNotificationService.instance.isTestEnvironment) {
+      WidgetsBinding.instance.addObserver(this);
+      _syncTimer = Timer.periodic(const Duration(seconds: 25), (_) => _syncFeeds());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didBootstrap) {
+      _didBootstrap = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrapNotifications());
+    }
+  }
+
+  Future<void> _bootstrapNotifications() async {
+    if (!mounted) return;
+    final appState = AppStateScope.of(context);
+    if (!ThaliNotificationService.instance.isTestEnvironment && appState.isSignedIn) {
+      await ThaliNotificationService.instance.ensureNotificationAccessOnLogin(
+        sessionKey: appState.customerId.isNotEmpty ? appState.customerId : 'guest',
+      );
+      unawaited(appState.refreshNotificationsFromServer());
+      unawaited(appState.refreshRemoteConfig());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isResumed = state == AppLifecycleState.resumed;
+    if (_isResumed) {
+      _syncFeeds();
+    }
+  }
+
+  void _syncFeeds() {
+    if (!mounted || !_isResumed || ThaliNotificationService.instance.isTestEnvironment) return;
+    final appState = AppStateScope.of(context);
+    if (!appState.isSignedIn) return;
+    unawaited(appState.refreshNotificationsFromServer());
+    unawaited(appState.refreshRemoteConfig());
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    if (!ThaliNotificationService.instance.isTestEnvironment) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

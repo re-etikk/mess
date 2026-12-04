@@ -953,10 +953,14 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  FutureBuilder<bool>(
-                    future: ThaliNotificationService.instance.isDailyRemindersEnabled(),
+                  FutureBuilder<List<bool>>(
+                    future: Future.wait([
+                      ThaliNotificationService.instance.isDailyRemindersEnabled(),
+                      ThaliNotificationService.instance.areNotificationsEnabled(),
+                    ]),
                     builder: (fCtx, snap) {
-                      bool remindersEnabled = snap.data ?? true;
+                      bool remindersEnabled = (snap.data != null && snap.data!.isNotEmpty) ? snap.data![0] : true;
+                      bool osEnabled = (snap.data != null && snap.data!.length > 1) ? snap.data![1] : true;
                       return StatefulBuilder(
                         builder: (sCtx, setAlertState) => Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -984,32 +988,53 @@ class ProfileScreen extends StatelessWidget {
                                       setAlertState(() => remindersEnabled = val);
                                       await ThaliNotificationService.instance.scheduleDailyMealReminders(enabled: val);
                                       if (val) {
-                                        await ThaliNotificationService.instance.requestPermission();
+                                        final ok = await ThaliNotificationService.instance.requestPermission();
+                                        setAlertState(() => osEnabled = ok);
                                       }
                                     },
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 6),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: OutlinedButton.icon(
-                                  onPressed: () async {
-                                    final ok = await ThaliNotificationService.instance.sendTestAlert();
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          ok
-                                              ? 'Heads-up test notification triggered!'
-                                              : 'Enable notifications in OS settings if prompted.',
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  if (!osEnabled)
+                                    TextButton.icon(
+                                      onPressed: () async {
+                                        final ok = await ThaliNotificationService.instance.requestPermission();
+                                        setAlertState(() => osEnabled = ok);
+                                      },
+                                      icon: const Icon(Icons.verified_user_outlined, size: 14, color: ThaliColors.primary),
+                                      label: const Text('Allow Notification Access', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                    )
+                                  else
+                                    Row(
+                                      children: [
+                                        Icon(Icons.check_circle_rounded, size: 14, color: context.greenInk),
+                                        const SizedBox(width: 4),
+                                        Text('OS Access Granted', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.greenInk)),
+                                      ],
+                                    ),
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final ok = await ThaliNotificationService.instance.sendTestAlert();
+                                      setAlertState(() => osEnabled = ok);
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            ok
+                                                ? 'Heads-up test notification triggered!'
+                                                : 'Enable notifications in OS settings if prompted.',
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.send_rounded, size: 14),
-                                  label: const Text('Test Heads-Up Alert', style: TextStyle(fontSize: 11.5)),
-                                ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.send_rounded, size: 14),
+                                    label: const Text('Test Alert', style: TextStyle(fontSize: 11.5)),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

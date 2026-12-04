@@ -124,25 +124,53 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           style: TextStyle(fontSize: 11.5, color: context.muted, height: 1.35),
                         ),
                         const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: OutlinedButton.icon(
-                            onPressed: () async {
-                              final ok = await PartnerNotificationService.instance.sendTestAlert();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    ok
-                                        ? 'Kitchen heads-up test alert fired!'
-                                        : 'Allow notification permission in OS settings if needed.',
+                        FutureBuilder<bool>(
+                          future: PartnerNotificationService.instance.areNotificationsEnabled(),
+                          builder: (_, permSnap) {
+                            bool osEnabled = permSnap.data ?? true;
+                            return StatefulBuilder(
+                              builder: (_, setPermState) => Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  if (!osEnabled)
+                                    TextButton.icon(
+                                      onPressed: () async {
+                                        final ok = await PartnerNotificationService.instance.requestPermission();
+                                        setPermState(() => osEnabled = ok);
+                                      },
+                                      icon: const Icon(Icons.verified_user_outlined, size: 15, color: ThaliColors.primary),
+                                      label: const Text('Allow Notification Access', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                    )
+                                  else
+                                    Row(
+                                      children: [
+                                        Icon(Icons.check_circle_rounded, size: 15, color: context.greenInk),
+                                        const SizedBox(width: 5),
+                                        Text('OS Access Granted', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.greenInk)),
+                                      ],
+                                    ),
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final ok = await PartnerNotificationService.instance.sendTestAlert();
+                                      setPermState(() => osEnabled = ok);
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            ok
+                                                ? 'Kitchen heads-up test alert fired!'
+                                                : 'Allow notification permission in OS settings if needed.',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.send_rounded, size: 15),
+                                    label: const Text('Test Heads-Up Alert', style: TextStyle(fontSize: 12)),
                                   ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.send_rounded, size: 15),
-                            label: const Text('Test Heads-Up Alert', style: TextStyle(fontSize: 12)),
-                          ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),

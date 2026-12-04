@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -573,5 +575,14 @@ void main() {
     expect(AppState.buildWhatsAppUri(null), isNull);
     expect(AppState.buildWhatsAppUri(''), isNull);
     expect(AppState.buildWhatsAppUri('12345'), isNull);
+  });
+
+  testWidgets('Customer NotificationService exposes login prompt helpers & Android drawable icons exist', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    expect(File('android/app/src/main/res/drawable-mdpi/ic_stat_thali.png').existsSync(), isTrue);
+    expect(File('android/app/src/main/res/drawable-xxxhdpi/ic_stat_thali.png').existsSync(), isTrue);
+    expect(await ThaliNotificationService.instance.areNotificationsEnabled(), isFalse);
+    expect(await ThaliNotificationService.instance.ensureNotificationAccessOnLogin(sessionKey: 'user-notif-test'), isFalse);
+    await ThaliNotificationService.instance.clearLoginPromptFlag('user-notif-test');
   });
 }
