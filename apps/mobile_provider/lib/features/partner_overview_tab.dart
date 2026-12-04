@@ -5,9 +5,12 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/localization/partner_strings.dart';
+import '../core/state/partner_prefs.dart';
 import '../core/theme/thali_partner_theme.dart';
 import '../core/widgets/partner_widgets.dart';
 import '../models/models.dart';
+import '../services/partner_notification_service.dart';
 import '../services/provider_api_service.dart';
 import 'customer_chats_screen.dart';
 import 'delivery_staff_screen.dart';
@@ -70,14 +73,25 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
         forecast = await ProviderApiService.fetchKitchenForecast(widget.session.providerId);
       } catch (_) {}
       int unread = 0;
+      List<Map<String, dynamic>> rawNotifs = const [];
       try {
         final notifRes = await ProviderApiService.fetchNotifications(widget.session.providerId);
         unread = (notifRes['unread_count'] as num?)?.toInt() ?? 0;
+        rawNotifs = (notifRes['notifications'] as List<dynamic>? ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
       } catch (_) {}
       List<Map<String, dynamic>> banners = const [];
       try {
         banners = await ProviderApiService.fetchPartnerAnnouncements();
       } catch (_) {}
+
+      unawaited(
+        PartnerNotificationService.instance.syncPartnerFeed(
+          announcements: banners,
+          notifications: rawNotifs,
+        ),
+      );
 
       if (!mounted) return;
       setState(() {
@@ -133,6 +147,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
 
     final theme = Theme.of(context);
     final inkColor = theme.colorScheme.onSurface;
+    final loc = PartnerPrefs.instance.localeCode;
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
@@ -271,7 +286,9 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _isOpenToday ? 'Kitchen is Open Today' : 'Kitchen Closed Today',
+                                  _isOpenToday
+                                      ? PartnerStrings.get('kitchen_open', loc)
+                                      : PartnerStrings.get('kitchen_closed', loc),
                                   style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.ink),
                                 ),
                                 Text(

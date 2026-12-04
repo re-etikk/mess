@@ -20,19 +20,37 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
 
   static const _slides = [
     (
+      image: 'assets/images/onboard_discover_3d.jpg',
       svg: 'assets/images/ui/illus_onboard_1.svg',
-      title: 'Find Home-style Meals',
-      body: 'Browse trusted mess services near you, compare meals and prices, then choose the one that fits your daily routine.',
+      badge: 'VERIFIED NEIGHBORHOOD KITCHENS',
+      title: 'Homemade Tiffins & Daily Thalis Nearby',
+      body: 'Discover hygienic PG, hostel, and family-run messes near your campus or office with real menu previews and diner ratings.',
+      highlights: [
+        'Compare Breakfast, Lunch, Snacks & Dinner prices cleanly',
+        'Order a single plate anytime — monthly plans optional',
+      ],
     ),
     (
+      image: 'assets/images/onboard_schedule_3d.jpg',
       svg: 'assets/images/ui/illus_onboard_2.svg',
-      title: 'Your Schedule. Your Meals.',
-      body: 'Choose breakfast, lunch, dinner delivery time and repeat days. Pause or resume your subscription whenever you need.',
+      badge: 'FLEXIBLE PLANS + OFFER ALERTS',
+      title: 'Single Plate Today or Monthly Savings',
+      body: 'Start with today\'s single Lunch or unlock Early Monthly & Credit passes. Pause meals, apply promo coupons, and get timely slot reminders.',
+      highlights: [
+        'Up to 25% savings on Early & Premium Flex meal passes',
+        'Zero-hassle meal skips & instant PDF tax invoices',
+      ],
     ),
     (
+      image: 'assets/images/onboard_qr_checkin_3d.jpg',
       svg: 'assets/images/ui/illus_onboard_3.svg',
-      title: 'Fresh Meals. Every Day.',
-      body: 'Enjoy fresh home-style meals delivered on time, so you can focus on work, study, and everything else.',
+      badge: 'INSTANT COUNTER QR & PIN',
+      title: 'Tap, Scan & Eat in 2 Seconds',
+      body: 'Scan your kitchen\'s counter QR code or enter today\'s 6-digit counter PIN for instant verified check-ins without paper tokens.',
+      highlights: [
+        'Live kitchen delivery or express counter dine-in',
+        '24x7 Gemini meal assistant & real support ticket tracking',
+      ],
     ),
   ];
 
@@ -60,6 +78,23 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 14, 4),
+              child: Row(
+                children: [
+                  const ThaliLogoMark(size: 32, withWordmark: true),
+                  const Spacer(),
+                  if (!isLast)
+                    TextButton(
+                      onPressed: _finish,
+                      child: Text(
+                        'Skip',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.muted),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             Expanded(
               child: PageView.builder(
                 controller: _controller,
@@ -67,52 +102,134 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                 onPageChanged: (v) => setState(() => _index = v),
                 itemBuilder: (context, i) {
                   final s = _slides[i];
-                  return Column(
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        height: 310,
-                        decoration: BoxDecoration(
-                          color: context.heroSubtle,
-                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-                        ),
-                        alignment: Alignment.center,
-                        child: SvgPicture.asset(s.svg, width: 250, height: 195),
-                      ),
-                      const SizedBox(height: 28),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 28),
-                        child: Column(
-                          children: [
-                            Text(
-                              s.title,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 23,
-                                fontWeight: FontWeight.w800,
-                                color: context.ink,
-                                letterSpacing: -0.4,
-                              ),
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          height: 270,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 10)),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(28),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  s.image,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 900,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    color: context.heroSubtle,
+                                    alignment: Alignment.center,
+                                    child: SvgPicture.asset(s.svg, width: 210, height: 170),
+                                  ),
+                                ),
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.62),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 14,
+                                  bottom: 14,
+                                  right: 14,
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: ThaliColors.primary,
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        s.badge,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                          letterSpacing: 0.7,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              s.body,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.5,
-                                color: context.muted,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 22),
+                        Text(
+                          s.title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: context.ink,
+                            letterSpacing: -0.4,
+                            height: 1.18,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          s.body,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.48,
+                            color: context.body,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: context.subtle,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: context.stroke),
+                          ),
+                          child: Column(
+                            children: [
+                              for (int b = 0; b < s.highlights.length; b++) ...[
+                                Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded, size: 17, color: ThaliColors.green),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Text(
+                                        s.highlights[b],
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.ink),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (b < s.highlights.length - 1) const SizedBox(height: 8),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   );
                 },
               ),
             ),
+            const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
@@ -129,38 +246,21 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-              child: Column(
-                children: [
-                  MessActionButton(
-                    label: isLast ? 'Get Started' : 'Continue',
-                    onPressed: () {
-                      if (isLast) {
-                        _finish();
-                      } else {
-                        _controller.nextPage(
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeOutCubic,
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 36,
-                    child: isLast
-                        ? const SizedBox.shrink()
-                        : TextButton(
-                            onPressed: _finish,
-                            child: Text(
-                              'Skip',
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: context.muted),
-                            ),
-                          ),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: MessActionButton(
+                label: isLast ? 'Get Started' : 'Continue',
+                onPressed: () {
+                  if (isLast) {
+                    _finish();
+                  } else {
+                    _controller.nextPage(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                    );
+                  }
+                },
               ),
             ),
           ],

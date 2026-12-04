@@ -67,22 +67,21 @@ export default async function ProviderPage({ params }: { params: { id: string } 
 
     const todayWeekday = getIstWeekday();
 
-    // Fetch meal slots, menu items, subscription plans, and operating hours in parallel
-    const [slotsResult, menuResult, plansResult, todayHoursResult] = await Promise.all([
+    const [slotsPrimary, menuResult, plansResult, todayHoursResult] = await Promise.all([
       supabase
         .from('meal_slots')
-        .select('id,name,starts_at_local,ends_at_local')
+        .select('id,name,starts_at_local,ends_at_local,single_meal_price_paise')
         .eq('provider_id', provider.id)
         .eq('active', true)
         .order('starts_at_local'),
       supabase
         .from('menu_items')
-        .select('id,name,description,category,dietary_type,price_paise')
+        .select('id,name,description,category,dietary_type,price_paise,meal_slot_id,is_add_on')
         .eq('provider_id', provider.id)
         .eq('active', true),
       supabase
         .from('subscription_plans')
-        .select('id,name,description,plan_type,duration_months,meal_credits,price_paise')
+        .select('id,name,description,plan_type,duration_months,meal_credits,price_paise,published')
         .eq('provider_id', provider.id)
         .eq('active', true)
         .order('price_paise'),
@@ -94,15 +93,49 @@ export default async function ProviderPage({ params }: { params: { id: string } 
         .maybeSingle(),
     ]);
 
+    let slots: any[] = slotsPrimary.data ?? [];
+    if (isUndefinedColumnError(slotsPrimary.error, 'single_meal_price_paise')) {
+      const fbSlots = await supabase
+        .from('meal_slots')
+        .select('id,name,starts_at_local,ends_at_local')
+        .eq('provider_id', provider.id)
+        .eq('active', true)
+        .order('starts_at_local');
+      slots = fbSlots.data ?? [];
+    }
+
     const isOpenToday = isKitchenOpenFromRecord({
       status: provider.status,
       is_accepting_orders: provider.is_accepting_orders,
       todayHours: todayHoursResult.data,
     });
 
-    const slots = slotsResult.data ?? [];
     const menuItems = menuResult.data ?? [];
-    const plans = plansResult.data ?? [];
+    const plans = (plansResult.data ?? []).filter((p: any) => p.published !== false);
+
+    let planPerDayPaise = 0;
+    for (const pl of plans) {
+      const pPaise = Number(pl.price_paise || 0);
+      const dur = Math.max(1, Number(pl.duration_months || 1) * 30);
+      if (pPaise >= 3000) {
+        const cand = Math.round(pPaise / dur);
+        if (cand >= 1000 && (planPerDayPaise === 0 || cand < planPerDayPaise)) {
+          planPerDayPaise = cand;
+        }
+      }
+    }
+
+    const resolveSinglePriceInr = (slotRow: any) => {
+      const explicit = Number(slotRow.single_meal_price_paise || 0);
+      if (explicit >= 100) return Math.round(explicit / 100);
+      const sItems = menuItems.filter(
+        (m: any) => !m.is_add_on && Number(m.price_paise || 0) >= 100 && (!m.meal_slot_id || m.meal_slot_id === slotRow.id)
+      );
+      if (sItems.length > 0) {
+        return Math.round(Math.min(...sItems.map((m: any) => Number(m.price_paise))) / 100);
+      }
+      return planPerDayPaise >= 1000 ? Math.round(planPerDayPaise / 100) : null;
+    };
 
     return (
       <main className="min-h-screen bg-[#fcf8ef] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -232,8 +265,59 @@ export default async function ProviderPage({ params }: { params: { id: string } 
             )}
           </section>
 
+          {/* TODAY'S SINGLE MEAL ORDER SECTION (NO MONTHLY PLAN REQUIRED) */}
+          {slots.length > 0 && (
+            <section className="rounded-3xl border border-[#E23744]/20 bg-white dark:bg-[#171A21] dark:border-zinc-800 p-6 shadow-sm sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center rounded-full bg-[#FFF0F0] dark:bg-[#E23744]/15 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#E23744]">
+                    Pay-Per-Meal · Zero Lock-In
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-black text-slate-950 dark:text-white flex items-center gap-2">
+                    <Utensils size={18} className="text-[#E23744]" />
+                    Order Single Meal Today
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    Want only Lunch or Dinner today? Add any single meal directly without a monthly subscription.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {slots.map((s) => {
+                  const slotKey = String(s.name || 'lunch').toLowerCase();
+                  const singleInr = resolveSinglePriceInr(s);
+                  return (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-[#111318] p-4"
+                    >
+                      <div>
+                        <p className="text-sm font-extrabold capitalize text-slate-950 dark:text-white">{s.name}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {s.starts_at_local && s.ends_at_local
+                            ? `${String(s.starts_at_local).slice(0, 5)} – ${String(s.ends_at_local).slice(0, 5)}`
+                            : 'Available today'}
+                        </p>
+                        {singleInr != null && (
+                          <p className="mt-1 text-xs font-black text-[#E23744]">₹{singleInr} / plate today</p>
+                        )}
+                      </div>
+                      <Link
+                        href={`/join/${provider.id}?mode=daily&slot=${encodeURIComponent(slotKey)}`}
+                        className="shrink-0 rounded-xl bg-[#E23744] hover:bg-[#C2212D] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition"
+                      >
+                        {singleInr != null ? `+ Add · ₹${singleInr}` : '+ Add Single Meal'}
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* SUBSCRIPTION PLANS SECTION */}
-          <section className="rounded-3xl border border-amber-950/10 bg-white p-6 shadow-sm sm:p-8">
+          <section className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm sm:p-8">
             <h2 className="text-lg font-black text-slate-950 flex items-center gap-2">
               <Calendar size={18} className="text-amber-700" />
               Meal Subscription Plans

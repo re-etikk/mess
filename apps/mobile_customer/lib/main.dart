@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mess_app.dart';
+import 'core/services/local_notification_service.dart';
 import 'core/state/app_state.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(ThaliNotificationService.instance.init());
   final appState = AppState();
   try {
     await appState.initSession();

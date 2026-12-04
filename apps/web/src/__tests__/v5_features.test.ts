@@ -9,6 +9,7 @@ import { POST as postSupportTicket, GET as getSupportTicket } from '../app/api/s
 import { inMemorySupportTickets } from '../lib/support-store';
 import { POST as postAiChat } from '../app/api/ai/support-chat/route';
 import { resolveHomeRedirectTarget } from '../lib/home-redirect';
+import { getWebDictionary, WEB_LANG_META } from '../lib/web-i18n';
 
 describe('Thali V5: Short Counter PIN, Genuine PDF Invoices, 6-Digit Support Tokens & AI Chatbot', () => {
   beforeEach(() => {
@@ -231,5 +232,24 @@ describe('Thali V5: Short Counter PIN, Genuine PDF Invoices, 6-Digit Support Tok
       getSupabaseUser: async () => ({ id: 'cust-1', user_metadata: { role: 'customer' } }),
     });
     expect(customerTarget).toBe('/customer/dashboard');
+  });
+
+  it('provides translated UI dictionaries across all 7 supported web languages', () => {
+    expect(WEB_LANG_META.length).toBe(7);
+    const en = getWebDictionary('en');
+    const hi = getWebDictionary('hi');
+    const mr = getWebDictionary('mr');
+    const bn = getWebDictionary('bn');
+    const te = getWebDictionary('te');
+    const kn = getWebDictionary('kn');
+    const ta = getWebDictionary('ta');
+
+    expect(hi.hero_title).not.toBe(en.hero_title);
+    expect(mr.hero_title).not.toBe(en.hero_title);
+    expect(bn.hero_title).not.toBe(en.hero_title);
+    expect(te.nav_explore).toBeTruthy();
+    expect(kn.nav_explore).toBeTruthy();
+    expect(ta.nav_explore).toBeTruthy();
+    expect(hi.workspace_signout).not.toBe(en.workspace_signout);
   });
 });

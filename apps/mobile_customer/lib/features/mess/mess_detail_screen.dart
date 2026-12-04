@@ -83,14 +83,16 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
     }
   }
 
-  void _openCustomizeSheet(MealSlot slot) {
+  void _openCustomizeSheet(MealSlot slot, {int? fallbackPriceInr}) {
     final appState = AppStateScope.of(context);
     final existing = appState.mealCart[slot.id];
     final extras = slot.items.where((i) => i.kind == FoodItemKind.addOn).toList();
     final specials = slot.items.where((i) => i.kind == FoodItemKind.special).toList();
     final chosen = <MenuItem, int>{if (existing != null) ...existing.addOns};
     int qty = existing?.quantity ?? 1;
-    final basePrice = (slot.startingPrice != null && slot.startingPrice! > 0) ? slot.startingPrice! : 0;
+    final basePrice = (slot.startingPrice != null && slot.startingPrice! > 0)
+        ? slot.startingPrice!
+        : ((fallbackPriceInr != null && fallbackPriceInr > 0) ? fallbackPriceInr : 0);
 
     showModalBottomSheet(
       context: context,
@@ -570,8 +572,8 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Order a single plate for today — or switch to an Early / Premium pass to save up to 25%.',
-                        style: TextStyle(fontSize: 11.5, color: context.body),
+                        'Order only today\'s plate (e.g. just Lunch) with Add + — no monthly subscription required.',
+                        style: TextStyle(fontSize: 11.5, color: context.body, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -587,7 +589,12 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
               final expanded = _expandedSlots.contains(slot.id);
               final cartItem = appState.mealCart[slot.id];
               final hasExtras = slot.items.any((x) => x.kind != FoodItemKind.included);
-              final priceDisplay = (slot.startingPrice != null && slot.startingPrice! > 0) ? slot.startingPrice : null;
+              final planPerDay = plans.isNotEmpty ? (plans.first.effectivePerMealInr ?? 0) : 0;
+              final priceDisplay = (slot.startingPrice != null && slot.startingPrice! > 0)
+                  ? slot.startingPrice
+                  : (_provider.startingMealPrice != null && _provider.startingMealPrice! > 0
+                      ? _provider.startingMealPrice
+                      : (planPerDay >= 10 ? planPerDay : null));
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -700,7 +707,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                   InkWell(
                                     onTap: () {
                                       if (hasExtras) {
-                                        _openCustomizeSheet(slot);
+                                        _openCustomizeSheet(slot, fallbackPriceInr: priceDisplay);
                                       } else {
                                         appState.setMealSelection(CartMealSelection(
                                           slotId: slot.id,
@@ -713,7 +720,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                       }
                                     },
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                       decoration: BoxDecoration(color: ThaliColors.primary, borderRadius: BorderRadius.circular(10)),
                                       child: const Text('Add +', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
                                     ),
@@ -745,7 +752,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
                                   ),
                                 if (hasExtras && priceDisplay != null)
                                   GestureDetector(
-                                    onTap: () => _openCustomizeSheet(slot),
+                                    onTap: () => _openCustomizeSheet(slot, fallbackPriceInr: priceDisplay),
                                     child: const Padding(
                                       padding: EdgeInsets.only(top: 4),
                                       child: Text('Customisable', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: ThaliColors.primary)),

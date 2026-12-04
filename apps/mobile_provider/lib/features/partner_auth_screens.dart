@@ -161,40 +161,70 @@ class _ProviderLoginScreenState extends State<ProviderLoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Warm Brand Banner (Matches Behance AU01 + Partner badge)
+              // Visual Brand Banner (Partner 3D chef artwork)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(24, 34, 24, 30),
+                height: 215,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: context.primarySoft,
+                  color: const Color(0xFF14171D),
                   border: Border(bottom: BorderSide(color: context.stroke)),
                 ),
-                child: Column(
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
+                    Image.asset(
+                      'assets/images/auth_partner_3d.jpg',
+                      fit: BoxFit.cover,
+                      cacheWidth: 960,
+                      errorBuilder: (_, __, ___) => Container(color: context.primarySoft),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.25),
+                            Colors.black.withValues(alpha: 0.82),
+                          ],
+                        ),
+                      ),
+                    ),
                     if (_isOtpStep)
-                      Align(
-                        alignment: Alignment.centerLeft,
+                      Positioned(
+                        left: 10,
+                        top: 10,
                         child: IconButton(
                           onPressed: () => setState(() {
                             _isOtpStep = false;
                             _error = null;
                           }),
-                          icon: Icon(Icons.chevron_left_rounded, size: 28, color: context.ink),
+                          icon: const Icon(Icons.chevron_left_rounded, size: 28, color: Colors.white),
                         ),
                       ),
-                    const ThaliLogoMark(size: 44, withWordmark: true, subtitle: 'Partner'),
-                    const SizedBox(height: 10),
-                    Text(
-                      _isOtpStep ? 'Verify your identity' : 'Kitchen Partner Portal',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.ink),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _isOtpStep
-                          ? 'Enter the 6-digit verification code sent to ${_identifierCtrl.text.trim()}'
-                          : 'Manage orders, daily menus, plans, and counter QR attendance.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: context.body),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      bottom: 18,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const ThaliLogoMark(size: 38, withWordmark: true, subtitle: 'Partner', whiteContainer: true),
+                          const SizedBox(height: 8),
+                          Text(
+                            _isOtpStep ? 'Verify your identity' : 'Kitchen Partner Portal',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _isOtpStep
+                                ? 'Enter the 6-digit verification code sent to ${_identifierCtrl.text.trim()}'
+                                : 'Manage live orders, daily menus, plans & counter QR.',
+                            style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.9)),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -505,6 +535,44 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
+          Container(
+            height: 148,
+            margin: const EdgeInsets.only(bottom: 14),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: context.stroke),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/onboard_schedule_3d.jpg',
+                  fit: BoxFit.cover,
+                  cacheWidth: 900,
+                  errorBuilder: (_, __, ___) => Container(color: context.primarySoft),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
+                    ),
+                  ),
+                ),
+                const Positioned(
+                  left: 14,
+                  bottom: 12,
+                  right: 14,
+                  child: Text(
+                    '0% launch commission in month 1 · Go live in 10 minutes',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
           CardSurface(
             padding: const EdgeInsets.all(16),
             child: Column(

@@ -175,8 +175,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final locTitle = appState.location.isNotEmpty ? appState.location : 'Select location';
-    final locSub = appState.selectedCity.isNotEmpty ? '${appState.location}, ${appState.selectedCity}' : 'Tap to set delivery area';
+    final locTitle = appState.location.isNotEmpty ? appState.location : appState.t('select_location');
+    final locSub = appState.selectedCity.isNotEmpty
+        ? '${appState.location}, ${appState.selectedCity}'
+        : appState.t('tap_delivery_area');
     final initials = appState.customerName.trim().isNotEmpty ? appState.customerName.trim()[0].toUpperCase() : 'U';
 
     return RefreshIndicator(
@@ -348,7 +350,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              appState.heroSubheadline,
+                              appState.localeCode == 'en' ? appState.heroSubheadline : appState.t('hero_sub_default'),
                               style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.92)),
                             ),
                           ],
@@ -382,14 +384,20 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                // Dynamic Promotional & Partner Advertisement Carousel (Top Showcase)
+                _PromoBannerCarousel(
+                  announcements: appState.announcements,
+                  onExplore: () => Navigator.push(context, messRoute(const SearchScreen())),
+                ),
+                const SizedBox(height: 16),
                 // 4 Quick Slot Category Cards (Breakfast · Lunch · Snacks · Dinner)
                 Row(
                   children: [
                     _SlotCategoryTile(
-                      label: 'Breakfast',
+                      label: appState.t('breakfast'),
                       imagePath: 'assets/images/ui/slot_breakfast.jpg',
                       svgPath: 'assets/images/ui/icon_breakfast.svg',
-                      bg: ThaliColors.breakfastTile,
+                      bg: context.breakfastTile,
                       selected: _selectedSlot == 'breakfast',
                       onTap: () {
                         setState(() => _selectedSlot = _selectedSlot == 'breakfast' ? null : 'breakfast');
@@ -398,10 +406,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 7),
                     _SlotCategoryTile(
-                      label: 'Lunch',
+                      label: appState.t('lunch'),
                       imagePath: 'assets/images/ui/slot_lunch.jpg',
                       svgPath: 'assets/images/ui/icon_lunch.svg',
-                      bg: ThaliColors.lunchTile,
+                      bg: context.lunchTile,
                       selected: _selectedSlot == 'lunch',
                       onTap: () {
                         setState(() => _selectedSlot = _selectedSlot == 'lunch' ? null : 'lunch');
@@ -410,10 +418,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 7),
                     _SlotCategoryTile(
-                      label: 'Snacks',
+                      label: appState.t('snacks'),
                       imagePath: 'assets/images/ui/slot_snacks.jpg',
                       svgPath: 'assets/images/ui/icon_snacks.svg',
-                      bg: ThaliColors.snacksTile,
+                      bg: context.snacksTile,
                       selected: _selectedSlot == 'snacks',
                       onTap: () {
                         setState(() => _selectedSlot = _selectedSlot == 'snacks' ? null : 'snacks');
@@ -422,10 +430,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 7),
                     _SlotCategoryTile(
-                      label: 'Dinner',
+                      label: appState.t('dinner'),
                       imagePath: 'assets/images/ui/slot_dinner.jpg',
                       svgPath: 'assets/images/ui/icon_dinner.svg',
-                      bg: ThaliColors.dinnerTile,
+                      bg: context.dinnerTile,
                       selected: _selectedSlot == 'dinner',
                       onTap: () {
                         setState(() => _selectedSlot = _selectedSlot == 'dinner' ? null : 'dinner');
@@ -441,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       _FilterChipButton(
-                        label: _sortBy.isEmpty ? 'Sort by' : 'Sort: $_sortBy',
+                        label: _sortBy.isEmpty ? appState.t('sort_by') : '${appState.t('sort_by')}: $_sortBy',
                         icon: Icons.tune_rounded,
                         trailingIcon: Icons.keyboard_arrow_down_rounded,
                         selected: _sortBy.isNotEmpty,
@@ -449,7 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 8),
                       _FilterChipButton(
-                        label: 'Open now',
+                        label: appState.t('open_now'),
                         selected: _openNowOnly,
                         onTap: () {
                           setState(() => _openNowOnly = !_openNowOnly);
@@ -458,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 8),
                       _FilterChipButton(
-                        label: 'Self Delivery',
+                        label: appState.t('self_delivery'),
                         icon: Icons.delivery_dining_outlined,
                         selected: _deliveryOnly,
                         onTap: () {
@@ -496,11 +504,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                _PromoBannerCarousel(
-                  announcements: appState.announcements,
-                  onExplore: () => Navigator.push(context, messRoute(const SearchScreen())),
-                ),
-                const SizedBox(height: 16),
                 if (_loading)
                   const ThaliListSkeleton(itemCount: 3, cardHeight: 168)
                 else if (_error != null)
@@ -509,7 +512,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(_error!, style: const TextStyle(fontSize: 13, color: ThaliColors.red)),
                         const SizedBox(height: 10),
-                        MessActionButton(label: 'Retry', onPressed: _loadProviders, height: 42),
+                        MessActionButton(label: appState.t('retry'), onPressed: _loadProviders, height: 42),
                       ],
                     ),
                   )
@@ -529,7 +532,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 14),
                         MessActionButton(
-                          label: 'Reset Filters',
+                          label: appState.t('reset_filters'),
                           secondary: true,
                           height: 42,
                           onPressed: () {
@@ -548,8 +551,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                 else ...[
                   SectionHeader(
-                    title: appState.location.isNotEmpty ? 'Nearby in ${appState.location}' : 'Nearby Messes',
-                    actionLabel: 'See all',
+                    title: appState.location.isNotEmpty ? '${appState.t('nearby_in')} ${appState.location}' : appState.t('nearby_messes'),
+                    actionLabel: appState.t('see_all'),
                     onAction: () => Navigator.push(context, messRoute(const SearchScreen())),
                   ),
                   const SizedBox(height: 10),
@@ -616,8 +619,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 18),
                   SectionHeader(
-                    title: _openNowOnly ? 'Open now' : 'Explore Messes',
-                    actionLabel: 'See all',
+                    title: _openNowOnly ? appState.t('open_now') : appState.t('explore_messes'),
+                    actionLabel: appState.t('see_all'),
                     onAction: () => Navigator.push(context, messRoute(const SearchScreen())),
                   ),
                   const SizedBox(height: 10),

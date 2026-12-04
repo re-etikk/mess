@@ -85,11 +85,32 @@ export default function PartnerLoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[78vh] max-w-md items-center px-5 py-12">
-      <section className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-7 shadow-sm thali-page-enter">
+    <main className="mx-auto flex min-h-[84vh] max-w-5xl items-center px-5 py-10">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#171A21] shadow-[0_24px_60px_-20px_rgba(17,24,39,0.16)] thali-page-enter">
+        <div className="relative min-h-[250px] lg:min-h-[520px] bg-[#14171D] flex flex-col justify-end p-7 text-white overflow-hidden">
+          <img
+            src="/brand/auth-partner-3d.jpg"
+            alt="Thali Kitchen Partner Command"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/20" />
+          <div className="relative z-10 space-y-2.5">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#E23744] text-white text-[11px] font-extrabold uppercase tracking-wider">
+              0% Launch Commission · Month 1
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
+              Run your mess on autopilot with live slot demand &amp; instant QR.
+            </h2>
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              Accept single-meal orders, monthly passes, counter cash approvals, and settlement payouts in one partner workspace.
+            </p>
+          </div>
+        </div>
+
+      <section className="w-full p-7 sm:p-10 flex flex-col justify-center">
         <p className="text-xs font-bold uppercase tracking-widest text-[#E23744]">Thali Partner</p>
         <h1 className="mt-2 text-2xl font-black text-slate-950 dark:text-white">Sign in to your mess portal</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Manage menus, live queue, riders, QR scans & payouts from web or app.</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Manage menus, live queue, riders, QR scans &amp; payouts from web or app.</p>
 
         <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 dark:bg-[#101318] p-1 text-xs font-bold">
           <button
@@ -195,6 +216,7 @@ export default function PartnerLoginPage() {
           </Link>
         </p>
       </section>
+      </div>
     </main>
   );
 }

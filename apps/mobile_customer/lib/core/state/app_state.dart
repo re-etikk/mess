@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +11,7 @@ import '../repositories/http_mess_repository.dart';
 import '../repositories/mess_repository.dart';
 import '../services/cashfree_payment_service.dart';
 import '../services/customer_auth_service.dart';
+import '../services/local_notification_service.dart';
 
 class AppState extends ChangeNotifier {
   AppState({MessRepository? repository}) : repository = repository ?? HttpMessRepository();
@@ -251,6 +253,13 @@ class AppState extends ChangeNotifier {
     if (_notifications.length > 50) _notifications.removeLast();
     _saveNotifications();
     notifyListeners();
+    unawaited(
+      ThaliNotificationService.instance.showHeadsUp(
+        id: DateTime.now().millisecondsSinceEpoch & 0x7fffffff,
+        title: title,
+        body: message,
+      ),
+    );
   }
 
   void markNotificationRead(String id) {
@@ -322,6 +331,7 @@ class AppState extends ChangeNotifier {
       }
       announcements = banners;
       notifyListeners();
+      unawaited(ThaliNotificationService.instance.syncOffersAndFeed(banners: banners));
     } catch (_) {}
   }
 
@@ -572,6 +582,20 @@ class AppState extends ChangeNotifier {
         ..addAll(merged.take(50));
       notifyListeners();
       await _saveNotifications();
+      unawaited(
+        ThaliNotificationService.instance.syncOffersAndFeed(
+          notifications: merged
+              .map(
+                (n) => {
+                  'id': n.id,
+                  'title': n.title,
+                  'body': n.message,
+                  'isRead': n.isRead,
+                },
+              )
+              .toList(),
+        ),
+      );
     } catch (_) {}
   }
 

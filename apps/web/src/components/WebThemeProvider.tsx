@@ -42,6 +42,7 @@ export function WebThemeProvider({ children }: { children: React.ReactNode }) {
       const savedLang = localStorage.getItem('thali_web_lang') as WebLang | null;
       if (savedLang && ['en', 'hi', 'te', 'kn', 'ta', 'mr', 'bn'].includes(savedLang)) {
         setLangState(savedLang);
+        document.documentElement.lang = savedLang;
       }
     } catch {}
     setHydrated(true);
@@ -71,6 +72,9 @@ export function WebThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setLang = useCallback((nextLang: WebLang) => {
     setLangState(nextLang);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = nextLang;
+    }
     try {
       localStorage.setItem('thali_web_lang', nextLang);
     } catch {}

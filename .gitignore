@@ -64,3 +64,6 @@ supabase/.temp/
 apks/
 *.apk
 *.tsbuildinfo
+__pycache__/
+*.pyc
+.agents/

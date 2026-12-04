@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/localization/thali_strings.dart';
 import '../../core/models/app_notification.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/services/local_notification_service.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
@@ -276,7 +277,7 @@ class ProfileScreen extends StatelessWidget {
 
               const SizedBox(height: 20),
               MessActionButton(
-                label: 'Sign Out',
+                label: state.t('sign_out'),
                 secondary: true,
                 onPressed: () => _confirmSignOut(context, state),
               ),
@@ -934,6 +935,71 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
+                  FutureBuilder<bool>(
+                    future: ThaliNotificationService.instance.isDailyRemindersEnabled(),
+                    builder: (fCtx, snap) {
+                      bool remindersEnabled = snap.data ?? true;
+                      return StatefulBuilder(
+                        builder: (sCtx, setAlertState) => Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: context.primarySoft,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: context.stroke),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.notifications_active_rounded, color: ThaliColors.primary, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Meal Timing & Offer Alerts (Even when closed)',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ink),
+                                    ),
+                                  ),
+                                  Switch.adaptive(
+                                    value: remindersEnabled,
+                                    activeTrackColor: ThaliColors.primary,
+                                    onChanged: (val) async {
+                                      setAlertState(() => remindersEnabled = val);
+                                      await ThaliNotificationService.instance.scheduleDailyMealReminders(enabled: val);
+                                      if (val) {
+                                        await ThaliNotificationService.instance.requestPermission();
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final ok = await ThaliNotificationService.instance.sendTestAlert();
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          ok
+                                              ? 'Heads-up test notification triggered!'
+                                              : 'Enable notifications in OS settings if prompted.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.send_rounded, size: 14),
+                                  label: const Text('Test Heads-Up Alert', style: TextStyle(fontSize: 11.5)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
                   if (notifs.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 36),

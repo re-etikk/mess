@@ -3,16 +3,20 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:smart_tiffin_provider/core/localization/partner_strings.dart';
 import 'package:smart_tiffin_provider/core/theme/thali_partner_theme.dart';
 import 'package:smart_tiffin_provider/core/utils/cover_image_cropper.dart';
 import 'package:smart_tiffin_provider/core/widgets/partner_widgets.dart';
 import 'package:smart_tiffin_provider/features/daily_qr_tab.dart';
+import 'package:smart_tiffin_provider/features/notifications_screen.dart';
 import 'package:smart_tiffin_provider/features/partner_ai_assistant_sheet.dart';
 import 'package:smart_tiffin_provider/features/partner_auth_screens.dart';
 import 'package:smart_tiffin_provider/features/partner_overview_tab.dart';
 import 'package:smart_tiffin_provider/models/models.dart';
 import 'package:smart_tiffin_provider/main.dart';
+import 'package:smart_tiffin_provider/services/partner_notification_service.dart';
 
 void main() {
   testWidgets('Thali Partner App boots cleanly from Splash into PartnerLoginScreen', (tester) async {
@@ -153,6 +157,35 @@ void main() {
     await tester.pump();
     expect(find.text('Thali Partner AI Desk'), findsOneWidget);
     expect(find.text('Daily 6-digit PIN & QR guide'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('PartnerStrings translates cleanly & NotificationsScreen renders OS alert controls in Dark Mode', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PartnerNotificationService.instance.init();
+    await PartnerNotificationService.instance.scheduleDailySlotPrepAlerts(enabled: true);
+
+    expect(PartnerStrings.get('overview', 'hi'), 'ओवरव्यू');
+    expect(PartnerStrings.get('checkin', 'hi'), 'चेक-इन');
+
+    const sess = ProviderSession(
+      userId: 'user-notif-dark',
+      providerId: 'prov-notif-dark',
+      businessName: 'Rasoi Partner Kitchen',
+      email: 'rasoi@test.local',
+      token: 'tok-notif-dark',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliPartnerTheme.light,
+        darkTheme: ThaliPartnerTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: const NotificationsScreen(session: sess),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Slot Prep & Live Order Alerts'), findsOneWidget);
+    expect(find.text('Test Heads-Up Alert'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

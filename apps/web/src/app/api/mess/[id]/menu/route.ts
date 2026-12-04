@@ -63,7 +63,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
       if (provider) {
         const todayWeekday = getIstWeekday();
-        const [slotsPrimary, { data: dbItems }, { data: todayHour }] = await Promise.all([
+        const [slotsPrimary, { data: dbItems }, { data: todayHour }, { data: rawPlans }] = await Promise.all([
           db
             .from('meal_slots')
             .select('id,name,starts_at_local,ends_at_local,active,single_meal_price_paise')
@@ -71,7 +71,20 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
             .order('starts_at_local'),
           db.from('menu_items').select('id,name,description,category,dietary_type,price_paise,meal_slot_id,is_add_on,max_quantity,active,day_of_week,item_kind').eq('provider_id', provider.id).eq('active', true).order('name'),
           db.from('provider_operating_hours').select('closed').eq('provider_id', provider.id).eq('weekday', todayWeekday).maybeSingle(),
+          db.from('subscription_plans').select('price_paise,duration_months,meal_credits,published').eq('provider_id', provider.id).eq('active', true),
         ]);
+
+        let planFallbackPaise = 0;
+        for (const pl of (rawPlans ?? []).filter((p: any) => p.published !== false)) {
+          const pPaise = Number(pl.price_paise || 0);
+          const dur = Math.max(1, Number(pl.duration_months || 1) * 30);
+          if (pPaise >= 3000) {
+            const candidate = Math.round(pPaise / dur);
+            if (candidate >= 1000 && (planFallbackPaise === 0 || candidate < planFallbackPaise)) {
+              planFallbackPaise = candidate;
+            }
+          }
+        }
 
         let rawSlots: any[] | null = slotsPrimary.data as any[] | null;
         if (isUndefinedColumnError(slotsPrimary.error, 'single_meal_price_paise')) {
@@ -150,11 +163,28 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           });
         }
 
+        const resolveSlotRatePaise = (s: any) => {
+          const explicit = s.single_meal_price_paise != null && Number(s.single_meal_price_paise) > 0
+            ? Number(s.single_meal_price_paise)
+            : null;
+          if (explicit != null) return explicit;
+          const slotItems = filteredItems.filter(
+            (i: any) =>
+              (i.meal_slot_id === s.id || (!i.meal_slot_id && (i.description || '').toLowerCase().includes(String(s.name).toLowerCase()))) &&
+              !i.is_add_on &&
+              Number(i.price_paise || 0) >= 100
+          );
+          if (slotItems.length > 0) {
+            return Math.min(...slotItems.map((i: any) => Number(i.price_paise)));
+          }
+          return planFallbackPaise > 0 ? planFallbackPaise : null;
+        };
+
         // Return grouped menus across active slots cleanly from DB
         const activeSlots = slots.filter((s) => s.active !== false);
         const timings = Object.fromEntries(
           slots.map((s) => {
-            const slotPaise = s.single_meal_price_paise != null ? Number(s.single_meal_price_paise) : null;
+            const slotPaise = resolveSlotRatePaise(s);
             return [
               String(s.name).toLowerCase(),
               {
@@ -171,7 +201,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           const sItems = filteredItems.filter(
             (i: any) => i.meal_slot_id === s.id || (!i.meal_slot_id && (i.description || '').toLowerCase().includes(s.name.toLowerCase()))
           );
-          const slotPaise = s.single_meal_price_paise != null ? Number(s.single_meal_price_paise) : null;
+          const slotPaise = resolveSlotRatePaise(s);
           return {
             slot: s.name.toUpperCase(),
             slot_id: s.id,

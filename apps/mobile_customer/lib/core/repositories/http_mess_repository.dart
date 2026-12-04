@@ -290,6 +290,33 @@ class HttpMessRepository implements MessRepository {
           .toList();
       if (explicitRates.isNotEmpty) {
         updatedStartingPrice = explicitRates.reduce((a, b) => a < b ? a : b);
+      } else if ((updatedStartingPrice ?? 0) <= 0 && updatedPlans.isNotEmpty) {
+        final planPerDays = updatedPlans
+            .map((p) => p.effectivePerMealInr ?? 0)
+            .where((p) => p >= 10)
+            .toList();
+        if (planPerDays.isNotEmpty) {
+          updatedStartingPrice = planPerDays.reduce((a, b) => a < b ? a : b);
+        }
+      }
+
+      if ((updatedStartingPrice ?? 0) > 0) {
+        updatedSlots = updatedSlots
+            .map((s) => (s.startingPrice == null || s.startingPrice! <= 0)
+                ? MealSlot(
+                    id: s.id,
+                    name: s.name,
+                    startHour: s.startHour,
+                    startMinute: s.startMinute,
+                    endHour: s.endHour,
+                    endMinute: s.endMinute,
+                    menuSummary: s.menuSummary,
+                    items: s.items,
+                    enabled: s.enabled,
+                    startingPrice: updatedStartingPrice,
+                  )
+                : s)
+            .toList();
       }
 
       final freshProvider = MessProvider(
@@ -1256,7 +1283,38 @@ class HttpMessRepository implements MessRepository {
 
     final rawMenus = json['menus'] as List<dynamic>? ?? [];
     final rawTimings = json['timings'] as Map<String, dynamic>?;
-    final mealSlots = _parseMenus(rawMenus, rawTimings);
+    var mealSlots = _parseMenus(rawMenus, rawTimings);
+
+    int? startingPrice = (json['starting_meal_price'] as num?)?.toInt();
+    if ((startingPrice ?? 0) <= 0) {
+      final slotRates = mealSlots.map((s) => s.startingPrice ?? 0).where((p) => p > 0).toList();
+      if (slotRates.isNotEmpty) {
+        startingPrice = slotRates.reduce((a, b) => a < b ? a : b);
+      } else {
+        final planPerDays = plans.map((p) => p.effectivePerMealInr ?? 0).where((p) => p >= 10).toList();
+        if (planPerDays.isNotEmpty) {
+          startingPrice = planPerDays.reduce((a, b) => a < b ? a : b);
+        }
+      }
+    }
+    if ((startingPrice ?? 0) > 0) {
+      mealSlots = mealSlots
+          .map((s) => (s.startingPrice == null || s.startingPrice! <= 0)
+              ? MealSlot(
+                  id: s.id,
+                  name: s.name,
+                  startHour: s.startHour,
+                  startMinute: s.startMinute,
+                  endHour: s.endHour,
+                  endMinute: s.endMinute,
+                  menuSummary: s.menuSummary,
+                  items: s.items,
+                  enabled: s.enabled,
+                  startingPrice: startingPrice,
+                )
+              : s)
+          .toList();
+    }
 
     return MessProvider(
       id: id,
@@ -1276,7 +1334,7 @@ class HttpMessRepository implements MessRepository {
       rating: (json['rating'] as num?)?.toDouble(),
       totalReviews: (json['total_reviews'] as num?)?.toInt() ?? 0,
       subscriberCount: (json['subscriber_count'] as num?)?.toInt() ?? 0,
-      startingMealPrice: (json['starting_meal_price'] as num?)?.toInt(),
+      startingMealPrice: startingPrice,
       supportsPickup: json['supports_pickup'] != false,
       supportsDelivery: json['supports_delivery'] == true,
       allowsTakeaway: json['allows_takeaway'] != false,
