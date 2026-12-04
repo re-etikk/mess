@@ -560,4 +560,18 @@ void main() {
     expect(tester.getTopLeft(bannerFinder).dy < tester.getTopLeft(lunchFinder).dy, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  test('AppState.buildWhatsAppUri normalizes 10-digit and zero-prefixed phones and rejects invalid numbers', () {
+    expect(
+      AppState.buildWhatsAppUri('9876543210', message: 'Hi Kitchen')?.toString(),
+      'https://wa.me/919876543210?text=Hi%20Kitchen',
+    );
+    expect(
+      AppState.buildWhatsAppUri('098765-43210')?.toString(),
+      'https://wa.me/919876543210',
+    );
+    expect(AppState.buildWhatsAppUri(null), isNull);
+    expect(AppState.buildWhatsAppUri(''), isNull);
+    expect(AppState.buildWhatsAppUri('12345'), isNull);
+  });
 }

@@ -61,7 +61,7 @@ export async function callGeminiJson<T>({
   prompt: string;
   systemInstruction?: string;
   imageBase64?: string | null;
-  schema: z.ZodType<T, z.ZodTypeDef, any>;
+  schema: z.ZodType<T>;
   fallback: () => T;
   temperature?: number;
 }): Promise<{ data: T; source: 'gemini' | 'heuristic'; model?: string }> {

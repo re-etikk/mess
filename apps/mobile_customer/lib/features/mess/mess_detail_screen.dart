@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/state/app_state.dart';
 import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
@@ -334,7 +335,26 @@ class _MessDetailScreenState extends State<MessDetailScreen> with SingleTickerPr
         ),
         title: Text(_provider.name),
         actions: [
+          if (AppStateScope.of(context).supportWhatsapp.trim().isNotEmpty || (_provider.publicPhone ?? '').trim().isNotEmpty)
+            Builder(
+              builder: (bCtx) {
+                final phone = (_provider.publicPhone ?? '').trim();
+                final wa = phone.isNotEmpty
+                    ? AppState.buildWhatsAppUri(
+                        phone,
+                        message: 'Hi ${_provider.name}, I found your kitchen on Thali and wanted to enquire about today\'s meals.',
+                      )
+                    : null;
+                if (wa == null) return const SizedBox.shrink();
+                return IconButton(
+                  tooltip: 'Chat on WhatsApp',
+                  icon: const Icon(Icons.chat_rounded, size: 20, color: Color(0xFF25D366)),
+                  onPressed: () => launchUrl(wa, mode: LaunchMode.externalApplication),
+                );
+              },
+            ),
           IconButton(
+            tooltip: 'In-App Message',
             icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
             onPressed: () => Navigator.push(context, messRoute(CustomerChatScreen(providerId: _provider.id, providerName: _provider.name))),
           ),

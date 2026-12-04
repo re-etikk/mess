@@ -6,9 +6,10 @@ import { platformStore } from '@/lib/platform-service';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const providerId = new URL(req.url).searchParams.get('provider_id')?.trim() || '';
-  const targetId = (params.id || '').trim();
+  const { id } = await params;
+  const targetId = (id || '').trim();
 
   if (!providerId || !targetId) {
     return NextResponse.json({ success: false, error: 'provider_id and subscriber id are required.' }, { status: 400 });

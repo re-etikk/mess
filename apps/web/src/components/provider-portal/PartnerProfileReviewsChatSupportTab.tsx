@@ -6,6 +6,7 @@ import {
   Camera,
   LifeBuoy,
   MailCheck,
+  MessageCircle,
   MessageSquare,
   Send,
   Sparkles,
@@ -13,6 +14,7 @@ import {
   Store,
   Tag,
 } from 'lucide-react';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { ProviderProfileDetails } from './types';
 
 interface ProfileReviewsChatSupportProps {
@@ -571,6 +573,27 @@ export default function PartnerProfileReviewsChatSupportTab({
               ))}
             </div>
             <div className="sm:col-span-8 flex flex-col justify-between space-y-3">
+              {(() => {
+                const activeConv = conversations.find((c) => c.customer_id === activeCustomerId);
+                const waUrl = buildWhatsAppUrl(
+                  activeConv?.customer_phone,
+                  `Hi ${activeConv?.customer_name || 'there'}! Message from ${businessName} on Thali:`
+                );
+                if (!waUrl) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+                    <span className="font-bold text-emerald-900">Quick Direct Reply · {activeConv?.customer_name}</span>
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white hover:bg-emerald-700"
+                    >
+                      <MessageCircle size={13} /> WhatsApp Diner
+                    </a>
+                  </div>
+                );
+              })()}
               <div className="max-h-72 overflow-y-auto space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-3">
                 {chatMessages.map((m) => (
                   <div

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, LifeBuoy, MessageSquareReply, Plus, Search, Send, Tag } from 'lucide-react';
+import { Check, Copy, LifeBuoy, MessageCircle, MessageSquareReply, Plus, Search, Send, Tag } from 'lucide-react';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
 interface TicketMessage {
   id: string;
@@ -47,6 +48,25 @@ export default function CustomerSupportTicketsPanel({
   const [replyBusyId, setReplyBusyId] = useState<string | null>(null);
   const [tokenSearch, setTokenSearch] = useState('');
   const [copiedCode, setCopiedCode] = useState('');
+  const [supportWhatsappUrl, setSupportWhatsappUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/app-config', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.config) return;
+        const url = buildWhatsAppUrl(
+          data.config.support_whatsapp || data.config.support_phone,
+          `Hi Thali Support, I need assistance${customerName ? ` (${customerName})` : ''}.`
+        );
+        setSupportWhatsappUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [customerName]);
 
   const loadTickets = useCallback(async (ticketCodeFilter?: string) => {
     setLoading(true);
@@ -184,6 +204,17 @@ export default function CustomerSupportTicketsPanel({
             <Plus size={15} />
             {showNewForm ? 'Close Form' : 'New Help Ticket'}
           </button>
+          {supportWhatsappUrl && (
+            <a
+              href={supportWhatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+            >
+              <MessageCircle size={14} />
+              WhatsApp Support
+            </a>
+          )}
         </div>
       </div>
 

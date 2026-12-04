@@ -32,6 +32,42 @@ export function timingSafeStringEqual(a: string, b: string): boolean {
   return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
 }
 
+/**
+ * Derives a salted, keyed HMAC-SHA256 digest (`h1$<salt>$<hex>`) so short OTPs
+ * and 4-digit staff PINs are never persisted in plaintext inside Postgres.
+ */
+export function hashSecretCode(rawCode: string, scope = 'default'): string {
+  const clean = String(rawCode || '').trim();
+  const salt = crypto.randomBytes(16).toString('hex');
+  const digest = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`${scope}:${salt}:${clean}`)
+    .digest('hex');
+  return `h1$${salt}$${digest}`;
+}
+
+export function verifyHashedSecretCode(
+  rawCode: string,
+  storedValue: string | null | undefined,
+  scope = 'default'
+): boolean {
+  const clean = String(rawCode || '').trim();
+  const stored = String(storedValue || '').trim();
+  if (!clean || !stored) return false;
+
+  if (stored.startsWith('h1$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 3 || !parts[1] || !parts[2]) return false;
+    const expected = crypto
+      .createHmac('sha256', getSessionSecret())
+      .update(`${scope}:${parts[1]}:${clean}`)
+      .digest('hex');
+    return timingSafeStringEqual(parts[2], expected);
+  }
+
+  return timingSafeStringEqual(stored, clean);
+}
+
 export interface SignedSessionPayload {
   userId: string;
   email: string;

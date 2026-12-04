@@ -449,6 +449,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
   void _openSupportSheet(BuildContext context) {
     final subjectCtrl = TextEditingController();
     final msgCtrl = TextEditingController();
+    final appConfigFuture = ProviderApiService.fetchAppConfig();
     bool sending = false;
 
     showModalBottomSheet<void>(
@@ -490,6 +491,33 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                     ],
                   ),
                 ),
+              ),
+              FutureBuilder<Map<String, dynamic>>(
+                future: appConfigFuture,
+                builder: (context, snapshot) {
+                  final cfg = snapshot.data;
+                  final waUri = ProviderApiService.buildWhatsAppUri(
+                    cfg?['support_whatsapp']?.toString() ?? cfg?['support_phone']?.toString(),
+                    message: 'Hi Thali Partner Desk, I need help with ${_session.businessName}.',
+                  );
+                  if (waUri == null) return const SizedBox.shrink();
+                  return InkWell(
+                    onTap: () => launchUrl(waUri, mode: LaunchMode.externalApplication),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(Icons.chat_rounded, size: 15, color: Color(0xFF16A34A)),
+                          SizedBox(width: 6),
+                          Text(
+                            'WhatsApp Partner Support',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF16A34A)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 10),
               TextField(controller: subjectCtrl, decoration: const InputDecoration(hintText: 'Subject')),

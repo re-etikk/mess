@@ -134,6 +134,16 @@ export default function AdminCustomizePage() {
                   onChange={(e) => setCfg({ ...cfg, support_phone: e.target.value })}
                 />
               </div>
+              <div className="admin-field">
+                <label>Official Support WhatsApp Number (Optional — opens https://wa.me Chat)</label>
+                <input
+                  type="tel"
+                  className="admin-input"
+                  placeholder="+91 98XXXXXXXX"
+                  value={cfg.support_whatsapp || ''}
+                  onChange={(e) => setCfg({ ...cfg, support_whatsapp: e.target.value })}
+                />
+              </div>
             </div>
           </section>
 

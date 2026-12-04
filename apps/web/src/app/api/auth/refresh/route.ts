@@ -1,13 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { signSessionToken, verifySignedSessionToken } from '@/lib/auth-session';
+import { getClientIp, signSessionToken, verifySignedSessionToken } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(`auth_refresh:${getClientIp(req)}`, 20, 15 * 60 * 1000);
+  if (!rl.isAllowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many token refresh attempts. Please wait a moment.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
   let body: { refresh_token?: string };
   try {
     body = await req.json();

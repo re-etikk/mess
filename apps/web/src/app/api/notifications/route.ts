@@ -16,11 +16,11 @@ interface NormalizedNotification {
   created_at: string;
 }
 
-function resolveNotificationsDb() {
+async function resolveNotificationsDb() {
   const admin = getAdminClient();
   if (admin) return admin;
   try {
-    return createClient();
+    return await createClient();
   } catch {
     return null;
   }
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   const userId = auth.userId;
 
   const byId = new Map<string, NormalizedNotification>();
-  const db = resolveNotificationsDb();
+  const db = await resolveNotificationsDb();
 
   if (db) {
     try {
@@ -130,7 +130,7 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
-  const db = resolveNotificationsDb();
+  const db = await resolveNotificationsDb();
   if (db) {
     try {
       let query = db.from('customer_notifications').update({ is_read: true }).eq('customer_id', userId);

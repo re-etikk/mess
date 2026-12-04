@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
-import { requireCustomerIdentity } from '@/lib/auth-session';
+import { publicErrorMessage, requireCustomerIdentity } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,6 +107,9 @@ export async function GET(req: NextRequest) {
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (e: any) {
-    return NextResponse.json({ success: false, error: e?.message || 'Unable to load dashboard.' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: publicErrorMessage(e, 'Unable to load dashboard.') },
+      { status: 500 }
+    );
   }
 }

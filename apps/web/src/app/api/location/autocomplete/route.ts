@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { sanitizePostgrestSearch } from '@/lib/auth-session';
+import { getClientIp, sanitizePostgrestSearch } from '@/lib/auth-session';
 import { geocodePlaceId } from '@/lib/geocoding';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(`loc_auto:${getClientIp(req)}`, 60, 5 * 60 * 1000);
+  if (!rl.isAllowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many location requests. Please slow down.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
   const { searchParams } = new URL(req.url);
   const input = searchParams.get('input')?.trim() || '';
   const placeId = searchParams.get('place_id')?.trim() || '';

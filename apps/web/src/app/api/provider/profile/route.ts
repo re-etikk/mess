@@ -5,7 +5,7 @@ import { requireProviderOwnership } from '@/lib/provider-auth';
 import {
   isAllowedMediaUrl,
   publicErrorMessage,
-  timingSafeStringEqual,
+  verifyHashedSecretCode,
 } from '@/lib/auth-session';
 import { geocodeAddressText } from '@/lib/geocoding';
 
@@ -86,7 +86,13 @@ async function verifyProfileEmailOtp(
     return { ok: false, error: 'Too many invalid attempts. Request a new verification code.' };
   }
 
-  const matched = activeRows.find((r: any) => timingSafeStringEqual(String(r.otp_code || '').trim(), cleanCode));
+  const matched = activeRows.find((r: any) =>
+    verifyHashedSecretCode(
+      cleanCode,
+      String(r.otp_code || '').trim(),
+      `otp:${String(r.identifier || '').trim().toLowerCase()}`
+    )
+  );
   if (!matched) {
     await admin
       .from('auth_otps')

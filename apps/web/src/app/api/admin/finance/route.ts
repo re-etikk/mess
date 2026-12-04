@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
+import { publicErrorMessage } from '@/lib/auth-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 import { addPartnerNotification } from '@/lib/partner-notifications';
 import { getPlatformAppConfig } from '@/lib/app-config';
@@ -35,7 +36,7 @@ const MarkSettlementSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'finance.read');
+  const access = await requireVerifiedAdminSession(req, 'finance.read');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const [txRes, refundsRes, settRes, provRes, appCfg] = await Promise.all([
@@ -93,7 +94,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const access = await requireAdmin(req, 'finance.manage');
+  const access = await requireVerifiedAdminSession(req, 'finance.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
   if (process.env.VERCEL_ENV === 'preview') {
     return NextResponse.json({ success: false, error: 'Financial payouts/refunds are disabled in preview mode.' }, { status: 403 });
@@ -155,7 +156,10 @@ export async function PATCH(req: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ success: false, error: error.message || 'Settlement batch creation failed.' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: publicErrorMessage(error, 'Settlement batch creation failed.') },
+        { status: 400 }
+      );
     }
 
     await logAdminAudit(access.admin, {

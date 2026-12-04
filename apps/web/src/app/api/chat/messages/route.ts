@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
-import { isAllowedMediaUrl, requireCustomerIdentity } from '@/lib/auth-session';
+import { isAllowedMediaUrl, publicErrorMessage, requireCustomerIdentity } from '@/lib/auth-session';
 import { requireProviderOwnership } from '@/lib/provider-auth';
 
 export const dynamic = 'force-dynamic';
@@ -188,6 +188,9 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || 'Server error sending message' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: publicErrorMessage(err, 'Unable to send message right now.') },
+      { status: 500 }
+    );
   }
 }

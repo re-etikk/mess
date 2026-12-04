@@ -7,9 +7,9 @@ import {
   getClientIp,
   requireRiderIdentity,
   signRiderToken,
-  timingSafeStringEqual,
+  verifyHashedSecretCode,
 } from '@/lib/auth-session';
-import { checkRateLimit } from '@/lib/rate-limiter';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +30,7 @@ async function authenticateRiderWithPin(phoneRaw: string, pinRaw: string) {
         .limit(5);
 
       for (const rider of candidates ?? []) {
-        if (timingSafeStringEqual(String(rider.pin_code || ''), pin)) {
+        if (verifyHashedSecretCode(pin, String(rider.pin_code || ''), 'rider_pin')) {
           return rider;
         }
       }
@@ -41,7 +41,7 @@ async function authenticateRiderWithPin(phoneRaw: string, pinRaw: string) {
     if (
       String(r.phone || '').slice(-10) === phone10 &&
       r.is_active !== false &&
-      timingSafeStringEqual(String(r.pin_code || ''), pin)
+      verifyHashedSecretCode(pin, String(r.pin_code || ''), 'rider_pin')
     ) {
       const prov = platformStore.providers.get(r.provider_id);
       return {
@@ -235,7 +235,7 @@ export async function POST(req: NextRequest) {
     if (!rl.isAllowed) {
       return NextResponse.json(
         { success: false, error: 'Too many login attempts. Wait 15 minutes and retry.' },
-        { status: 429 }
+        { status: 429, headers: rateLimitHeaders(rl) }
       );
     }
 

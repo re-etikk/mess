@@ -2,7 +2,7 @@ name: Thali Platform CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat/thali-behance-sync ]
   pull_request:
     branches: [ main ]
 
@@ -10,9 +10,6 @@ jobs:
   web-ci:
     name: Next.js Web & API Tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/web
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -22,20 +19,29 @@ jobs:
         with:
           node-version: 22
           cache: 'npm'
-          cache-dependency-path: apps/web/package.json
+          cache-dependency-path: package-lock.json
 
-      - name: Install dependencies
+      - name: Install workspace dependencies
         run: npm ci
 
+      - name: Run TypeScript Check & Lint
+        working-directory: apps/web
+        run: |
+          npx tsc --noEmit
+          npm run lint
+
       - name: Run Test Suite
+        working-directory: apps/web
         run: npm test
 
       - name: Build Next.js Application
+        working-directory: apps/web
         run: npm run build
         env:
           NEXT_PUBLIC_BRAND_NAME: 'MESS'
           NEXT_PUBLIC_CURRENCY_SYMBOL: '₹'
           QR_HMAC_SECRET: 'test-only-qr-signing-secret-not-for-production-0001'
+          SESSION_SIGNING_SECRET: 'test-only-thali-session-secret-not-for-production-0001'
 
   flutter-ci:
     name: Flutter Mobile Apps Tests

@@ -17,6 +17,7 @@ import 'package:smart_tiffin_provider/features/partner_overview_tab.dart';
 import 'package:smart_tiffin_provider/models/models.dart';
 import 'package:smart_tiffin_provider/main.dart';
 import 'package:smart_tiffin_provider/services/partner_notification_service.dart';
+import 'package:smart_tiffin_provider/services/provider_api_service.dart';
 
 void main() {
   testWidgets('Thali Partner App boots cleanly from Splash into PartnerLoginScreen', (tester) async {
@@ -187,5 +188,18 @@ void main() {
     expect(find.text('Slot Prep & Live Order Alerts'), findsOneWidget);
     expect(find.text('Test Heads-Up Alert'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('ProviderApiService.buildWhatsAppUri formats phone numbers strictly and avoids fake links', () {
+    expect(
+      ProviderApiService.buildWhatsAppUri('9876543210', message: 'Hello Diner')?.toString(),
+      'https://wa.me/919876543210?text=Hello+Diner',
+    );
+    expect(
+      ProviderApiService.buildWhatsAppUri('09876543210')?.toString(),
+      'https://wa.me/919876543210',
+    );
+    expect(ProviderApiService.buildWhatsAppUri(null), isNull);
+    expect(ProviderApiService.buildWhatsAppUri('123'), isNull);
   });
 }

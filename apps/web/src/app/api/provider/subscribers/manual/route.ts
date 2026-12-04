@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireProviderOwnership } from '@/lib/provider-auth';
-import { ensurePlanSlotsLinked } from '@/lib/auth-session';
+import { ensurePlanSlotsLinked, publicErrorMessage } from '@/lib/auth-session';
 import { getAdminClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
     if (subError) {
       console.error('Manual enrollment error:', subError.message);
       return NextResponse.json(
-        { success: false, error: 'Could not enroll member: ' + subError.message },
+        { success: false, error: publicErrorMessage(subError, 'Could not enroll member. Please verify inputs.') },
         { status: 500 }
       );
     }
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Manual enrollment API error:', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Server error enrolling subscriber.' },
+      { success: false, error: publicErrorMessage(err, 'Server error enrolling subscriber.') },
       { status: 500 }
     );
   }

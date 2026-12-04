@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireProviderOwnership } from '@/lib/provider-auth';
-import { isAllowedMediaUrl, requireCustomerIdentity } from '@/lib/auth-session';
+import { isAllowedMediaUrl, publicErrorMessage, requireCustomerIdentity } from '@/lib/auth-session';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { platformStore } from '@/lib/platform-service';
 
@@ -197,7 +197,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true, review: fallbackRow }, { status: 201 });
       }
     } catch (e: any) {
-      return NextResponse.json({ success: false, error: e?.message || 'Failed to save review.' }, { status: 500 });
+      return NextResponse.json(
+        { success: false, error: publicErrorMessage(e, 'Failed to save review.') },
+        { status: 500 }
+      );
     }
   }
 

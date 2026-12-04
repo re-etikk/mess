@@ -20,6 +20,7 @@ export interface PlatformAppConfig {
   min_partner_version: string;
   support_email: string;
   support_phone: string;
+  support_whatsapp: string;
   feature_flags: {
     single_meal_orders: boolean;
     cash_at_counter: boolean;
@@ -52,6 +53,7 @@ export const DEFAULT_APP_CONFIG: PlatformAppConfig = {
   min_partner_version: '1.0.0',
   support_email: 'support@thali.store',
   support_phone: '',
+  support_whatsapp: '',
   feature_flags: {
     single_meal_orders: true,
     cash_at_counter: true,
@@ -146,6 +148,10 @@ function mergeConfig(base: PlatformAppConfig, raw: Record<string, any>): Platfor
       typeof raw.support_phone === 'string'
         ? raw.support_phone.trim()
         : base.support_phone,
+    support_whatsapp:
+      typeof raw.support_whatsapp === 'string'
+        ? raw.support_whatsapp.trim()
+        : base.support_whatsapp,
     feature_flags: {
       ...base.feature_flags,
       ...(Object.fromEntries(

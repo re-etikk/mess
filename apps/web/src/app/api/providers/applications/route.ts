@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { publicErrorMessage } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,15 @@ export async function POST(req: NextRequest) {
     });
     if (error) {
       const duplicate = /already awaiting review/i.test(error.message);
-      return NextResponse.json({ success: false, error: error.message }, { status: duplicate ? 409 : 400 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: duplicate
+            ? 'An application for this business is already awaiting review.'
+            : publicErrorMessage(error, 'Could not submit partner application.'),
+        },
+        { status: duplicate ? 409 : 400 }
+      );
     }
     const application = Array.isArray(data) ? data[0] : data;
     if (!application?.provider_id) {
@@ -58,7 +67,9 @@ export async function POST(req: NextRequest) {
       message: 'Your application was submitted for review.',
     }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Partner application is unavailable.';
-    return NextResponse.json({ success: false, error: message }, { status: 503 });
+    return NextResponse.json(
+      { success: false, error: publicErrorMessage(error, 'Partner application is temporarily unavailable.') },
+      { status: 503 }
+    );
   }
 }

@@ -1,20 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Calendar, CheckCircle2, Clock, MapPin, Store, Utensils, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle2, Clock, MapPin, MessageCircle, Store, Utensils, UtensilsCrossed } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getIstWeekday, isKitchenOpenFromRecord, isUndefinedColumnError } from '@/lib/kitchen-status';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
   try {
     const supabase = await createClient();
-    const column = /^[0-9a-f-]{36}$/i.test(params.id) ? 'id' : 'slug';
+    const column = /^[0-9a-f-]{36}$/i.test(id) ? 'id' : 'slug';
     const { data: provider } = await supabase
       .from('providers')
       .select('display_name,description,locality,city')
-      .eq(column, params.id)
+      .eq(column, id)
       .eq('status', 'active')
       .maybeSingle();
 
@@ -24,11 +26,11 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
         description:
           provider.description ||
           `View daily meals, menu and subscription plans for ${provider.display_name} in ${provider.locality || provider.city || 'your area'} on Thali.`,
-        alternates: { canonical: `https://www.thali.store/provider/${params.id}` },
+        alternates: { canonical: `https://www.thali.store/provider/${id}` },
         openGraph: {
           title: `${provider.display_name} | Thali`,
           description: provider.description || `Everyday meals at ${provider.display_name}.`,
-          url: `https://www.thali.store/provider/${params.id}`,
+          url: `https://www.thali.store/provider/${id}`,
         },
       };
     }
@@ -41,23 +43,28 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-export default async function ProviderPage({ params }: { params: { id: string } }) {
+export default async function ProviderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const supabase = await createClient();
-    const column = /^[0-9a-f-]{36}$/i.test(params.id) ? 'id' : 'slug';
+    const column = /^[0-9a-f-]{36}$/i.test(id) ? 'id' : 'slug';
     const primaryRes = await supabase
       .from('providers')
-      .select('id,display_name,description,cover_path,logo_path,locality,city,state,pincode,supports_pickup,supports_delivery,public_phone,status,is_accepting_orders')
-      .eq(column, params.id)
+      .select('id,display_name,description,cover_path,logo_path,locality,city,state,pincode,supports_pickup,supports_delivery,public_phone,whatsapp_number,whatsapp_chat_enabled,status,is_accepting_orders')
+      .eq(column, id)
       .eq('status', 'active')
       .maybeSingle();
 
     let provider: any = primaryRes.data;
-    if (isUndefinedColumnError(primaryRes.error, 'is_accepting_orders')) {
+    if (
+      isUndefinedColumnError(primaryRes.error, 'is_accepting_orders') ||
+      isUndefinedColumnError(primaryRes.error, 'whatsapp_number') ||
+      isUndefinedColumnError(primaryRes.error, 'whatsapp_chat_enabled')
+    ) {
       const fallbackRes = await supabase
         .from('providers')
         .select('id,display_name,description,cover_path,logo_path,locality,city,state,pincode,supports_pickup,supports_delivery,public_phone,status')
-        .eq(column, params.id)
+        .eq(column, id)
         .eq('status', 'active')
         .maybeSingle();
       provider = fallbackRes.data;
@@ -180,15 +187,35 @@ export default async function ProviderPage({ params }: { params: { id: string } 
                 </div>
               </div>
 
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-extrabold ${
-                  isOpenToday
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-slate-950 text-white'
-                }`}
-              >
-                {isOpenToday ? 'Open Today' : 'Closed Today'}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {provider.whatsapp_chat_enabled !== false &&
+                  (() => {
+                    const waUrl = buildWhatsAppUrl(
+                      provider.whatsapp_number || provider.public_phone,
+                      `Hi ${provider.display_name}! I found your kitchen on Thali and wanted to ask about today's thali or monthly plans.`
+                    );
+                    if (!waUrl) return null;
+                    return (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 transition"
+                      >
+                        <MessageCircle size={13} /> WhatsApp Kitchen
+                      </a>
+                    );
+                  })()}
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+                    isOpenToday
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-slate-950 text-white'
+                  }`}
+                >
+                  {isOpenToday ? 'Open Today' : 'Closed Today'}
+                </span>
+              </div>
             </div>
 
             {provider.description && (

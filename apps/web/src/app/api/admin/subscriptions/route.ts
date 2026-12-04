@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +16,7 @@ const SubscriptionActionSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'subscriptions.read');
+  const access = await requireVerifiedAdminSession(req, 'subscriptions.read');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const params = new URL(req.url).searchParams;
@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const access = await requireAdmin(req, 'subscriptions.moderate');
+  const access = await requireVerifiedAdminSession(req, 'subscriptions.moderate');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const body = await req.json().catch(() => ({}));

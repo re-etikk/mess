@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { getClientIp, signSessionToken } from '@/lib/auth-session';
-import { checkRateLimit } from '@/lib/rate-limiter';
+import { getClientIp, publicErrorMessage, signSessionToken } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export async function POST(req: NextRequest) {
   let body: { email?: string; password?: string; role?: string; name?: string; display_name?: string; phone?: string };
@@ -14,7 +14,10 @@ export async function POST(req: NextRequest) {
 
   const rl = checkRateLimit(`register:${getClientIp(req)}`, 8, 15 * 60 * 1000);
   if (!rl.isAllowed) {
-    return NextResponse.json({ success: false, error: 'Too many registration attempts. Please try later.' }, { status: 429 });
+    return NextResponse.json(
+      { success: false, error: 'Too many registration attempts. Please try later.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
   }
 
   const email = body.email?.trim().toLowerCase();
@@ -46,7 +49,10 @@ export async function POST(req: NextRequest) {
       options: { data: { display_name: name, phone } },
     });
     if (error || !data.user) {
-      return NextResponse.json({ success: false, error: error?.message || 'Account could not be created.' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: publicErrorMessage(error, 'Account could not be created. Please verify your details.') },
+        { status: 400 }
+      );
     }
     if ((data.user.identities ?? []).length === 0) {
       return NextResponse.json({ success: false, error: 'An account with this email may already exist. Please sign in or recover access.' }, { status: 409 });
@@ -87,7 +93,9 @@ export async function POST(req: NextRequest) {
       message: data.session ? 'Registration successful.' : 'Account created and signed in.',
     }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Registration is unavailable.';
-    return NextResponse.json({ success: false, error: message }, { status: 503 });
+    return NextResponse.json(
+      { success: false, error: publicErrorMessage(error, 'Registration is temporarily unavailable.') },
+      { status: 503 }
+    );
   }
 }
