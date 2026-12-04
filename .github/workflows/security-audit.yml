@@ -1,0 +1,51 @@
+name: Thali Security Audit & Secret Scan
+
+on:
+  push:
+    branches: [ main, feat/thali-behance-sync ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 3 * * 1'
+
+jobs:
+  secret-and-dependency-audit:
+    name: Secret Scan, Dependency Audit & Security Regression Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Scan repository for hardcoded secrets and private keys
+        run: |
+          if git grep -n -E "(^|[^A-Za-z0-9_])(AIzaSy[0-9A-Za-z_-]{33}|sk_(live|test)_[0-9A-Za-z]{16,}|pk_(live|test)_[0-9A-Za-z]{16,}|re_[0-9A-Za-z]{20,}|sb_secret_[0-9A-Za-z_-]{16,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)" -- . ':!.github/workflows/security-audit.yml'; then
+            echo "::error::Potential hardcoded secret or private key detected in tracked files."
+            exit 1
+          fi
+          if git ls-files ".env*" "**/.env*" | grep -v "\.env\.example$"; then
+            echo "::error::Tracked .env secret file detected in git."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Run npm dependency audit (high & critical)
+        run: npm audit --workspace=web --audit-level=high
+
+      - name: Run TypeScript type check & ESLint
+        working-directory: apps/web
+        run: |
+          npx tsc --noEmit
+          npm run lint
+
+      - name: Run Security & Feature Regression Tests
+        working-directory: apps/web
+        run: npm test -- src/__tests__/security_audit.test.ts src/__tests__/v4_features.test.ts src/__tests__/v5_features.test.ts src/__tests__/v6_whatsapp_security.test.ts

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,7 @@ const ProviderSettingsSchema = z
   });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'finance.read');
+  const access = await requireVerifiedAdminSession(req, 'finance.read');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const params = new URL(req.url).searchParams;
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const access = await requireAdmin(req, 'billing.manage');
+  const access = await requireVerifiedAdminSession(req, 'billing.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
   if (process.env.VERCEL_ENV === 'preview') {
     return NextResponse.json({ success: false, error: 'Billing policy changes are disabled in preview deployments.' }, { status: 403 });

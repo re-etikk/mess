@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { requireCustomerIdentity } from '@/lib/auth-session';
+import { publicErrorMessage, requireCustomerIdentity } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,12 +85,12 @@ export async function POST(req: NextRequest) {
       .eq('customer_id', auth.userId)
       .select('*')
       .single();
-    if (error) return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ success: false, error: publicErrorMessage(error, 'Unable to update address.') }, { status: 400 });
     return NextResponse.json({ success: true, address: data });
   }
 
   const { data, error } = await admin.from('customer_addresses').insert(payload).select('*').single();
-  if (error) return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+  if (error) return NextResponse.json({ success: false, error: publicErrorMessage(error, 'Unable to save address.') }, { status: 400 });
   return NextResponse.json({ success: true, address: data }, { status: 201 });
 }
 

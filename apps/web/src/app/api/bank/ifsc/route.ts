@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getClientIp } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(`bank_ifsc:${getClientIp(req)}`, 30, 15 * 60 * 1000);
+  if (!rl.isAllowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many IFSC lookup requests. Please try later.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
   const code = new URL(req.url).searchParams.get('code')?.trim().toUpperCase();
   if (!code) {
     return NextResponse.json({ success: false, error: 'IFSC code query parameter is required.' }, { status: 400 });

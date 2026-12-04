@@ -11,13 +11,17 @@ export async function GET() {
     const client = getAdminClient() || (await createClient());
     const primaryRes = await client
       .from('providers')
-      .select('id,display_name,slug,description,logo_path,cover_path,public_phone,public_email,address_line1,locality,city,state,pincode,supports_pickup,status,is_accepting_orders')
+      .select('id,display_name,slug,description,logo_path,cover_path,public_phone,public_email,whatsapp_number,whatsapp_chat_enabled,address_line1,locality,city,state,pincode,supports_pickup,status,is_accepting_orders')
       .eq('status', 'active')
       .order('display_name', { ascending: true });
 
     let data: any[] | null = primaryRes.data as any[] | null;
     let error = primaryRes.error;
-    if (isUndefinedColumnError(error, 'is_accepting_orders')) {
+    if (
+      isUndefinedColumnError(error, 'is_accepting_orders') ||
+      isUndefinedColumnError(error, 'whatsapp_number') ||
+      isUndefinedColumnError(error, 'whatsapp_chat_enabled')
+    ) {
       const fb = await client
         .from('providers')
         .select('id,display_name,slug,description,logo_path,cover_path,public_phone,public_email,address_line1,locality,city,state,pincode,supports_pickup,status')

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/thali_partner_theme.dart';
 import '../core/widgets/partner_widgets.dart';
@@ -574,6 +575,20 @@ class _CustomerChatsScreenState extends State<CustomerChatsScreen> {
           ],
         ),
         actions: [
+          if ((_activeConversation?['customer_phone']?.toString() ?? '').replaceAll(RegExp(r'\D'), '').length >= 10)
+            IconButton(
+              tooltip: 'Chat on WhatsApp',
+              icon: const Icon(Icons.chat_rounded, size: 20, color: Color(0xFF25D366)),
+              onPressed: () {
+                final raw = _activeConversation?['customer_phone']?.toString() ?? '';
+                final digits = raw.replaceAll(RegExp(r'\D'), '');
+                final e164 = digits.length == 10
+                    ? '91$digits'
+                    : (digits.length == 11 && digits.startsWith('0') ? '91${digits.substring(1)}' : digits);
+                final msg = Uri.encodeComponent('Hi $customerName! Message from ${widget.session.businessName} on Thali:');
+                launchUrl(Uri.parse('https://wa.me/$e164?text=$msg'), mode: LaunchMode.externalApplication);
+              },
+            ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: () => _loadThreadMessages(scrollToBottom: true),

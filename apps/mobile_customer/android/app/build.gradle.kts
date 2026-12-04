@@ -1,4 +1,15 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val resolvedMapsApiKey = (
+    System.getenv("GOOGLE_MAPS_API_KEY")
+        ?: localProps.getProperty("MAPS_API_KEY")
+        ?: ""
+).trim()
 
 plugins {
     id("com.android.application")
@@ -30,6 +41,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = resolvedMapsApiKey
     }
 
     buildTypes {

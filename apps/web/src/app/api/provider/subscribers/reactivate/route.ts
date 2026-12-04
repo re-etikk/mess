@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireProviderOwnership } from '@/lib/provider-auth';
+import { publicErrorMessage } from '@/lib/auth-session';
 import { platformStore } from '@/lib/platform-service';
 
 export const dynamic = 'force-dynamic';
@@ -69,7 +70,10 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (upErr) {
-      return NextResponse.json({ success: false, error: upErr.message || 'Could not update pass.' }, { status: 500 });
+      return NextResponse.json(
+        { success: false, error: publicErrorMessage(upErr, 'Could not update pass right now.') },
+        { status: 500 }
+      );
     }
 
     await admin

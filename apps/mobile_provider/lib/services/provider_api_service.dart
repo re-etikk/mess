@@ -629,6 +629,41 @@ class ProviderApiService {
     } catch (_) {}
   }
 
+  static Future<Map<String, dynamic>> fetchAppConfig() async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/app-config');
+      final response = await http.get(uri, headers: _authHeaders()).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is Map && data['config'] is Map) {
+          return Map<String, dynamic>.from(data['config'] as Map);
+        }
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  static Uri? buildWhatsAppUri(String? rawPhone, {String message = ''}) {
+    final digits = (rawPhone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return null;
+    final String normalized;
+    if (digits.length == 10) {
+      normalized = '91$digits';
+    } else if (digits.length == 11 && digits.startsWith('0')) {
+      normalized = '91${digits.substring(1)}';
+    } else if (digits.length >= 11 && digits.length <= 15) {
+      normalized = digits;
+    } else {
+      return null;
+    }
+    final cleanMsg = message.trim();
+    return Uri.https(
+      'wa.me',
+      '/$normalized',
+      cleanMsg.isEmpty ? null : <String, String>{'text': cleanMsg},
+    );
+  }
+
   static Future<List<Map<String, dynamic>>> fetchSubscribers(String providerId) async {
     final uri = Uri.parse('$baseUrl/api/provider/subscriptions?provider_id=$providerId');
     final response = await http.get(uri, headers: _authHeaders()).timeout(const Duration(seconds: 12));

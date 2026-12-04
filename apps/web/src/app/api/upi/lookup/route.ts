@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
+import { getClientIp } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(`upi_lookup:${getClientIp(req)}`, 30, 15 * 60 * 1000);
+  if (!rl.isAllowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many UPI lookup requests. Please wait a few minutes.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
   const upiId = new URL(req.url).searchParams.get('upi_id')?.trim();
   if (!upiId) {
     return NextResponse.json({ success: false, error: 'upi_id query parameter is required.' }, { status: 400 });

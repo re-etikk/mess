@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeProviderBillingJob } from '@/lib/platform-service';
-import { timingSafeStringEqual } from '@/lib/auth-session';
+import { publicErrorMessage, timingSafeStringEqual } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     return NextResponse.json(
-      { success: false, error: err?.message || 'Billing job failed' },
+      { success: false, error: publicErrorMessage(err, 'Billing job failed.') },
       { status: 500 }
     );
   }

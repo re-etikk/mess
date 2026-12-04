@@ -1,0 +1,48 @@
+name: Daily Encrypted Database Backup
+
+on:
+  schedule:
+    # Runs daily at 20:30 UTC (02:00 AM IST)
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+jobs:
+  postgres-backup:
+    name: Daily Supabase PostgreSQL Backup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backup database secret
+        id: check
+        run: |
+          if [ -z "${{ secrets.SUPABASE_DB_URL }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SUPABASE_DB_URL secret is not configured in GitHub Repository Secrets. Add SUPABASE_DB_URL (Transaction/Session Pooler PostgreSQL URI) to enable automated daily backups."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL 16 client
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+
+      - name: Dump & compress Postgres schema and data over SSL
+        if: steps.check.outputs.configured == 'true'
+        env:
+          PGSSLMODE: require
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backups
+          STAMP=$(date -u +%Y-%m-%d_%H%M)
+          pg_dump "$DB_URL" --no-owner --no-privileges --format=plain | gzip -9 > "backups/thali-backup-$STAMP.sql.gz"
+          ls -lh backups/
+
+      - name: Upload 30-day backup artifact
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: thali-postgres-backup-${{ github.run_id }}
+          path: backups/thali-backup-*.sql.gz
+          retention-days: 30
+          if-no-files-found: error

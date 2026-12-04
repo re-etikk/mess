@@ -30,7 +30,7 @@ function displayClock(value?: string | null): string {
   return `${String(hour12).padStart(2, '0')}:${minuteText || '00'} ${suffix}`;
 }
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let db = getAdminClient();
   if (!db) {
     try {
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const searchParams = new URL(req.url).searchParams;
   const slot = searchParams.get('slot');
   const dayFilter = searchParams.get('day');
-  const providerId = params.id;
+  const { id: providerId } = await params;
 
   if (db) {
     try {

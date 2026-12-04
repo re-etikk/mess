@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { verifySignedSessionToken } from '@/lib/auth-session';
+import { getClientIp, verifySignedSessionToken } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(`provider_session:${getClientIp(req)}`, 30, 15 * 60 * 1000);
+  if (!rl.isAllowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many session checks. Please slow down.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
   try {
     let userId = '';
     let userEmail = '';

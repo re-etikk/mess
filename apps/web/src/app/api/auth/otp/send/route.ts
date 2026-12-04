@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { randomInt } from 'crypto';
-import { getClientIp } from '@/lib/auth-session';
-import { checkRateLimit } from '@/lib/rate-limiter';
+import { getClientIp, hashSecretCode } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 import { renderOtpEmailHtml } from '@/lib/email-templates';
 
 export const dynamic = 'force-dynamic';
@@ -37,10 +37,11 @@ export async function POST(req: NextRequest) {
   if (!rl.isAllowed) {
     return NextResponse.json(
       { success: false, error: 'Too many verification code requests. Please wait a few minutes.' },
-      { status: 429 }
+      { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
   const otpCode = randomInt(100000, 1000000).toString();
+  const hashedOtpCode = hashSecretCode(otpCode, `otp:${identifier}`);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
   const admin = getAdminClient();
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
   }
   const { error: insertError } = await admin.from('auth_otps').insert({
     identifier,
-    otp_code: otpCode,
+    otp_code: hashedOtpCode,
     purpose,
     expires_at: expiresAt,
     verified: false,
@@ -116,14 +117,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({
-    success: true,
-    delivered,
-    identifier: maskIdentifier(identifier),
-    message: delivered
-      ? `Verification code sent to ${maskIdentifier(identifier)}.`
-      : `Verification code generated. Valid for 10 minutes.`,
-    delivery_note: !delivered && process.env.NODE_ENV !== 'production' ? deliveryNote : undefined,
-    test_otp: process.env.NODE_ENV !== 'production' ? otpCode : undefined,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      delivered,
+      identifier: maskIdentifier(identifier),
+      message: delivered
+        ? `Verification code sent to ${maskIdentifier(identifier)}.`
+        : `Verification code generated. Valid for 10 minutes.`,
+      test_otp: process.env.NODE_ENV === 'test' ? otpCode : undefined,
+    },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  );
 }

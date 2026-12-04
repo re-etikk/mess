@@ -11,8 +11,8 @@ function normalizeAdminSubRole(raw: unknown): AdminSubRole {
   return 'super_admin';
 }
 import { ADMIN_GATE_COOKIE, clearAllAuthCookies, signAdminGateToken } from '@/lib/admin-session';
-import { getClientIp, signSessionToken } from '@/lib/auth-session';
-import { checkRateLimit } from '@/lib/rate-limiter';
+import { getClientIp, signSessionToken, verifyHashedSecretCode } from '@/lib/auth-session';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   if (!rl.isAllowed) {
     return NextResponse.json(
       { success: false, error: 'Too many admin sign-in attempts. Please wait 15 minutes and try again.' },
-      { status: 429 }
+      { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
 
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Too many invalid OTP attempts. Request a fresh code.' }, { status: 429 });
     }
 
-    if (String(row.otp_code) !== otp) {
+    if (!verifyHashedSecretCode(otp, String(row.otp_code || ''), `otp:${email}`)) {
       await admin
         .from('auth_otps')
         .update({ attempts: (row.attempts ?? 0) + 1 })

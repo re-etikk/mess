@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ function indiaDayBounds(now = new Date()) {
 }
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'overview.read');
+  const access = await requireVerifiedAdminSession(req, 'overview.read');
   if (!access.ok) {
     return NextResponse.json({ success: false, error: access.error }, { status: access.status });
   }

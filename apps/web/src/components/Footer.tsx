@@ -1,14 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useWebPreferences } from '@/components/WebThemeProvider';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
 export default function Footer() {
   const { t } = useWebPreferences();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/app-config', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.config) return;
+        setWhatsappUrl(
+          buildWhatsAppUrl(
+            data.config.support_whatsapp || data.config.support_phone,
+            'Hi Thali Team, I have a question.'
+          )
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +99,18 @@ export default function Footer() {
                   Contact Support
                 </Link>
               </li>
+              {whatsappUrl && (
+                <li>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-400 hover:text-emerald-300 transition"
+                  >
+                    WhatsApp Support
+                  </a>
+                </li>
+              )}
               <li>
                 <Link href="/privacy" className="text-gray-400 hover:text-white transition">
                   Privacy Policy

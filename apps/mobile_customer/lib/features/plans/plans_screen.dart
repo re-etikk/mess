@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/mess_models.dart';
 import '../../core/repositories/mess_repository.dart';
+import '../../core/state/app_state.dart';
 import '../../core/theme/thali_semantic_colors.dart';
 import '../../core/theme/thali_theme.dart';
 import '../../core/widgets/app_state_scope.dart';
@@ -435,15 +436,39 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
             ),
             if (!sub.isPaused && sub.status == 'active') ...[
               const SizedBox(height: 10),
-              MessActionButton(
-                label: 'Scan Counter QR',
-                icon: Icons.qr_code_scanner_rounded,
-                secondary: true,
-                height: 42,
-                onPressed: () async {
-                  await Navigator.push(context, messRoute(const ScanScreen()));
-                  if (mounted) await _refreshSubscriptions();
-                },
+              Row(
+                children: [
+                  Expanded(
+                    child: MessActionButton(
+                      label: 'Scan Counter QR',
+                      icon: Icons.qr_code_scanner_rounded,
+                      secondary: true,
+                      height: 42,
+                      onPressed: () async {
+                        await Navigator.push(context, messRoute(const ScanScreen()));
+                        if (mounted) await _refreshSubscriptions();
+                      },
+                    ),
+                  ),
+                  if (AppState.buildWhatsAppUri(sub.providerPhone) != null) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: MessActionButton(
+                        label: 'WhatsApp Kitchen',
+                        icon: Icons.chat_rounded,
+                        secondary: true,
+                        height: 42,
+                        onPressed: () {
+                          final wa = AppState.buildWhatsAppUri(
+                            sub.providerPhone,
+                            message: 'Hi ${sub.providerName}! Regarding my ${sub.planName} pass on Thali.',
+                          );
+                          if (wa != null) launchUrl(wa, mode: LaunchMode.externalApplication);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ],

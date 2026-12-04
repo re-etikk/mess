@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
+import { publicErrorMessage } from '@/lib/auth-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 import { addPartnerNotification } from '@/lib/partner-notifications';
 import { uploadDataUriToThaliMedia } from '@/lib/media-storage';
@@ -57,7 +58,7 @@ const BroadcastSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'offers.manage');
+  const access = await requireVerifiedAdminSession(req, 'offers.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const [promosRes, annRes, providersRes] = await Promise.all([
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const access = await requireAdmin(req, 'offers.manage');
+  const access = await requireVerifiedAdminSession(req, 'offers.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const body = await req.json().catch(() => ({}));
@@ -131,7 +132,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (error) {
-      return NextResponse.json({ success: false, error: error.message || 'Could not save promo code.' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: publicErrorMessage(error, 'Could not save promo code.') },
+        { status: 400 }
+      );
     }
 
     await logAdminAudit(access.admin, {
@@ -182,7 +186,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (error) {
-      return NextResponse.json({ success: false, error: error.message || 'Could not save banner/announcement.' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: publicErrorMessage(error, 'Could not save banner or announcement.') },
+        { status: 400 }
+      );
     }
 
     await logAdminAudit(access.admin, {
@@ -253,7 +260,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const access = await requireAdmin(req, 'offers.manage');
+  const access = await requireVerifiedAdminSession(req, 'offers.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const { searchParams } = new URL(req.url);

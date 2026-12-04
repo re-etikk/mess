@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ const RevokeRoleSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'access.manage');
+  const access = await requireVerifiedAdminSession(req, 'access.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const [rolesRes, permsRes] = await Promise.all([
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const access = await requireAdmin(req, 'access.manage');
+  const access = await requireVerifiedAdminSession(req, 'access.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const body = await req.json().catch(() => ({}));
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const access = await requireAdmin(req, 'access.manage');
+  const access = await requireVerifiedAdminSession(req, 'access.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const body = await req.json().catch(() => ({}));

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { requireProviderOwnership } from '@/lib/provider-auth';
-import { ensurePlanSlotsLinked } from '@/lib/auth-session';
+import { ensurePlanSlotsLinked, publicErrorMessage } from '@/lib/auth-session';
 import { platformStore, PlanData } from '@/lib/platform-service';
 
 export const dynamic = 'force-dynamic';
@@ -364,6 +364,9 @@ export async function DELETE(req: NextRequest) {
     }
     return NextResponse.json({ success: true, message: 'Plan deleted successfully.' });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || 'Failed to delete plan.' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: publicErrorMessage(err, 'Failed to delete plan.') },
+      { status: 500 }
+    );
   }
 }

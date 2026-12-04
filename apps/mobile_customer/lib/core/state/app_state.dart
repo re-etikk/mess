@@ -71,6 +71,18 @@ class AppState extends ChangeNotifier {
   String heroSubheadline = 'Order a single plate today or save with monthly plans.';
   String supportEmail = 'support@thali.store';
   String supportPhone = '';
+  String supportWhatsapp = '';
+
+  static Uri? buildWhatsAppUri(String? rawPhone, {String message = ''}) {
+    final rawDigits = (rawPhone ?? '').replaceAll(RegExp(r'\D'), '');
+    if (rawDigits.length < 10) return null;
+    final clean = rawDigits.length == 10
+        ? '91$rawDigits'
+        : (rawDigits.length == 11 && rawDigits.startsWith('0') ? '91${rawDigits.substring(1)}' : rawDigits);
+    if (clean.length < 10 || clean.length > 15) return null;
+    final query = message.trim().isNotEmpty ? '?text=${Uri.encodeComponent(message.trim())}' : '';
+    return Uri.parse('https://wa.me/$clean$query');
+  }
   bool maintenanceMode = false;
   String maintenanceMessage = '';
   int platformFeeInr = 0;
@@ -320,10 +332,12 @@ class AppState extends ChangeNotifier {
         final sh = (cfg['hero_subtitle'] ?? cfg['hero_subheadline'])?.toString().trim() ?? '';
         final sEmail = cfg['support_email']?.toString().trim() ?? '';
         final sPhone = cfg['support_phone']?.toString().trim() ?? '';
+        final sWhatsapp = cfg['support_whatsapp']?.toString().trim() ?? '';
         if (h.isNotEmpty) heroHeadline = h;
         if (sh.isNotEmpty) heroSubheadline = sh;
         if (sEmail.contains('@')) supportEmail = sEmail;
         supportPhone = sPhone;
+        supportWhatsapp = sWhatsapp.isNotEmpty ? sWhatsapp : sPhone;
         maintenanceMode = (cfg['customer_maintenance'] ?? cfg['maintenance_mode']) == true;
         maintenanceMessage = cfg['maintenance_message']?.toString() ?? '';
         platformFeeInr = ((cfg['platform_fee_paise'] as num?)?.toInt() ?? 0) ~/ 100;

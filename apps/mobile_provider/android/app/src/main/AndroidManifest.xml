@@ -9,7 +9,9 @@
     <application
         android:label="Thali Partner"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -29,10 +31,10 @@
             </intent-filter>
         </activity>
         
-        <!-- Google Maps API Key -->
+        <!-- Google Maps API Key (injected via Gradle local.properties / GOOGLE_MAPS_API_KEY env, never committed) -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyDnD2JUGtjeZvTETWi4bz7nBvu364T11ds" />
+            android:value="${MAPS_API_KEY}" />
 
         <meta-data
             android:name="flutterEmbedding"
@@ -60,6 +62,14 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="upi"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="whatsapp"/>
         </intent>
     </queries>
 </manifest>

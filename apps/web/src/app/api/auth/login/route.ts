@@ -8,7 +8,7 @@ import {
   sanitizePostgrestSearch,
   signSessionToken,
 } from '@/lib/auth-session';
-import { checkRateLimit } from '@/lib/rate-limiter';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   if (!rl.isAllowed) {
     return NextResponse.json(
       { success: false, error: 'Too many login attempts. Please wait a few minutes and try again.' },
-      { status: 429 }
+      { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
 

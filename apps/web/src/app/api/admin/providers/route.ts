@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 import { addPartnerNotification } from '@/lib/partner-notifications';
 import { sendEmailNotification, sendProviderApprovalNotice } from '@/lib/notifications';
@@ -31,7 +31,7 @@ const BASE_COLS =
   'id,owner_user_id,display_name,public_phone,public_email,description,address_line1,locality,city,state,pincode,supports_pickup,supports_delivery,approved_at,created_at,status';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdmin(req, 'partners.read');
+  const auth = await requireVerifiedAdminSession(req, 'partners.read');
   if (!auth.ok) return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
 
   const params = new URL(req.url).searchParams;
@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAdmin(req, 'partners.moderate');
+  const auth = await requireVerifiedAdminSession(req, 'partners.moderate');
   if (!auth.ok) return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
 
   if (process.env.VERCEL_ENV === 'preview') {

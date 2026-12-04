@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import crypto from 'crypto';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 import { logAdminAudit } from '@/lib/admin-rbac';
 import { addPartnerNotification } from '@/lib/partner-notifications';
 import { sendEmailNotification } from '@/lib/notifications';
@@ -36,7 +36,7 @@ const CompensationResolveSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'support.read');
+  const access = await requireVerifiedAdminSession(req, 'support.read');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const params = new URL(req.url).searchParams;
@@ -151,7 +151,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const access = await requireAdmin(req, 'support.resolve');
+  const access = await requireVerifiedAdminSession(req, 'support.resolve');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const body = await req.json().catch(() => ({}));

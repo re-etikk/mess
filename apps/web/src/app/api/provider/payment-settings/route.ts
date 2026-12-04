@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireProviderOwnership } from '@/lib/provider-auth';
-import { isAllowedMediaUrl } from '@/lib/auth-session';
+import { isAllowedMediaUrl, publicErrorMessage } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -129,6 +129,9 @@ export async function POST(req: NextRequest) {
       settings: updatePayload,
     });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || 'Server error updating payment settings.' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: publicErrorMessage(err, 'Server error updating payment settings.') },
+      { status: 500 }
+    );
   }
 }

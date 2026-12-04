@@ -4,6 +4,7 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import { platformStore } from '@/lib/platform-service';
 import { requireProviderOwnership } from '@/lib/provider-auth';
 import { getIndiaDateString } from '@/lib/crypto';
+import { hashSecretCode } from '@/lib/auth-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,19 +70,15 @@ export async function GET(req: NextRequest) {
 
   const sanitized = riders.map((r) => {
     const p10 = String(r.phone || '').replace(/\D/g, '').slice(-10);
-    const pinStr = r.pin_code != null ? String(r.pin_code) : '----';
-    const links =
-      pinStr !== '----' && pinStr.length === 4
-        ? buildShareLink(r.name || 'Rider', p10, pinStr, providerName)
-        : buildInviteLinkWithoutPin(r.name || 'Rider', p10, providerName);
+    const links = buildInviteLinkWithoutPin(r.name || 'Rider', p10, providerName);
     return {
       id: r.id,
       provider_id: r.provider_id,
       name: r.name,
       phone: p10,
-      pin_code: pinStr,
+      pin_code: '••••',
       is_active: r.is_active !== false,
-      has_pin: true,
+      has_pin: Boolean(r.pin_code),
       last_lat: r.last_lat ?? null,
       last_lng: r.last_lng ?? null,
       last_location_at: r.last_location_at ?? null,
@@ -116,6 +113,7 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = getAdminClient();
+  const hashedPin = hashSecretCode(pinCode, 'rider_pin');
   let providerName = 'Mess Kitchen';
   let riderRow: any = null;
 
@@ -131,7 +129,7 @@ export async function POST(req: NextRequest) {
             provider_id: providerId,
             name,
             phone: phone10,
-            pin_code: pinCode,
+            pin_code: hashedPin,
             is_active: true,
             updated_at: new Date().toISOString(),
           },
@@ -149,13 +147,13 @@ export async function POST(req: NextRequest) {
       provider_id: providerId,
       name,
       phone: phone10,
-      pin_code: pinCode,
+      pin_code: hashedPin,
       is_active: true,
       created_at: new Date().toISOString(),
     };
   }
 
-  platformStore.providerRiders.set(riderRow.id, { ...riderRow, pin_code: pinCode });
+  platformStore.providerRiders.set(riderRow.id, { ...riderRow, pin_code: hashedPin });
   const links = buildShareLink(name, phone10, pinCode, providerName);
 
   return NextResponse.json({

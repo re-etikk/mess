@@ -52,6 +52,7 @@ export async function GET(req: NextRequest) {
     {
       customer_id: string;
       customer_name: string;
+      customer_phone?: string;
       last_message: string;
       last_message_at: string;
       unread_count: number;
@@ -76,6 +77,23 @@ export async function GET(req: NextRequest) {
         existing.customer_name = msg.sender_name;
       }
     }
+  }
+
+  if (admin && conversationsMap.size > 0) {
+    try {
+      const custIds = Array.from(conversationsMap.keys());
+      const { data: profs } = await admin
+        .from('profiles')
+        .select('id,phone_e164,display_name')
+        .in('id', custIds);
+      for (const p of profs ?? []) {
+        const conv = conversationsMap.get(String(p.id));
+        if (conv) {
+          if (p.phone_e164) conv.customer_phone = String(p.phone_e164);
+          if (conv.customer_name === 'Customer' && p.display_name) conv.customer_name = String(p.display_name);
+        }
+      }
+    } catch {}
   }
 
   return NextResponse.json(

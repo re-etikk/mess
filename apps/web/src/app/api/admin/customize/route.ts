@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/supabase/admin';
+import { requireVerifiedAdminSession } from '@/lib/admin-session';
 import { getPlatformAppConfig, setInMemoryConfigOverride } from '@/lib/app-config';
 import { hasAdminCapability, logAdminAudit } from '@/lib/admin-rbac';
 
@@ -26,6 +26,7 @@ const ConfigUpdateSchema = z.object({
   min_partner_version: z.string().trim().min(1).max(20).optional(),
   support_email: z.string().trim().email().max(120).optional(),
   support_phone: z.string().trim().max(24).optional(),
+  support_whatsapp: z.string().trim().max(24).optional(),
   feature_flags: z
     .object({
       single_meal_orders: z.boolean().optional(),
@@ -40,7 +41,7 @@ const ConfigUpdateSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const access = await requireAdmin(req, 'overview.read');
+  const access = await requireVerifiedAdminSession(req, 'overview.read');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const config = await getPlatformAppConfig(access.admin);
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const access = await requireAdmin(req, 'customize.manage');
+  const access = await requireVerifiedAdminSession(req, 'customize.manage');
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const body = await req.json().catch(() => ({}));
@@ -95,6 +96,7 @@ export async function PATCH(req: NextRequest) {
     min_partner_version: d.min_partner_version ?? current.min_partner_version,
     support_email: d.support_email ?? current.support_email,
     support_phone: d.support_phone !== undefined ? d.support_phone : current.support_phone,
+    support_whatsapp: d.support_whatsapp !== undefined ? d.support_whatsapp : current.support_whatsapp,
     feature_flags: nextFlags,
     updated_by: access.userId,
     updated_at: new Date().toISOString(),
@@ -111,6 +113,7 @@ export async function PATCH(req: NextRequest) {
     const legacyRow = { ...updateRow };
     delete legacyRow.support_email;
     delete legacyRow.support_phone;
+    delete legacyRow.support_whatsapp;
     upsertRes = await access.admin
       .from('platform_app_config')
       .upsert(legacyRow, { onConflict: 'singleton' })

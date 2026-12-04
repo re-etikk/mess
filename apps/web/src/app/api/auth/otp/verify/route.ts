@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import {
   getClientIp,
   signSessionToken,
-  timingSafeStringEqual,
+  verifyHashedSecretCode,
 } from '@/lib/auth-session';
 import { checkRateLimit } from '@/lib/rate-limiter';
 
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
     }
 
     const matchedRecord = activeRows.find((r: any) =>
-      timingSafeStringEqual(String(r.otp_code || '').trim(), otpCode)
+      verifyHashedSecretCode(otpCode, String(r.otp_code || '').trim(), `otp:${identifier}`)
     );
     if (!matchedRecord) {
       await admin

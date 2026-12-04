@@ -558,6 +558,24 @@ class ProfileScreen extends StatelessWidget {
                         label: Text(state.supportPhone, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                         onPressed: () => launchUrl(Uri.parse('tel:${state.supportPhone.replaceAll(RegExp(r"\s+"), "")}')),
                       ),
+                    if (AppState.buildWhatsAppUri(
+                          state.supportWhatsapp.trim().isNotEmpty ? state.supportWhatsapp : state.supportPhone,
+                          message: 'Hi Thali Support! I need help with my meal pass or order.',
+                        ) !=
+                        null)
+                      ActionChip(
+                        avatar: const Icon(Icons.chat_rounded, size: 15, color: Color(0xFF25D366)),
+                        label: const Text('Chat on WhatsApp', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        onPressed: () {
+                          final wa = AppState.buildWhatsAppUri(
+                            state.supportWhatsapp.trim().isNotEmpty ? state.supportWhatsapp : state.supportPhone,
+                            message: 'Hi Thali Support! I need help with my meal pass or order.',
+                          );
+                          if (wa != null) {
+                            launchUrl(wa, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
