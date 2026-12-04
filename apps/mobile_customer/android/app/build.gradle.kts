@@ -8,6 +8,7 @@ val localProps = Properties().apply {
 val resolvedMapsApiKey = (
     System.getenv("GOOGLE_MAPS_API_KEY")
         ?: localProps.getProperty("MAPS_API_KEY")
+        ?: localProps.getProperty("GOOGLE_MAPS_API_KEY")
         ?: ""
 ).trim()
 
