@@ -394,13 +394,19 @@ void main() {
     expect(find.text('Mobile Number (optional)'), findsNothing);
     expect(find.text('Mobile Number'), findsOneWidget);
 
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Full Name'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Full Name'), 'Riya Sharma');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Email Address'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Email Address'), 'riya@example.com');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Mobile Number'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Mobile Number'), '12345');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Password'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'Password123');
+    await tester.pumpAndSettle();
 
     final createBtn = find.byType(MessActionButton);
     await tester.ensureVisible(createBtn);
+    await tester.pumpAndSettle();
     await tester.tap(createBtn);
     await tester.pumpAndSettle();
 
