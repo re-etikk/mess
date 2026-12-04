@@ -26,7 +26,14 @@ export async function POST(req: NextRequest) {
   }
 
   const raw = String(body.identifier || body.email || body.phone || '').trim();
-  const purpose = String(body.purpose || 'profile_update');
+  const purpose = String(body.purpose || 'profile_update').trim().toLowerCase();
+
+  if (purpose === 'admin_login' || purpose === 'admin_2fa') {
+    return NextResponse.json(
+      { success: false, error: 'Use the administrator sign-in verification flow.' },
+      { status: 403 }
+    );
+  }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
     return NextResponse.json({ success: false, error: 'A valid email address is required. Phone OTP is disabled.' }, { status: 400 });
@@ -46,7 +53,7 @@ export async function POST(req: NextRequest) {
 
   const admin = getAdminClient();
   if (!admin) {
-    return NextResponse.json({ success: false, error: 'Authentication service is not configured on this server.' }, { status: 503 });
+    return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Please try again shortly.' }, { status: 503 });
   }
   const nowIso = new Date().toISOString();
   const { error: cleanupError } = await admin
@@ -106,14 +113,14 @@ export async function POST(req: NextRequest) {
       console.warn('Resend email error:', err?.message);
     }
   } else {
-    deliveryNote = 'RESEND_API_KEY not configured';
+    deliveryNote = 'Email transport unavailable';
   }
 
   if (!delivered && process.env.NODE_ENV === 'production') {
     console.error('OTP email delivery failed:', deliveryNote || 'No email provider is configured');
     return NextResponse.json(
       { success: false, error: 'Could not send the verification code. Please try again later.' },
-      { status: deliveryNote?.includes('not configured') ? 503 : 502 }
+      { status: deliveryNote === 'Email transport unavailable' ? 503 : 502 }
     );
   }
 

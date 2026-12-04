@@ -15,6 +15,7 @@ import 'package:smart_tiffin_provider/features/notifications_screen.dart';
 import 'package:smart_tiffin_provider/features/partner_ai_assistant_sheet.dart';
 import 'package:smart_tiffin_provider/features/partner_auth_screens.dart';
 import 'package:smart_tiffin_provider/features/partner_overview_tab.dart';
+import 'package:smart_tiffin_provider/features/provider_ad_onboarding_screen.dart';
 import 'package:smart_tiffin_provider/models/models.dart';
 import 'package:smart_tiffin_provider/main.dart';
 import 'package:smart_tiffin_provider/services/partner_notification_service.dart';
@@ -211,5 +212,43 @@ void main() {
     expect(await PartnerNotificationService.instance.areNotificationsEnabled(), isFalse);
     expect(await PartnerNotificationService.instance.ensureNotificationAccessOnLogin(sessionKey: 'prov-notif-test'), isFalse);
     await PartnerNotificationService.instance.clearLoginPromptFlag('prov-notif-test');
+  });
+
+  testWidgets('Partner ad onboarding & 4-step registration wizard render and advance cleanly', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliPartnerTheme.light,
+        home: ProviderAdOnboardingScreen(
+          onSignIn: () {},
+          onRegister: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Register New Kitchen'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliPartnerTheme.light,
+        home: ProviderOnboardingScreen(onComplete: (_) {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Mess / Kitchen Name'), 'Annapurna Kitchen');
+    await tester.enterText(find.widgetWithText(TextField, 'Owner Full Name'), 'Rajesh Verma');
+    await tester.enterText(find.widgetWithText(TextField, 'Mobile Number (10 digits)'), '9876543210');
+    await tester.enterText(find.widgetWithText(TextField, 'Partner Email'), 'rajesh@annapurna.in');
+    await tester.enterText(find.widgetWithText(TextField, 'Create Password'), 'StrongPass123');
+
+    final nextStepBtn = find.text('Next: Pin Kitchen Location');
+    await tester.ensureVisible(nextStepBtn);
+    await tester.tap(nextStepBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Step 2 of 4'), findsOneWidget);
+    expect(find.text('Auto-Detect Exact Building via GPS'), findsOneWidget);
   });
 }

@@ -326,6 +326,14 @@ export default function AdminPartnersPage() {
                       Phone: <strong>{app.public_phone || 'Not provided'}</strong> · Email:{' '}
                       <strong>{app.public_email || 'Not provided'}</strong>
                     </p>
+                    {((app as any).fssai_number || (app as any).compliance_docs?.length > 0) && (
+                      <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#0f766e', fontWeight: 700 }}>
+                        {(app as any).fssai_number ? `FSSAI: ${(app as any).fssai_number} · ` : ''}
+                        {(app as any).compliance_docs?.length > 0
+                          ? `KYC Docs: ${(app as any).compliance_docs.map((d: any) => `${String(d.document_type).toUpperCase()} (${d.document_reference})`).join(', ')}`
+                          : ''}
+                      </p>
+                    )}
                   </div>
                   <span className="admin-status admin-status-pending_review">Pending Review</span>
                 </div>

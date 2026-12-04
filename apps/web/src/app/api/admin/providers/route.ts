@@ -43,6 +43,8 @@ export async function GET(req: NextRequest) {
   const search = params.get('q')?.trim().replace(/[%_,]/g, '').slice(0, 80) ?? '';
   const from = (page - 1) * pageSize;
 
+  const WITH_KYC_COLS = `${FULL_COLS},fssai_number,gstin,service_radius_km,building_details`;
+
   const queryProviders = async (statusEq?: string, excludePending?: boolean) => {
     const build = (cols: string) => {
       let q = auth.admin.from('providers').select(cols, { count: 'exact' });
@@ -52,11 +54,16 @@ export async function GET(req: NextRequest) {
       if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
       return q.order('created_at', { ascending: false }).range(from, from + pageSize - 1);
     };
-    const primary = await build(FULL_COLS);
-    if (primary.error?.code === '42703') {
-      return await build(BASE_COLS);
+    const withKyc = await build(WITH_KYC_COLS);
+    if (!withKyc.error) return withKyc;
+    if (withKyc.error?.code === '42703') {
+      const primary = await build(FULL_COLS);
+      if (primary.error?.code === '42703') {
+        return await build(BASE_COLS);
+      }
+      return primary;
     }
-    return primary;
+    return withKyc;
   };
 
   const [pending, directory] = await Promise.all([
@@ -73,12 +80,33 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Provider records could not be loaded.' }, { status: 503 });
   }
 
+  const pendingList: any[] = pending.data ?? [];
+  const directoryList: any[] = directory.data ?? [];
+  const allProvIds = Array.from(
+    new Set([...pendingList, ...directoryList].map((p) => String(p.id)).filter(Boolean))
+  );
+  const docsByProv = new Map<string, any[]>();
+  if (allProvIds.length > 0) {
+    try {
+      const { data: cDocs } = await auth.admin
+        .from('provider_compliance_documents')
+        .select('id,provider_id,document_type,document_reference,storage_path,verification_status,expires_on')
+        .in('provider_id', allProvIds);
+      for (const d of cDocs ?? []) {
+        const pid = String(d.provider_id);
+        const list = docsByProv.get(pid) ?? [];
+        list.push(d);
+        docsByProv.set(pid, list);
+      }
+    } catch {}
+  }
+
   return NextResponse.json(
     {
       success: true,
-      applications: pending.data ?? [],
+      applications: pendingList.map((p) => ({ ...p, compliance_docs: docsByProv.get(String(p.id)) ?? [] })),
       applications_total: pending.count ?? 0,
-      active_providers: directory.data ?? [],
+      active_providers: directoryList.map((p) => ({ ...p, compliance_docs: docsByProv.get(String(p.id)) ?? [] })),
       active_total: directory.count ?? 0,
       page,
       page_size: pageSize,

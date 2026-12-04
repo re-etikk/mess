@@ -125,10 +125,103 @@ function JoinMessInner() {
         );
         if (matched) setProvider(matched);
 
-        const planList: Plan[] = plansRes?.plans || [];
+        const rawPlans: Plan[] = Array.isArray(plansRes?.plans) ? plansRes.plans : [];
+        let planList: Plan[] = rawPlans;
+        let matchedActiveSub: any = null;
+        try {
+          const dashRes = await fetch('/api/customer/dashboard', { credentials: 'same-origin' });
+          if (dashRes.ok) {
+            const dashData = await dashRes.json().catch(() => ({}));
+            const subs: any[] = Array.isArray(dashData?.subscriptions) ? dashData.subscriptions : [];
+            const nowMs = Date.now();
+            const targetProvId = matched?.id || providerId;
+            matchedActiveSub = subs.find((s) => {
+              if (s.status !== 'active' || s.provider_id !== targetProvId) return false;
+              const pName = String(s.plan_name_snapshot || s.plan_name || '').toLowerCase();
+              const isDaily =
+                pName.startsWith('single order') ||
+                (s.plan_type_snapshot === 'meal_credits' &&
+                  s.initial_meal_credits != null &&
+                  Number(s.initial_meal_credits) <= 3);
+              if (isDaily) return false;
+              const expMs = s.expires_at ? new Date(s.expires_at).getTime() : 0;
+              return Number.isFinite(expMs) && expMs > nowMs;
+            });
+          }
+        } catch {}
+
+        if (matchedActiveSub) {
+          const daysRemaining = Math.max(
+            1,
+            Math.ceil((new Date(matchedActiveSub.expires_at).getTime() - Date.now()) / 86_400_000)
+          );
+          const activePaid = Number(matchedActiveSub.price_paid_paise || 0);
+          if (daysRemaining > 5) {
+            const higherPlans = rawPlans.filter((p) => Number(p.price_paise || 0) > activePaid);
+            if (higherPlans.length > 0) {
+              planList = await Promise.all(
+                higherPlans.map(async (p) => {
+                  let quotePayableInr: number | undefined;
+                  let quoteCreditInr: number | undefined;
+                  try {
+                    const qRes = await fetch('/api/subscription/upgrade-quote', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        subscription_id: matchedActiveSub.id,
+                        target_plan_id: p.id,
+                        provider_id: matched?.id || providerId,
+                      }),
+                    });
+                    const qData = await qRes.json().catch(() => ({}));
+                    if (qRes.ok && qData?.quote) {
+                      quotePayableInr = Number(qData.quote.payable_inr ?? qData.quote.upgrade_payable_inr ?? 0);
+                      quoteCreditInr = Number(qData.quote.residual_credit_inr ?? 0);
+                    }
+                  } catch {}
+                  return {
+                    ...p,
+                    _isUpgrade: true,
+                    _activeSub: matchedActiveSub,
+                    _daysRemaining: daysRemaining,
+                    _quotePayableInr: quotePayableInr,
+                    _quoteCreditInr: quoteCreditInr,
+                  } as any;
+                })
+              );
+            } else {
+              planList = [
+                {
+                  id: '__active_pass_covered__',
+                  name: matchedActiveSub.plan_name_snapshot || 'Active Pass Covered',
+                  description: `Valid for ${daysRemaining} more days. Order a single extra meal today anytime.`,
+                  price_paise: activePaid,
+                  plan_type: matchedActiveSub.plan_type_snapshot || 'fixed_period',
+                  _coveredMaxTier: true,
+                  _activeSub: matchedActiveSub,
+                  _daysRemaining: daysRemaining,
+                } as any,
+              ];
+            }
+          } else {
+            planList = rawPlans.map(
+              (p) =>
+                ({
+                  ...p,
+                  _isRenewal: true,
+                  _renewalAfterIso: matchedActiveSub.expires_at,
+                  _activeSub: matchedActiveSub,
+                  _daysRemaining: daysRemaining,
+                }) as any
+            );
+          }
+        }
+
         if (planList.length > 0) {
           setPlans(planList);
-          setSelectedPlanId((prev) => prev || planList[0].id);
+          setSelectedPlanId((prev) =>
+            planList.some((p) => p.id === prev) ? prev : planList[0].id
+          );
         } else {
           setPlans([]);
         }
@@ -236,6 +329,15 @@ function JoinMessInner() {
       },
     };
 
+    const isUpgradePlan = orderMode === 'plan' && Boolean((selectedPlan as any)?._isUpgrade);
+    const activeUpgradeSub = (selectedPlan as any)?._activeSub;
+    const isCoveredMaxTier = orderMode === 'plan' && Boolean((selectedPlan as any)?._coveredMaxTier);
+    if (isCoveredMaxTier) {
+      setSubmitting(false);
+      setOrderMode('daily');
+      return;
+    }
+
     try {
       if (paymentMode === 'cashfree') {
         const orderRes = await fetch('/api/payments/cashfree/create-order', {
@@ -255,6 +357,16 @@ function JoinMessInner() {
                   fulfillment_mode: fulfillmentMode,
                   delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
                 }
+              : isUpgradePlan && activeUpgradeSub?.id
+              ? {
+                  purpose: 'plan_upgrade',
+                  provider_id: provider?.id || providerId,
+                  subscription_id: activeUpgradeSub.id,
+                  target_plan_id: selectedPlanId,
+                  customer_phone: phone.trim(),
+                  customer_name: name.trim(),
+                  customer_email: email.trim(),
+                }
               : {
                   purpose: 'subscription_purchase',
                   provider_id: provider?.id || providerId,
@@ -265,6 +377,8 @@ function JoinMessInner() {
                   promo_code: appliedPromo?.code || undefined,
                   fulfillment_mode: fulfillmentMode,
                   delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
+                  starts_at: (selectedPlan as any)?._renewalAfterIso || undefined,
+                  allow_renewal: Boolean((selectedPlan as any)?._isRenewal),
                   plan_type: selectedPlan?.plan_type,
                   plan_name: selectedPlan?.name,
                   duration_days:
@@ -321,6 +435,34 @@ function JoinMessInner() {
         return;
       }
 
+      if (isUpgradePlan && activeUpgradeSub?.id) {
+        const upgRes = await fetch('/api/subscription/upgrade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subscription_id: activeUpgradeSub.id,
+            target_plan_id: selectedPlanId,
+            provider_id: provider?.id || providerId,
+            payment_mode: 'counter_cash',
+          }),
+        });
+        const upgData = await upgRes.json().catch(() => ({}));
+        if (upgRes.status === 401) {
+          setRequiresSignIn(true);
+          setError('Please sign in first to request a plan upgrade.');
+          return;
+        }
+        if (!upgRes.ok || !upgData.success) {
+          setError(upgData.error || 'Unable to submit plan upgrade. Try again shortly.');
+        } else {
+          setSuccessData({
+            ...upgData,
+            subscription: { price_paid_paise: Math.round(Number(upgData.payable_inr || 0) * 100) },
+          });
+        }
+        return;
+      }
+
       const res = await fetch('/api/subscription/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -333,6 +475,8 @@ function JoinMessInner() {
           promo_code: appliedPromo?.code || undefined,
           fulfillment_mode: fulfillmentMode,
           delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
+          starts_at: (selectedPlan as any)?._renewalAfterIso || undefined,
+          allow_renewal: Boolean((selectedPlan as any)?._isRenewal),
           payment_mode: paymentMode,
         }),
       });
@@ -596,67 +740,125 @@ function JoinMessInner() {
               </div>
             ) : (
               <div className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E23744] text-white text-xs font-bold">
-                    1
-                  </span>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Select Subscription Plan</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E23744] text-white text-xs font-bold">
+                      1
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      {(plans[0] as any)?._isUpgrade
+                        ? 'Upgrade Your Active Pass'
+                        : (plans[0] as any)?._isRenewal
+                        ? 'Schedule Next-Cycle Renewal'
+                        : 'Select Subscription Plan'}
+                    </h3>
+                  </div>
+                  {(plans[0] as any)?._activeSub && (
+                    <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300">
+                      {(plans[0] as any)._daysRemaining}d active
+                    </span>
+                  )}
                 </div>
 
-                <div className="mt-4 space-y-3">
-                  {plans.map((plan) => {
-                    const isSelected = selectedPlanId === plan.id;
-                    return (
-                      <label
-                        key={plan.id}
+                {(plans[0] as any)?._coveredMaxTier ? (
+                  <div className="mt-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                    <p className="text-sm font-black text-slate-900 dark:text-white">
+                      Active Pass Covered: {(plans[0] as any).name}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      You already hold the highest monthly plan here ({(plans[0] as any)._daysRemaining} days left). Need an extra plate today?
+                    </p>
+                    {dailySlots.length > 0 && (
+                      <button
+                        type="button"
                         onClick={() => {
-                          if (selectedPlanId !== plan.id) setAppliedPromo(null);
-                          setSelectedPlanId(plan.id);
+                          setOrderMode('daily');
+                          setAppliedPromo(null);
                         }}
-                        className={`block cursor-pointer rounded-2xl border p-4 transition ${
-                          isSelected
-                            ? 'border-[#E23744] bg-[#FFF0F0]/50 dark:bg-[#E23744]/15 ring-2 ring-[#E23744]/20'
-                            : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 bg-white dark:bg-[#111318]'
-                        }`}
+                        className="inline-flex items-center rounded-xl bg-[#E23744] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C2212D] transition"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <input
-                              type="radio"
-                              name="plan"
-                              checked={isSelected}
-                              onChange={() => {
-                                if (selectedPlanId !== plan.id) setAppliedPromo(null);
-                                setSelectedPlanId(plan.id);
-                              }}
-                              className="h-4 w-4 accent-[#E23744]"
-                            />
-                            <div>
-                              <p className="text-sm font-bold text-slate-900 dark:text-white">{plan.name}</p>
-                              {plan.description && (
-                                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{plan.description}</p>
+                        Switch to Single Meal Today
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    {plans.map((plan) => {
+                      const isSelected = selectedPlanId === plan.id;
+                      const pAny = plan as any;
+                      return (
+                        <label
+                          key={plan.id}
+                          onClick={() => {
+                            if (selectedPlanId !== plan.id) setAppliedPromo(null);
+                            setSelectedPlanId(plan.id);
+                          }}
+                          className={`block cursor-pointer rounded-2xl border p-4 transition ${
+                            isSelected
+                              ? 'border-[#E23744] bg-[#FFF0F0]/50 dark:bg-[#E23744]/15 ring-2 ring-[#E23744]/20'
+                              : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 bg-white dark:bg-[#111318]'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="radio"
+                                name="plan"
+                                checked={isSelected}
+                                onChange={() => {
+                                  if (selectedPlanId !== plan.id) setAppliedPromo(null);
+                                  setSelectedPlanId(plan.id);
+                                }}
+                                className="h-4 w-4 accent-[#E23744]"
+                              />
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-sm font-bold text-slate-900 dark:text-white">{plan.name}</p>
+                                  {pAny._isUpgrade && pAny._quoteCreditInr > 0 && (
+                                    <span className="rounded-md bg-emerald-100 dark:bg-emerald-950/50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300">
+                                      Save ₹{pAny._quoteCreditInr} credit
+                                    </span>
+                                  )}
+                                  {pAny._isRenewal && (
+                                    <span className="rounded-md bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-300">
+                                      Starts after expiry
+                                    </span>
+                                  )}
+                                </div>
+                                {plan.description && (
+                                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{plan.description}</p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-lg font-black text-slate-950 dark:text-white">
+                                ₹{(
+                                  pAny._quotePayableInr != null
+                                    ? pAny._quotePayableInr
+                                    : plan.price_paise / 100
+                                ).toLocaleString('en-IN')}
+                              </span>
+                              {pAny._quotePayableInr != null && (
+                                <span className="block text-[10px] text-slate-400 line-through">
+                                  ₹{(plan.price_paise / 100).toLocaleString('en-IN')}
+                                </span>
                               )}
+                              <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                                {plan.plan_type === 'meal_credits'
+                                  ? `${plan.meal_credits} meals`
+                                  : plan.duration_months
+                                  ? `${plan.duration_months} mo`
+                                  : plan.duration_days
+                                  ? `${plan.duration_days} days`
+                                  : 'Plan pass'}
+                              </span>
                             </div>
                           </div>
-                          <div className="text-right shrink-0">
-                            <span className="text-lg font-black text-slate-950 dark:text-white">
-                              ₹{(plan.price_paise / 100).toLocaleString('en-IN')}
-                            </span>
-                            <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                              {plan.plan_type === 'meal_credits'
-                                ? `${plan.meal_credits} meals`
-                                : plan.duration_months
-                                ? `${plan.duration_months} mo`
-                                : plan.duration_days
-                                ? `${plan.duration_days} days`
-                                : 'Plan pass'}
-                            </span>
-                          </div>
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 

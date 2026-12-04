@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
   const admin = getAdminClient();
   if (!admin) {
-    return NextResponse.json({ success: false, error: 'Database client is not configured.' }, { status: 503 });
+    return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
   }
 
   try {
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
 
   const admin = getAdminClient();
   if (!admin) {
-    return NextResponse.json({ success: false, error: 'Database client is not configured.' }, { status: 503 });
+    return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
   }
 
   try {

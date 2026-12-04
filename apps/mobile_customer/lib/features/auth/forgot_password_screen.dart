@@ -14,32 +14,38 @@ class ForgotPasswordScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Account Access')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+          padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 60,
+                height: 60,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: context.primarySoft,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(Icons.mark_email_read_outlined, size: 28, color: ThaliColors.primary),
+                child: const Icon(Icons.mark_email_read_outlined,
+                    size: 30, color: ThaliColors.primary),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               Text(
-                'Sign in with Email OTP',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.ink),
+                'Instant Email Code Sign-In',
+                style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: context.ink),
               ),
               const SizedBox(height: 8),
               Text(
-                'Thali uses instant 6-digit email verification codes instead of password reset emails. Return to Sign In and choose the Email OTP tab with your registered email address.',
-                style: TextStyle(fontSize: 13.5, color: context.muted, height: 1.5),
+                'No reset link needed. Switch to the Email OTP tab on Sign In and verify with your 6-digit code.',
+                style: TextStyle(
+                    fontSize: 13.5, color: context.muted, height: 1.5),
               ),
               const SizedBox(height: 24),
               MessActionButton(
-                label: 'Continue with Email OTP',
+                label: 'Back to Email OTP',
                 onPressed: () => Navigator.maybePop(context),
               ),
             ],

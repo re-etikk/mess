@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
         {
           success: false,
           code: 'cashfree_not_configured',
-          error: 'Cashfree Payment Gateway is not configured on the server.',
+          error: 'Online payment verification is temporarily unavailable. Try again shortly.',
         },
         { status: 503 },
       );
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: err?.message || 'Unable to verify Cashfree payment.',
+        error: 'Unable to verify payment right now. Try again shortly.',
       },
       { status: 500 },
     );

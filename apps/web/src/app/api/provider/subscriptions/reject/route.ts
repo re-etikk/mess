@@ -111,8 +111,9 @@ export async function POST(req: NextRequest) {
       status: 'cancelled',
     });
   } catch (err: any) {
+    console.error('Reject subscription error:', err?.message);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Server error rejecting subscription.' },
+      { success: false, error: 'Unable to reject subscription right now. Try again shortly.' },
       { status: 500 }
     );
   }

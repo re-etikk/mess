@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 
   const db = getAdminClient();
   if (!db) {
-    return NextResponse.json({ success: false, error: 'Reports data service is not configured.' }, { status: 503 });
+    return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
   }
 
   try {

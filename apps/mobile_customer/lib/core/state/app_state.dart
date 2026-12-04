@@ -103,6 +103,25 @@ class AppState extends ChangeNotifier {
   bool get hasAnyMealAccess => hasActiveSubscription || (_dailyMeal?.isPaid == true && _dailyMeal!.isForToday(DateTime.now()));
   bool get canOpenScanner => true;
 
+  ActiveSubscription? activeSubscriptionForProvider(String providerId) {
+    if (providerId.isEmpty) return null;
+    final candidates = <ActiveSubscription>[
+      ...activeSubscriptions,
+      if (_activeSubscription != null) _activeSubscription!,
+    ];
+    for (final s in candidates) {
+      if (s.providerId != providerId || s.status != 'active') continue;
+      if (!s.isValidToday || !s.hasMealsRemaining) continue;
+      final isSingle =
+          s.type == SubscriptionType.dailyMeal ||
+          s.planName.toLowerCase().startsWith('single order') ||
+          (s.totalDays <= 2 && (s.totalMeals ?? 0) <= 3);
+      if (isSingle) continue;
+      return s;
+    }
+    return null;
+  }
+
   MessProvider? get activeProvider {
     final validTodaySub = activeSubscriptions.where((s) => s.isValidToday && s.hasMealsRemaining).firstOrNull;
     final activeId = validTodaySub?.providerId ??

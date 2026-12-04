@@ -143,3 +143,76 @@ export async function verifyAdminGateToken(
     return null;
   }
 }
+
+export const ADMIN_CHALLENGE_PREFIX = 'thali_adm_chk_';
+
+export interface AdminChallengePayload {
+  userId: string;
+  email: string;
+  adminRole: string;
+  totpAvailable?: boolean;
+  nonce: string;
+  iat: number;
+  exp: number;
+}
+
+export async function signAdminChallengeToken(input: {
+  userId: string;
+  email: string;
+  adminRole: string;
+  totpAvailable?: boolean;
+  ttlSeconds?: number;
+}): Promise<string> {
+  const secret = await getAdminGateSecret();
+  if (!secret) {
+    throw new Error('Service temporarily unavailable.');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const randBytes = new Uint8Array(12);
+  crypto.getRandomValues(randBytes);
+  const payload: AdminChallengePayload = {
+    userId: input.userId,
+    email: input.email,
+    adminRole: input.adminRole,
+    totpAvailable: Boolean(input.totpAvailable),
+    nonce: toHex(randBytes),
+    iat: now,
+    exp: now + (input.ttlSeconds ?? 300),
+  };
+  const b64 = toBase64Url(JSON.stringify(payload));
+  const sig = await hmacSha256Hex(secret, `${ADMIN_CHALLENGE_PREFIX}${b64}`);
+  return `${ADMIN_CHALLENGE_PREFIX}${b64}.${sig}`;
+}
+
+export async function verifyAdminChallengeToken(
+  token: string | null | undefined
+): Promise<AdminChallengePayload | null> {
+  const trimmed = (token || '').trim();
+  if (!trimmed.startsWith(ADMIN_CHALLENGE_PREFIX)) return null;
+
+  const rest = trimmed.slice(ADMIN_CHALLENGE_PREFIX.length);
+  const dotIdx = rest.indexOf('.');
+  if (dotIdx <= 0) return null;
+
+  const b64 = rest.slice(0, dotIdx);
+  const sig = rest.slice(dotIdx + 1);
+  if (!b64 || !sig) return null;
+
+  const secret = await getAdminGateSecret();
+  if (!secret) return null;
+
+  const expectedSig = await hmacSha256Hex(secret, `${ADMIN_CHALLENGE_PREFIX}${b64}`);
+  if (!constantTimeEqualHex(sig, expectedSig)) return null;
+
+  const decoded = fromBase64Url(b64);
+  if (!decoded) return null;
+
+  try {
+    const payload = JSON.parse(decoded) as AdminChallengePayload;
+    if (!payload?.userId || !payload?.email || !payload?.exp) return null;
+    if (Math.floor(Date.now() / 1000) > Number(payload.exp)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}

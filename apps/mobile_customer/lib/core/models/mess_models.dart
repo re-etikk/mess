@@ -367,6 +367,11 @@ class ActiveSubscription {
   bool get hasMealsRemaining => type != SubscriptionType.mealTracker || (mealsRemaining ?? 0) > 0;
   bool get isPaused => status == 'paused';
   int get daysRemaining => endDate.difference(DateTime.now()).inDays.clamp(0, 3650);
+  int get exactDaysRemaining {
+    final hours = endDate.difference(DateTime.now()).inHours;
+    if (hours <= 0) return 0;
+    return ((hours + 23) ~/ 24).clamp(1, 3650);
+  }
   int get totalDays => endDate.difference(startDate).inDays.clamp(1, 3650);
   bool get isValidToday {
     if (status == 'cancelled' || status == 'expired') return false;

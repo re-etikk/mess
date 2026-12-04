@@ -349,9 +349,10 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                               String citySub = sub.split(',').first.trim();
                               String formatted = item['description']?.toString() ?? main;
                               final pid = item['place_id']?.toString() ?? '';
+                              Map<String, dynamic> details = const {};
                               if ((lat == null || lng == null) && pid.isNotEmpty && !pid.startsWith('osm-') && !pid.startsWith('prov-area-')) {
                                 setState(() => _loadingLocations = true);
-                                final details = await AppStateScope.of(context, listen: false).repository.fetchPlaceDetails(pid);
+                                details = await AppStateScope.of(context, listen: false).repository.fetchPlaceDetails(pid);
                                 if (!mounted) return;
                                 lat = (details['latitude'] as num?)?.toDouble();
                                 lng = (details['longitude'] as num?)?.toDouble();
@@ -365,11 +366,29 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                                   formatted = details['formatted'].toString();
                                 }
                               }
+                              final buildingNo = (details['building_no']?.toString() ?? '').isNotEmpty
+                                  ? details['building_no'].toString()
+                                  : (item['building_no']?.toString() ?? '');
+                              final buildingName = (details['building_name']?.toString() ?? '').isNotEmpty
+                                  ? details['building_name'].toString()
+                                  : (item['building_name']?.toString() ?? '');
+                              final street = (details['street']?.toString() ?? '').isNotEmpty
+                                  ? details['street'].toString()
+                                  : (item['street']?.toString() ?? '');
+                              final pin = (details['pincode']?.toString() ?? '').isNotEmpty
+                                  ? details['pincode'].toString()
+                                  : (item['pincode']?.toString() ?? '');
                               if (!mounted) return;
+                              final preciseLead = [buildingNo, buildingName, street]
+                                  .where((s) => s.trim().isNotEmpty)
+                                  .toList();
+                              final preciseLoc = preciseLead.isNotEmpty
+                                  ? '${preciseLead.take(2).join(', ')}${locMain.isNotEmpty && !preciseLead.contains(locMain) ? ', $locMain' : ''}'
+                                  : locMain;
                               setState(() {
                                 _loadingLocations = false;
-                                _selectedLocality = locMain;
-                                _selectedCity = citySub;
+                                _selectedLocality = preciseLoc.isNotEmpty ? preciseLoc : locMain;
+                                _selectedCity = pin.isNotEmpty && citySub.isNotEmpty ? '$citySub ($pin)' : citySub;
                                 _selectedFormatted = formatted;
                                 _lat = lat;
                                 _lng = lng;
@@ -425,14 +444,24 @@ class _ProfileLocationSetupScreenState extends State<ProfileLocationSetupScreen>
                     if ((newLat - mapLat).abs() < 0.0004 && (newLng - mapLng).abs() < 0.0004) return;
                     final addr = await AppStateScope.of(context, listen: false).repository.reverseGeocode(newLat, newLng);
                     if (!mounted || addr.isEmpty) return;
+                    final bNo = addr['building_no']?.toString().trim() ?? '';
+                    final bName = addr['building_name']?.toString().trim() ?? '';
+                    final stName = addr['street']?.toString().trim() ?? '';
+                    final rawLoc = addr['locality']?.toString().trim() ?? '';
+                    final pin = addr['pincode']?.toString().trim() ?? '';
+                    final precisePrefix = [bNo, bName, stName].where((v) => v.isNotEmpty).take(2).toList();
+                    final combinedLocality = precisePrefix.isNotEmpty
+                        ? '${precisePrefix.join(', ')}${rawLoc.isNotEmpty && !precisePrefix.contains(rawLoc) ? ', $rawLoc' : ''}'
+                        : rawLoc;
+                    final rawCity = addr['city']?.toString().trim() ?? '';
                     setState(() {
                       _lat = newLat;
                       _lng = newLng;
-                      if ((addr['locality']?.toString() ?? '').isNotEmpty) {
-                        _selectedLocality = addr['locality'].toString();
+                      if (combinedLocality.isNotEmpty) {
+                        _selectedLocality = combinedLocality;
                       }
-                      if ((addr['city']?.toString() ?? '').isNotEmpty) {
-                        _selectedCity = addr['city'].toString();
+                      if (rawCity.isNotEmpty) {
+                        _selectedCity = pin.isNotEmpty ? '$rawCity ($pin)' : rawCity;
                       }
                       if ((addr['formatted']?.toString() ?? '').isNotEmpty) {
                         _selectedFormatted = addr['formatted'].toString();

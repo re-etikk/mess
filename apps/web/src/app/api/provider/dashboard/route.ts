@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (!access.ok) return NextResponse.json({ success: false, error: access.error }, { status: access.status });
 
   const client = await getClientSafe();
-  if (!client) return NextResponse.json({ success: false, error: 'Provider data service is not configured.' }, { status: 503 });
+  if (!client) return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
 
   try {
     const now = new Date();

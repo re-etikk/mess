@@ -5,6 +5,8 @@ import { createCashfreeOrder, cashfreeOrderStore, getCashfreeConfig } from '@/li
 import { platformStore } from '@/lib/platform-service';
 import { ensurePlanSlotsLinked, requireCustomerIdentity } from '@/lib/auth-session';
 import {
+  evaluateSubscriptionOverlap,
+  resolveActiveSubscriptionForKitchen,
   resolveAuthoritativeDiscountPaise,
   resolveAuthoritativePlan,
   resolveAuthoritativeSingleMealOrder,
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
         {
           success: false,
           code: 'cashfree_not_configured',
-          error: 'Cashfree Payment Gateway is not configured on the server.',
+          error: 'Online payment gateway is temporarily unavailable. Use Counter Cash or retry shortly.',
         },
         { status: 503 }
       );
@@ -204,6 +206,34 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    let renewalStartsAtOverride: Date | null = null;
+    if (purpose === 'subscription_purchase') {
+      const existingActiveSub = await resolveActiveSubscriptionForKitchen({
+        admin,
+        customerId: resolvedCustomerId,
+        providerId: resolvedProviderId,
+        now,
+      });
+      const overlapDecision = evaluateSubscriptionOverlap({
+        activeSub: existingActiveSub,
+        targetPlanPricePaise: basePlanPricePaise,
+        targetPlanIsDaily: false,
+        allowRenewal: body.allow_renewal !== false,
+      });
+      if (!overlapDecision.allowed) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: overlapDecision.code,
+            error: overlapDecision.error,
+            active_subscription: existingActiveSub,
+          },
+          { status: overlapDecision.status }
+        );
+      }
+      renewalStartsAtOverride = overlapDecision.startsAtOverride;
+    }
+
     const appCfg = await getPlatformAppConfig(admin);
     const packagingFeePaise =
       (purpose === 'subscription_purchase' || purpose === 'single_meal_purchase') &&
@@ -239,7 +269,11 @@ export async function POST(req: NextRequest) {
         ? crypto.randomUUID()
         : `sub-cf-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
-    const effectiveStart = normalizeSubscriptionStart(requestedStart, now);
+    const normalizedStart = normalizeSubscriptionStart(requestedStart, now);
+    const effectiveStart =
+      renewalStartsAtOverride && renewalStartsAtOverride.getTime() > normalizedStart.getTime()
+        ? renewalStartsAtOverride
+        : normalizedStart;
     const expiresAt = new Date(effectiveStart.getTime() + durDays * 24 * 60 * 60 * 1000);
     const { invoiceNumber, orderReference: fallbackOrderRef } = generateOrderAndInvoiceCodes(createdSubId);
     const orderId = `cf_thali_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -422,7 +456,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: err?.message || 'Unable to initiate Cashfree payment order.',
+        error: 'Unable to initiate online payment right now. Try again shortly.',
       },
       { status: 500 }
     );

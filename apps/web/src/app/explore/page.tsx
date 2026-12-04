@@ -9,6 +9,7 @@ export const metadata: Metadata = {
     title: 'Explore Local Mess & Tiffin Providers | Thali',
     description: 'Find affordable mess and tiffin providers for daily meals near you.',
     url: 'https://www.thali.store/explore',
+    images: [{ url: '/brand/og-preview.jpg', width: 1200, height: 630, alt: 'Thali — Home-Style Mess & Daily Tiffins' }],
   },
 };
 

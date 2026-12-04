@@ -27,9 +27,15 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://www.thali.store',
     siteName: 'Thali',
-    title: 'Thali — Mess Partner & Daily Tiffin Marketplace',
-    description: 'Verified mess kitchens, counter QR check-ins, and flexible daily meal plans.',
-    images: [{ url: '/brand/hero-cover.jpg', width: 1024, height: 682, alt: 'Thali Fresh Home Kitchens' }],
+    title: 'Thali — Home-Style Mess & Daily Tiffins',
+    description: 'Single meals today or flexible monthly passes with instant QR check-in.',
+    images: [{ url: '/brand/og-preview.jpg', width: 1200, height: 630, alt: 'Thali — Home-Style Mess & Daily Tiffins' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Thali — Home-Style Mess & Daily Tiffins',
+    description: 'Single meals today or flexible monthly passes with instant QR check-in.',
+    images: ['/brand/og-preview.jpg'],
   },
 };
 
