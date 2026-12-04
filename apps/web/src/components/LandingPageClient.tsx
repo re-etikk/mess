@@ -181,11 +181,6 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Hero Copy */}
           <div className="lg:col-span-7 text-white space-y-6 thali-hero-rise">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold tracking-wide text-amber-200 backdrop-blur-sm">
-              <UtensilsCrossed className="w-3.5 h-3.5 text-[#E23744]" />
-              {t.hero_badge}
-            </span>
-
             <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.08] tracking-tight text-white">
               {t.hero_title}
             </h1>

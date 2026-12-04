@@ -6,6 +6,8 @@ import { addPartnerNotification } from '@/lib/partner-notifications';
 import { sendCustomerInvoiceEmail } from '@/lib/notifications';
 import { isAllowedMediaUrl, ensurePlanSlotsLinked, requireCustomerIdentity } from '@/lib/auth-session';
 import {
+  evaluateSubscriptionOverlap,
+  resolveActiveSubscriptionForKitchen,
   resolveAuthoritativeDiscountPaise,
   resolveAuthoritativePlan,
 } from '@/lib/checkout-pricing';
@@ -132,7 +134,38 @@ export async function POST(req: NextRequest) {
     const clientName = String(body.customer_name || '').trim().slice(0, 80) || 'Customer';
 
     const now = new Date();
-    const effectiveStart = normalizeSubscriptionStart(requestedStart, now);
+    const isDailyMicroPlan =
+      effectivePlanName.toLowerCase().startsWith('single') ||
+      (effectivePlanType === 'meal_credits' && (plan.meal_credits ?? 0) <= 3);
+    const existingActiveSub = await resolveActiveSubscriptionForKitchen({
+      admin,
+      customerId: resolvedCustomerId,
+      providerId,
+      now,
+    });
+    const overlapDecision = evaluateSubscriptionOverlap({
+      activeSub: existingActiveSub,
+      targetPlanPricePaise: effectivePricePaise,
+      targetPlanIsDaily: isDailyMicroPlan,
+      allowRenewal: body.allow_renewal !== false,
+    });
+    if (!overlapDecision.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: overlapDecision.code,
+          error: overlapDecision.error,
+          active_subscription: existingActiveSub,
+        },
+        { status: overlapDecision.status }
+      );
+    }
+
+    const normalizedStart = normalizeSubscriptionStart(requestedStart, now);
+    const effectiveStart =
+      overlapDecision.startsAtOverride && overlapDecision.startsAtOverride.getTime() > normalizedStart.getTime()
+        ? overlapDecision.startsAtOverride
+        : normalizedStart;
     const expiresAt = new Date(effectiveStart.getTime() + durDays * 24 * 60 * 60 * 1000);
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -332,7 +365,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Subscription API fatal error:', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Server error creating subscription.' },
+      { success: false, error: 'Unable to create subscription right now. Try again shortly.' },
       { status: 500 }
     );
   }

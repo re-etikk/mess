@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
           title: `${provider.display_name} | Thali`,
           description: provider.description || `Everyday meals at ${provider.display_name}.`,
           url: `https://www.thali.store/provider/${id}`,
+          images: [{ url: '/brand/og-preview.jpg', width: 1200, height: 630, alt: `${provider.display_name} on Thali` }],
         },
       };
     }
@@ -119,6 +120,29 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
 
     const menuItems = menuResult.data ?? [];
     const plans = (plansResult.data ?? []).filter((p: any) => p.published !== false);
+
+    let activeSub: Awaited<
+      ReturnType<(typeof import('@/lib/checkout-pricing'))['resolveActiveSubscriptionForKitchen']>
+    > = null;
+    try {
+      const { data: userRes } = await supabase.auth.getUser();
+      if (userRes?.user?.id) {
+        const [{ getAdminClient }, { resolveActiveSubscriptionForKitchen }] = await Promise.all([
+          import('@/lib/supabase/admin'),
+          import('@/lib/checkout-pricing'),
+        ]);
+        activeSub = await resolveActiveSubscriptionForKitchen({
+          admin: getAdminClient(),
+          customerId: userRes.user.id,
+          providerId: provider.id,
+        });
+      }
+    } catch {}
+
+    const renewalWindow = activeSub ? activeSub.days_remaining <= 5 : false;
+    const visiblePlans = activeSub && !renewalWindow
+      ? plans.filter((p: any) => Number(p.price_paise || 0) > activeSub!.price_paid_paise)
+      : plans;
 
     let planPerDayPaise = 0;
     for (const pl of plans) {
@@ -347,23 +371,55 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           <section className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm sm:p-8">
             <h2 className="text-lg font-black text-slate-950 flex items-center gap-2">
               <Calendar size={18} className="text-amber-700" />
-              Meal Subscription Plans
+              {activeSub && !renewalWindow ? 'Active Pass & Upgrades' : 'Meal Subscription Plans'}
             </h2>
 
-            {plans.length === 0 ? (
+            {activeSub && (
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                    {renewalWindow ? `Expiring in ${activeSub.days_remaining}d` : 'Active Pass Here'}
+                  </span>
+                  <p className="mt-1.5 text-sm font-black text-slate-950">
+                    {activeSub.plan_name} · ₹{Math.round(activeSub.price_paid_paise / 100).toLocaleString('en-IN')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-700">
+                    {renewalWindow
+                      ? `Ends on ${new Date(activeSub.expires_at).toLocaleDateString('en-IN')}. Renew next cycle cleanly without losing days.`
+                      : `${activeSub.days_remaining} days left. Duplicate monthly passes are hidden — upgrade for pro-rata credit or add a single meal today.`}
+                  </p>
+                </div>
+                <Link
+                  href={`/join/${provider.id}?mode=daily`}
+                  className="inline-flex shrink-0 items-center justify-center rounded-xl border border-emerald-700 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50 transition"
+                >
+                  Order Single Meal Today
+                </Link>
+              </div>
+            )}
+
+            {visiblePlans.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600">
-                No subscription plans are currently active for this kitchen. Please check back later or visit the kitchen directly.
+                {activeSub
+                  ? 'You already hold the highest monthly tier here. Order an extra plate anytime via Single Meal Today.'
+                  : 'No subscription plans are currently active for this kitchen. Please check back later or visit the kitchen directly.'}
               </div>
             ) : (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {plans.map((p) => (
+                {visiblePlans.map((p) => (
                   <div
                     key={p.id}
                     className="rounded-2xl border border-amber-200/80 bg-gradient-to-b from-amber-50/30 to-white p-5 flex flex-col justify-between"
                   >
                     <div>
                       <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
-                        {p.plan_type === 'meal_credits' ? 'Meal Credit Pack' : 'Fixed Period Plan'}
+                        {activeSub && !renewalWindow
+                          ? 'Pro-Rata Upgrade Tier'
+                          : activeSub && renewalWindow
+                          ? 'Next-Cycle Renewal'
+                          : p.plan_type === 'meal_credits'
+                          ? 'Meal Credit Pack'
+                          : 'Fixed Period Plan'}
                       </span>
                       <h3 className="mt-1 text-base font-black text-slate-950">{p.name}</h3>
                       {p.description && (
@@ -386,10 +442,14 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
                       </div>
 
                       <Link
-                        href={`/join/${provider.id}`}
+                        href={`/join/${provider.id}${activeSub && !renewalWindow ? '?mode=plan&action=upgrade' : ''}`}
                         className="rounded-xl bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-orange-700 transition"
                       >
-                        Select Plan
+                        {activeSub && !renewalWindow
+                          ? 'Upgrade Pass'
+                          : activeSub && renewalWindow
+                          ? 'Renew Next Cycle'
+                          : 'Select Plan'}
                       </Link>
                     </div>
                   </div>

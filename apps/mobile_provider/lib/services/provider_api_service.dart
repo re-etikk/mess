@@ -226,6 +226,9 @@ class ProviderApiService {
     required String city,
     String state = 'India',
     String pincode = '',
+    String locality = '',
+    double? latitude,
+    double? longitude,
     bool supportsDelivery = false,
     bool supportsPickup = true,
   }) async {
@@ -246,9 +249,12 @@ class ProviderApiService {
               'name': ownerName.trim(),
               'phone': phone.trim(),
               'address': address.trim(),
+              if (locality.trim().isNotEmpty) 'locality': locality.trim(),
               'city': city.trim(),
               'state': state.trim().isNotEmpty ? state.trim() : 'India',
               if (pincode.trim().isNotEmpty) 'pincode': pincode.trim(),
+              if (latitude != null) 'latitude': latitude,
+              if (longitude != null) 'longitude': longitude,
               'supports_delivery': supportsDelivery,
               'supports_pickup': supportsPickup,
             }),
@@ -1778,6 +1784,77 @@ class ProviderApiService {
     if (response.statusCode >= 400 || data['success'] == false) {
       throw Exception(data['error'] ?? 'Failed to assign delivery rider.');
     }
+  }
+
+  static Future<List<Map<String, dynamic>>> searchLocations(String query) async {
+    if (query.trim().length < 2) return [];
+    try {
+      final uri = Uri.parse('$baseUrl/api/location/autocomplete?input=${Uri.encodeComponent(query.trim())}');
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return ((data['predictions'] as List?) ?? const [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<Map<String, dynamic>> fetchPlaceDetails(String placeId) async {
+    if (placeId.trim().isEmpty) return {};
+    try {
+      final uri = Uri.parse('$baseUrl/api/location/autocomplete?place_id=${Uri.encodeComponent(placeId.trim())}');
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return Map<String, dynamic>.from(data['address'] as Map? ?? const {});
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  static Future<Map<String, dynamic>> reverseGeocode(double lat, double lng) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/location/autocomplete?lat=$lat&lng=$lng');
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return Map<String, dynamic>.from(data['address'] as Map? ?? const {});
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  static Future<Map<String, dynamic>> submitCompliance({
+    required String providerId,
+    String? fssaiNumber,
+    String? gstin,
+    required List<Map<String, dynamic>> documents,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/provider/compliance');
+    http.Response response;
+    try {
+      response = await http
+          .post(
+            uri,
+            headers: _authHeaders(json: true),
+            body: jsonEncode({
+              'provider_id': providerId,
+              if (fssaiNumber != null && fssaiNumber.trim().isNotEmpty) 'fssai_number': fssaiNumber.trim(),
+              if (gstin != null && gstin.trim().isNotEmpty) 'gstin': gstin.trim(),
+              'documents': documents,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+    } catch (e) {
+      throw Exception(friendlyError(e, action: 'submit verification documents'));
+    }
+    final data = _decodeResponse(response, action: 'submit verification documents');
+    if (response.statusCode >= 400 || data['success'] == false) {
+      throw Exception(data['error'] ?? 'Could not save verification documents. Check your inputs and retry.');
+    }
+    return data;
   }
 
   static Future<void> removeRider({

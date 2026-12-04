@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   const admin = getAdminClient();
   if (!admin) {
     return NextResponse.json(
-      { success: false, error: 'Server registration requires Supabase service credentials to be configured.' },
+      { success: false, error: 'Service temporarily unavailable. Try again shortly.' },
       { status: 503 }
     );
   }
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     if (createErr || !createdAuth?.user) {
       return NextResponse.json(
-        { success: false, error: createErr?.message || 'An account with this email may already exist. Try signing in.' },
+        { success: false, error: 'An account with this email may already exist. Try signing in.' },
         { status: 400 }
       );
     }
@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
     return regRes;
   } catch (e: any) {
     return NextResponse.json(
-      { success: false, error: e?.message || 'Kitchen registration failed. Please try again.' },
+      { success: false, error: 'Kitchen registration failed. Try again shortly.' },
       { status: 500 }
     );
   }

@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = getAdminClient();
-  if (!admin) return NextResponse.json({ success: false, error: 'Registration is unavailable until server-side Supabase credentials are configured.' }, { status: 503 });
+  if (!admin) return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
 
   try {
     const supabase = await createClient();

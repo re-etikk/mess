@@ -12,16 +12,23 @@ import 'package:mess_customer_app/core/state/app_state.dart';
 import 'package:mess_customer_app/core/theme/thali_theme.dart';
 import 'package:mess_customer_app/core/widgets/app_state_scope.dart';
 import 'package:mess_customer_app/core/widgets/mess_widgets.dart';
+import 'package:mess_customer_app/features/auth/login_screen.dart';
 import 'package:mess_customer_app/features/auth/register_screen.dart';
 import 'package:mess_customer_app/features/chat/ai_assistant_sheet.dart';
 import 'package:mess_customer_app/features/checkout/create_subscription_screen.dart';
+import 'package:mess_customer_app/features/mess/mess_detail_screen.dart';
+import 'package:mess_customer_app/features/onboarding/ad_onboarding_screen.dart';
 import 'package:mess_customer_app/features/search/search_screen.dart';
 import 'package:mess_customer_app/mess_app.dart';
 
 class _StubRepository extends HttpMessRepository {
-  _StubRepository({this.providers = const []});
+  _StubRepository({
+    this.providers = const [],
+    this.rawActiveSubscriptions = const [],
+  });
 
   final List<MessProvider> providers;
+  final List<Map<String, dynamic>> rawActiveSubscriptions;
   String? lastCityRequested;
 
   @override
@@ -111,9 +118,9 @@ class _StubRepository extends HttpMessRepository {
 
   @override
   Future<Map<String, dynamic>> fetchSubscriptions({required String customerId}) async => {
-        'active_subscriptions': const [],
+        'active_subscriptions': rawActiveSubscriptions,
         'past_subscriptions': const [],
-        'subscriptions': const [],
+        'subscriptions': rawActiveSubscriptions,
       };
 
   @override
@@ -584,5 +591,157 @@ void main() {
     expect(await ThaliNotificationService.instance.areNotificationsEnabled(), isFalse);
     expect(await ThaliNotificationService.instance.ensureNotificationAccessOnLogin(sessionKey: 'user-notif-test'), isFalse);
     await ThaliNotificationService.instance.clearLoginPromptFlag('user-notif-test');
+  });
+
+  testWidgets('Redesigned AdOnboardingScreen and LoginScreen render full-bleed UI cleanly', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliTheme.light,
+        home: const AdOnboardingScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliTheme.light,
+        home: AppStateScope(
+          notifier: AppState(repository: _StubRepository()),
+          child: const LoginScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Email OTP'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+  });
+
+  testWidgets('MessDetailScreen hides covered monthly passes and keeps single plates purchasable', (tester) async {
+    final now = DateTime.now();
+    const prov = MessProvider(
+      id: 'prov-smart-filter',
+      name: 'Annapurna Kitchen',
+      area: 'Sector 62',
+      city: 'Noida',
+      distanceMeters: 250,
+      description: 'Daily home meals',
+      isOpen: true,
+      startingMealPrice: 80,
+      mealSlots: [
+        MealSlot(
+          id: 'lunch',
+          name: 'Lunch',
+          startHour: 12,
+          startMinute: 30,
+          endHour: 15,
+          endMinute: 0,
+          menuSummary: 'Dal, Roti, Rice',
+          items: [],
+          startingPrice: 80,
+        ),
+      ],
+      plans: [
+        MealPlan(
+          id: 'plan-1800',
+          providerId: 'prov-smart-filter',
+          name: 'Economy Monthly Pass',
+          type: SubscriptionType.fixedPeriod,
+          durationDays: 30,
+          price: 1800,
+          slotIds: ['lunch'],
+        ),
+        MealPlan(
+          id: 'plan-2000',
+          providerId: 'prov-smart-filter',
+          name: 'Standard Monthly Pass',
+          type: SubscriptionType.fixedPeriod,
+          durationDays: 30,
+          price: 2000,
+          slotIds: ['lunch', 'dinner'],
+        ),
+        MealPlan(
+          id: 'plan-2600',
+          providerId: 'prov-smart-filter',
+          name: 'Premium Flex Pass',
+          type: SubscriptionType.mealTracker,
+          durationDays: 30,
+          price: 2600,
+          includedMeals: 60,
+          slotIds: ['lunch', 'dinner'],
+        ),
+      ],
+    );
+
+    final state = AppState(
+      repository: _StubRepository(
+        providers: [prov],
+        rawActiveSubscriptions: [
+          {
+            'id': 'sub-active-2000',
+            'provider_id': 'prov-smart-filter',
+            'provider_name': 'Annapurna Kitchen',
+            'plan_name_snapshot': 'Standard Monthly Pass',
+            'plan_type_snapshot': 'fixed_period',
+            'starts_at': now.subtract(const Duration(days: 5)).toIso8601String(),
+            'expires_at': now.add(const Duration(days: 25)).toIso8601String(),
+            'status': 'active',
+            'price_inr': 2000,
+            'price_paid_paise': 200000,
+          },
+        ],
+      ),
+    );
+    state.signIn(
+      emailOrPhone: 'diner@thali.store',
+      name: 'Diner',
+      userId: 'cust-filter-1',
+      locality: 'Sector 62',
+      city: 'Noida',
+    );
+    state.activeSubscriptions = [
+      ActiveSubscription(
+        id: 'sub-active-2000',
+        providerId: 'prov-smart-filter',
+        providerName: 'Annapurna Kitchen',
+        planName: 'Standard Monthly Pass',
+        type: SubscriptionType.fixedPeriod,
+        startDate: now.subtract(const Duration(days: 5)),
+        endDate: now.add(const Duration(days: 25)),
+        slotIds: const ['lunch', 'dinner'],
+        totalMeals: null,
+        mealsUsed: 0,
+        status: 'active',
+        priceInr: 2000,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThaliTheme.light,
+        home: AppStateScope(
+          notifier: state,
+          child: const MessDetailScreen(provider: prov),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add +'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('ACTIVE PASS COVERED'),
+      find.descendant(
+        of: find.byType(TabBarView),
+        matching: find.byType(ListView),
+      ).first,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ACTIVE PASS COVERED'), findsOneWidget);
+    expect(find.text('Economy Monthly Pass'), findsNothing);
+    expect(find.text('Premium Flex Pass'), findsOneWidget);
+    expect(find.text('PRO-RATA UPGRADE'), findsOneWidget);
   });
 }

@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   const admin = getAdminClient();
   if (!admin) {
     return NextResponse.json(
-      { success: false, error: 'Authentication service is not configured on this server.' },
+      { success: false, error: 'Service temporarily unavailable. Try again shortly.' },
       { status: 503 }
     );
   }
@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY ||
       (process.env.NODE_ENV === 'test' ? 'test-only-otp-key' : '');
     if (!secret) {
-      return NextResponse.json({ success: false, error: 'Verification signing key is not configured.' }, { status: 503 });
+      return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
     }
     const verificationToken = `vt_${crypto.createHmac('sha256', secret).update(`${identifier}:${matchedRecord.id}:${Date.now()}`).digest('hex')}`;
 

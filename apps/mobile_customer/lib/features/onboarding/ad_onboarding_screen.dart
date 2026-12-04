@@ -22,35 +22,23 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
     (
       image: 'assets/images/onboard_discover_3d.jpg',
       svg: 'assets/images/ui/illus_onboard_1.svg',
-      badge: 'VERIFIED NEIGHBORHOOD KITCHENS',
-      title: 'Homemade Tiffins & Daily Thalis Nearby',
-      body: 'Discover hygienic PG, hostel, and family-run messes near your campus or office with real menu previews and diner ratings.',
-      highlights: [
-        'Compare Breakfast, Lunch, Snacks & Dinner prices cleanly',
-        'Order a single plate anytime — monthly plans optional',
-      ],
+      title: 'Homemade Meals\nRight Around You',
+      subtitle: 'Order a single plate today or browse verified kitchen menus.',
+      chips: ['Single Plates Today', 'Verified Kitchens'],
     ),
     (
       image: 'assets/images/onboard_schedule_3d.jpg',
       svg: 'assets/images/ui/illus_onboard_2.svg',
-      badge: 'FLEXIBLE PLANS + OFFER ALERTS',
-      title: 'Single Plate Today or Monthly Savings',
-      body: 'Start with today\'s single Lunch or unlock Early Monthly & Credit passes. Pause meals, apply promo coupons, and get timely slot reminders.',
-      highlights: [
-        'Up to 25% savings on Early & Premium Flex meal passes',
-        'Zero-hassle meal skips & instant PDF tax invoices',
-      ],
+      title: 'Save More With\nFlexible Passes',
+      subtitle: 'Pause meals anytime, apply offers, and unlock lower plate rates.',
+      chips: ['Up to 25% Savings', 'Anytime Meal Skips'],
     ),
     (
       image: 'assets/images/onboard_qr_checkin_3d.jpg',
       svg: 'assets/images/ui/illus_onboard_3.svg',
-      badge: 'INSTANT COUNTER QR & PIN',
-      title: 'Tap, Scan & Eat in 2 Seconds',
-      body: 'Scan your kitchen\'s counter QR code or enter today\'s 6-digit counter PIN for instant verified check-ins without paper tokens.',
-      highlights: [
-        'Live kitchen delivery or express counter dine-in',
-        '24x7 Gemini meal assistant & real support ticket tracking',
-      ],
+      title: 'Scan Counter QR\nin Two Seconds',
+      subtitle: 'Fast counter check-ins, live delivery tracking & GST invoices.',
+      chips: ['Counter QR & PIN', 'Live Tiffin Delivery'],
     ),
   ];
 
@@ -72,199 +60,228 @@ class _AdOnboardingScreenState extends State<AdOnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final isLast = _index == _slides.length - 1;
+    final topPad = MediaQuery.of(context).padding.top;
 
     return Scaffold(
       backgroundColor: context.card,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 14, 4),
-              child: Row(
-                children: [
-                  const ThaliLogoMark(size: 32, withWordmark: true),
-                  const Spacer(),
-                  if (!isLast)
-                    TextButton(
-                      onPressed: _finish,
-                      child: Text(
-                        'Skip',
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.muted),
+      body: Column(
+        children: [
+          Expanded(
+            flex: 11,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
+                  controller: _controller,
+                  itemCount: _slides.length,
+                  onPageChanged: (v) => setState(() => _index = v),
+                  itemBuilder: (context, i) {
+                    final s = _slides[i];
+                    return Image.asset(
+                      s.image,
+                      fit: BoxFit.cover,
+                      cacheWidth: 1080,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: const Color(0xFF151821),
+                        alignment: Alignment.center,
+                        child: SvgPicture.asset(
+                          s.svg,
+                          placeholderBuilder: (_) => const Icon(
+                            Icons.restaurant_rounded,
+                            size: 84,
+                            color: ThaliColors.primary,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.0, 0.25, 0.7, 1.0],
+                        colors: [
+                          Colors.black.withValues(alpha: 0.55),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.35),
+                          context.card,
+                        ],
                       ),
                     ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _slides.length,
-                onPageChanged: (v) => setState(() => _index = v),
-                itemBuilder: (context, i) {
-                  final s = _slides[i];
-                  return SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          height: 270,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(28),
-                            boxShadow: const [
-                              BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 10)),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(28),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.asset(
-                                  s.image,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 900,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    color: context.heroSubtle,
-                                    alignment: Alignment.center,
-                                    child: SvgPicture.asset(s.svg, width: 210, height: 170),
-                                  ),
-                                ),
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.62),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 14,
-                                  bottom: 14,
-                                  right: 14,
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                      decoration: BoxDecoration(
-                                        color: ThaliColors.primary,
-                                        borderRadius: BorderRadius.circular(99),
-                                      ),
-                                      child: Text(
-                                        s.badge,
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          color: Colors.white,
-                                          letterSpacing: 0.7,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                  ),
+                ),
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  top: topPad + 12,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: List.generate(
+                          _slides.length,
+                          (i) => Expanded(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              height: 3.5,
+                              margin: EdgeInsets.only(right: i < _slides.length - 1 ? 6 : 0),
+                              decoration: BoxDecoration(
+                                color: i <= _index
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 22),
-                        Text(
-                          s.title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: context.ink,
-                            letterSpacing: -0.4,
-                            height: 1.18,
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          const ThaliLogoMark(
+                            size: 32,
+                            withWordmark: true,
+                            whiteContainer: true,
+                            textColor: Colors.white,
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          s.body,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            height: 1.48,
-                            color: context.body,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: context.subtle,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: context.stroke),
-                          ),
+                          const Spacer(),
+                          if (!isLast)
+                            GestureDetector(
+                              onTap: _finish,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                                ),
+                                child: const Text(
+                                  'Skip',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 7,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
                           child: Column(
+                            key: ValueKey(_index),
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (int b = 0; b < s.highlights.length; b++) ...[
-                                Row(
-                                  children: [
-                                    const Icon(Icons.check_circle_rounded, size: 17, color: ThaliColors.green),
-                                    const SizedBox(width: 9),
-                                    Expanded(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  for (final c in _slides[_index].chips)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: context.primarySoft,
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
                                       child: Text(
-                                        s.highlights[b],
-                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.ink),
+                                        c,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: ThaliColors.primary,
+                                        ),
                                       ),
                                     ),
-                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                _slides[_index].title,
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w800,
+                                  color: context.ink,
+                                  height: 1.12,
+                                  letterSpacing: -0.7,
                                 ),
-                                if (b < s.highlights.length - 1) const SizedBox(height: 8),
-                              ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _slides[_index].subtitle,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: context.muted,
+                                  height: 1.4,
+                                ),
+                              ),
                             ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Row(
+                          children: List.generate(
+                            _slides.length,
+                            (i) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.only(right: 6),
+                              width: _index == i ? 24 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: _index == i ? ThaliColors.primary : context.stroke,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: MessActionButton(
+                            label: isLast ? 'Get Started' : 'Continue',
+                            onPressed: () {
+                              if (isLast) {
+                                _finish();
+                              } else {
+                                _controller.nextPage(
+                                  duration: const Duration(milliseconds: 280),
+                                  curve: Curves.easeOutCubic,
+                                );
+                              }
+                            },
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                _slides.length,
-                (i) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: _index == i ? 24 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: _index == i ? ThaliColors.primary : context.stroke,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: MessActionButton(
-                label: isLast ? 'Get Started' : 'Continue',
-                onPressed: () {
-                  if (isLast) {
-                    _finish();
-                  } else {
-                    _controller.nextPage(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                    );
-                  }
-                },
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

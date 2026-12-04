@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -21,18 +22,21 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
-  final List<TextEditingController> _otpControllers = List.generate(6, (_) => TextEditingController());
+  final List<TextEditingController> _otpControllers =
+      List.generate(6, (_) => TextEditingController());
   final List<FocusNode> _otpFocus = List.generate(6, (_) => FocusNode());
 
   bool _isPasswordMode = false;
   bool _isOtpStep = false;
-  bool _verified = false;
-  bool _loading = false;
   bool _obscurePassword = true;
+  bool _loading = false;
+  bool _verified = false;
+  int _resendSec = 0;
   String? _error;
   String? _devOtpHint;
-  int _resendSeconds = 0;
   Timer? _resendTimer;
+
+  String get _otpValue => _otpControllers.map((c) => c.text.trim()).join();
 
   @override
   void dispose() {
@@ -50,30 +54,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _startTimer() {
     _resendTimer?.cancel();
-    setState(() => _resendSeconds = 25);
+    setState(() => _resendSec = 28);
     _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) {
         t.cancel();
         return;
       }
-      if (_resendSeconds <= 1) {
+      if (_resendSec <= 1) {
         t.cancel();
-        setState(() => _resendSeconds = 0);
+        setState(() => _resendSec = 0);
       } else {
-        setState(() => _resendSeconds--);
+        setState(() => _resendSec--);
       }
     });
   }
 
-  String get _otpValue => _otpControllers.map((c) => c.text.trim()).join();
-
   Future<void> _sendOtp() async {
-    final id = _identifierController.text.trim();
-    if (id.isEmpty) {
-      setState(() => _error = 'Enter your email address.');
-      return;
-    }
-    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(id)) {
+    final identifier = _identifierController.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(identifier)) {
       setState(() => _error = 'Enter a valid email address.');
       return;
     }
@@ -85,12 +83,9 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final res = await CustomerAuthService.sendOtp(identifier: id, purpose: 'signin');
+      final res = await CustomerAuthService.sendOtp(identifier: identifier);
       if (!mounted) return;
       _startTimer();
-      for (final c in _otpControllers) {
-        c.clear();
-      }
       setState(() {
         _isOtpStep = true;
         _verified = false;
@@ -111,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_loading || _verified) return;
     final code = _otpValue;
     if (code.length != 6) {
-      setState(() => _error = 'Enter all 6 digits of your OTP.');
+      setState(() => _error = 'Enter all 6 digits.');
       return;
     }
     setState(() {
@@ -126,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (!mounted) return;
       setState(() => _verified = true);
-      await Future.delayed(const Duration(milliseconds: 350));
+      await Future.delayed(const Duration(milliseconds: 280));
       if (!mounted) return;
 
       final appState = AppStateScope.of(context);
@@ -144,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = friendlyCustomerError(e, action: 'verify OTP'));
+      setState(() => _error = friendlyCustomerError(e, action: 'verify code'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -181,101 +176,119 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Widget _buildAuthHeader() {
-    return Container(
-      width: double.infinity,
-      height: 215,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: const Color(0xFF14171D),
-        border: Border(bottom: BorderSide(color: context.stroke)),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/auth_customer_3d.jpg',
-            fit: BoxFit.cover,
-            cacheWidth: 960,
-            errorBuilder: (_, __, ___) => Container(color: context.heroSubtle),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.18),
-                  Colors.black.withValues(alpha: 0.78),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const ThaliLogoMark(size: 38, whiteContainer: true),
-                    const SizedBox(width: 10),
-                    const Text(
-                      'Thali',
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.8),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ThaliColors.primary,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: const Text(
-                        'SINGLE PLATE OR PASS',
-                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 0.6),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Fresh home-style meals, flexible skips & instant counter QR.',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final identifierText = _identifierController.text.trim();
     final canContinue = _isPasswordMode
         ? (identifierText.isNotEmpty && _passwordController.text.isNotEmpty)
         : identifierText.isNotEmpty;
+    final isDark = context.isDark;
 
     return Scaffold(
       backgroundColor: context.card,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildAuthHeader(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-                child: _isOtpStep ? _buildOtpView() : _buildEntryView(canContinue),
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 245,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'assets/images/auth_customer_3d.jpg',
+                    fit: BoxFit.cover,
+                    cacheWidth: 1080,
+                    errorBuilder: (_, __, ___) =>
+                        Container(color: const Color(0xFF151821)),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.22),
+                          Colors.black.withValues(alpha: 0.84),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_isOtpStep)
+                    Positioned(
+                      left: 10,
+                      top: MediaQuery.of(context).padding.top + 6,
+                      child: IconButton(
+                        onPressed: () => setState(() {
+                          _isOtpStep = false;
+                          _verified = false;
+                          _error = null;
+                        }),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withValues(alpha: 0.35),
+                        ),
+                        icon: const Icon(Icons.chevron_left_rounded,
+                            size: 26, color: Colors.white),
+                      ),
+                    ),
+                  Positioned(
+                    left: 22,
+                    right: 22,
+                    bottom: 36,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const ThaliLogoMark(
+                          size: 36,
+                          withWordmark: true,
+                          whiteContainer: true,
+                          textColor: Colors.white,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _isOtpStep
+                              ? 'Verify your email'
+                              : 'Fresh daily meals,\none tap away.',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.15,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          SliverToBoxAdapter(
+            child: Transform.translate(
+              offset: const Offset(0, -22),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+                decoration: BoxDecoration(
+                  color: context.card,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(26)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+                      blurRadius: 18,
+                      offset: const Offset(0, -6),
+                    ),
+                  ],
+                ),
+                child: _isOtpStep
+                    ? _buildOtpView()
+                    : _buildEntryView(canContinue),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -284,110 +297,145 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_isPasswordMode)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: InkWell(
-              onTap: () => setState(() {
-                _isPasswordMode = false;
-                _error = null;
-              }),
-              child: Row(
-                children: [
-                  Icon(Icons.chevron_left_rounded, size: 22, color: context.ink),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Sign in with password',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.ink),
-                  ),
-                ],
-              ),
-            ),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: context.subtle,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: context.stroke),
           ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _modeTab(
+                  label: 'Email OTP',
+                  active: !_isPasswordMode,
+                  onTap: () => setState(() {
+                    _isPasswordMode = false;
+                    _error = null;
+                  }),
+                ),
+              ),
+              Expanded(
+                child: _modeTab(
+                  label: 'Password',
+                  active: _isPasswordMode,
+                  onTap: () => setState(() {
+                    _isPasswordMode = true;
+                    _error = null;
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
         Text(
           'Email Address',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink),
+          style: TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w700, color: context.ink),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         TextField(
           controller: _identifierController,
           keyboardType: TextInputType.emailAddress,
           onChanged: (_) => setState(() => _error = null),
-          decoration: const InputDecoration(
-            hintText: 'Enter your email address',
+          decoration: InputDecoration(
+            hintText: 'name@example.com',
+            prefixIcon: Icon(Icons.mail_outline_rounded, color: context.muted),
           ),
         ),
         if (_isPasswordMode) ...[
           const SizedBox(height: 14),
-          Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.ink)),
-          const SizedBox(height: 8),
+          Text('Password',
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: context.ink)),
+          const SizedBox(height: 6),
           TextField(
             controller: _passwordController,
             obscureText: _obscurePassword,
             onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _loginWithPassword(),
             decoration: InputDecoration(
               hintText: 'Enter password',
+              prefixIcon: Icon(Icons.lock_outline_rounded, color: context.muted),
               suffixIcon: IconButton(
-                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 19, color: context.muted),
-                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 19,
+                  color: context.muted,
+                ),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
               ),
             ),
           ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => Navigator.push(context, messRoute(const ForgotPasswordScreen())),
-              child: const Text('Forgot password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
+              onPressed: () =>
+                  Navigator.push(context, messRoute(const ForgotPasswordScreen())),
+              child: const Text('Forgot password?',
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: ThaliColors.primary)),
             ),
           ),
         ],
         if (_error != null) ...[
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: context.redSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.redBorder)),
-            child: Text(_error!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.redInk)),
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: context.redSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.redBorder),
+            ),
+            child: Text(_error!,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.redInk)),
           ),
         ],
         const SizedBox(height: 18),
         MessActionButton(
-          label: 'Continue',
+          label: _isPasswordMode ? 'Sign In' : 'Send Code',
           loading: _loading,
-          onPressed: canContinue ? (_isPasswordMode ? _loginWithPassword : _sendOtp) : null,
-        ),
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            const Expanded(child: Divider()),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('or continue with', style: TextStyle(fontSize: 12, color: context.hint, fontWeight: FontWeight.w600)),
-            ),
-            const Expanded(child: Divider()),
-          ],
+          onPressed:
+              canContinue ? (_isPasswordMode ? _loginWithPassword : _sendOtp) : null,
         ),
         const SizedBox(height: 16),
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _AuthOptionTile(
-              icon: Icons.lock_outline_rounded,
-              label: _isPasswordMode ? 'Email OTP' : 'Password',
-              onTap: () => setState(() {
-                _isPasswordMode = !_isPasswordMode;
-                _error = null;
-              }),
+            Expanded(child: Divider(color: context.stroke)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text('NEW TO THALI?',
+                  style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: context.muted,
+                      letterSpacing: 0.7)),
             ),
+            Expanded(child: Divider(color: context.stroke)),
           ],
         ),
         const SizedBox(height: 14),
-        TextButton(
-          onPressed: () => Navigator.push(context, messRoute(const RegisterScreen())),
-          child: const Text('New to Thali? Create account with password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ThaliColors.primary)),
+        MessActionButton(
+          label: 'Create Account',
+          secondary: true,
+          onPressed: () =>
+              Navigator.push(context, messRoute(const RegisterScreen())),
         ),
         const SizedBox(height: 16),
         Text(
-          'By continuing you agree to our Terms of Service and Privacy Policy',
+          'By continuing you agree to our Terms & Privacy Policy.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 11.5, color: context.muted),
         ),
@@ -400,108 +448,66 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: () => setState(() {
-            _isOtpStep = false;
-            _verified = false;
-            _error = null;
-            for (final c in _otpControllers) {
-              c.clear();
-            }
-          }),
-          child: Row(
-            children: [
-              Icon(Icons.chevron_left_rounded, size: 22, color: context.ink),
-              const SizedBox(width: 4),
-              Text(
-                'Verify your email',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.ink),
-              ),
-            ],
-          ),
+        Text(
+          'Enter the 6-digit code sent to ${_identifierController.text.trim()}',
+          style: TextStyle(fontSize: 13.5, color: context.muted),
         ),
-        const SizedBox(height: 12),
-        if (_verified)
-          const Row(
-            children: [
-              Icon(Icons.check_circle_rounded, color: ThaliColors.green, size: 18),
-              SizedBox(width: 6),
-              Text('Verified!', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ThaliColors.green)),
-            ],
-          )
-        else
-          RichText(
-            text: TextSpan(
-              style: TextStyle(fontFamily: 'Urbanist', fontSize: 13, color: context.body),
-              children: [
-                const TextSpan(text: 'Enter the 6-digit code sent to '),
-                TextSpan(
-                  text: _identifierController.text.trim(),
-                  style: const TextStyle(color: ThaliColors.primary, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        if (_devOtpHint != null && _devOtpHint!.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: context.primarySoft, borderRadius: BorderRadius.circular(8), border: Border.all(color: ThaliColors.primary)),
-            child: Text('Verification code: $_devOtpHint', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
-          ),
-        ],
         const SizedBox(height: 18),
+        if (_devOtpHint != null && _devOtpHint!.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: context.amberSoft,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: context.amberBorder),
+            ),
+            child: Text('Test Code: $_devOtpHint',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.amberInk)),
+          ),
+          const SizedBox(height: 14),
+        ],
         Row(
-          children: List.generate(6, (i) {
-            final bd = _verified
-                ? ThaliColors.green
-                : (_otpControllers[i].text.isNotEmpty || _otpFocus[i].hasFocus ? ThaliColors.primary : context.stroke);
-            return Expanded(
-              child: Container(
-                margin: EdgeInsets.only(right: i < 5 ? 8 : 0),
-                child: TextField(
-                  controller: _otpControllers[i],
-                  focusNode: _otpFocus[i],
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: TextStyle(
-                    fontSize: 18,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(6, (idx) {
+            return SizedBox(
+              width: 46,
+              height: 54,
+              child: TextField(
+                controller: _otpControllers[idx],
+                focusNode: _otpFocus[idx],
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: TextStyle(
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: _verified ? ThaliColors.green : context.ink,
-                  ),
-                  decoration: InputDecoration(
-                    counterText: '',
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    filled: true,
-                    fillColor: _verified ? context.greenSoft : context.card,
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: bd, width: 1.5)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: ThaliColors.primary, width: 1.8)),
-                  ),
-                  onChanged: (v) {
-                    setState(() => _error = null);
-                    final digits = v.replaceAll(RegExp(r'\D'), '');
-                    if (digits.length > 1) {
-                      for (int j = 0; j < 6 && j < digits.length; j++) {
-                        _otpControllers[j].text = digits[j];
-                      }
-                      final focusIdx = digits.length.clamp(0, 6) - 1;
-                      _otpFocus[focusIdx].requestFocus();
-                      if (_otpValue.length == 6 && !_verified && !_loading) {
-                        _verifyOtp();
-                      }
-                      return;
+                    color: context.ink),
+                decoration: const InputDecoration(
+                    counterText: '', contentPadding: EdgeInsets.zero),
+                onChanged: (v) {
+                  final digits = v.replaceAll(RegExp(r'\D'), '');
+                  if (digits.length > 1) {
+                    for (int j = 0; j < 6 && j < digits.length; j++) {
+                      _otpControllers[j].text = digits[j];
                     }
-                    if (digits.isNotEmpty && i < 5) {
-                      _otpFocus[i + 1].requestFocus();
-                    } else if (digits.isEmpty && i > 0) {
-                      _otpFocus[i - 1].requestFocus();
-                    }
-                    if (_otpValue.length == 6 && !_verified && !_loading) {
-                      _verifyOtp();
-                    }
-                  },
-                ),
+                    _otpFocus[digits.length.clamp(0, 6) - 1].requestFocus();
+                    if (digits.length >= 6) _verifyOtp();
+                    return;
+                  }
+                  if (digits.isNotEmpty && idx < 5) {
+                    _otpFocus[idx + 1].requestFocus();
+                  } else if (digits.isEmpty && idx > 0) {
+                    _otpFocus[idx - 1].requestFocus();
+                  }
+                  setState(() => _error = null);
+                  if (_otpValue.length == 6) {
+                    _verifyOtp();
+                  }
+                },
               ),
             );
           }),
@@ -509,59 +515,79 @@ class _LoginScreenState extends State<LoginScreen> {
         if (_error != null) ...[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: context.redSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.redBorder)),
-            child: Text(_error!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.redInk)),
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: context.redSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.redBorder),
+            ),
+            child: Text(_error!,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.redInk)),
           ),
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         MessActionButton(
-          label: 'Verify',
+          label: _verified ? 'Verified!' : 'Verify & Sign In',
           loading: _loading,
-          onPressed: codeComplete && !_verified ? _verifyOtp : null,
+          color: _verified ? ThaliColors.green : ThaliColors.primary,
+          onPressed: codeComplete ? _verifyOtp : null,
         ),
-        const SizedBox(height: 14),
-        Center(
-          child: _resendSeconds > 0
-              ? Text(
-                  'Resend code in ${_resendSeconds}s',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ThaliColors.primary),
-                )
-              : TextButton(
-                  onPressed: _loading ? null : _sendOtp,
-                  child: const Text('Resend verification code', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ThaliColors.primary)),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Text(
+              _resendSec > 0 ? 'Resend in ${_resendSec}s' : 'Didn\'t receive it?',
+              style: TextStyle(fontSize: 12.5, color: context.muted),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: _resendSec == 0 ? _sendOtp : null,
+              child: Text(
+                'Resend Code',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color:
+                      _resendSec == 0 ? ThaliColors.primary : context.hint,
                 ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
-}
 
-class _AuthOptionTile extends StatelessWidget {
-  const _AuthOptionTile({required this.icon, required this.label, required this.onTap});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
+  Widget _modeTab(
+      {required String label,
+      required bool active,
+      required VoidCallback onTap}) {
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: context.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: context.stroke),
+          color: active ? context.card : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 6)
+                ]
+              : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 17, color: context.ink),
-            const SizedBox(width: 7),
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.ink)),
-          ],
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: active ? context.ink : context.muted,
+          ),
         ),
       ),
     );

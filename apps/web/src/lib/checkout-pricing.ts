@@ -429,3 +429,141 @@ export async function resolveAuthoritativeSingleMealOrder({
     normalizedSelectedSlots,
   };
 }
+
+export const SUBSCRIPTION_RENEWAL_WINDOW_DAYS = 5;
+
+export interface ActiveKitchenSubscriptionSummary {
+  id: string;
+  provider_id: string;
+  plan_id: string;
+  plan_name: string;
+  plan_type: 'fixed_period' | 'meal_credits';
+  price_paid_paise: number;
+  starts_at: string;
+  expires_at: string;
+  days_remaining: number;
+  remaining_meal_credits: number | null;
+}
+
+function isSingleMealOrderRow(row: any): boolean {
+  const pType = String(row.plan_type_snapshot || row.plan_type || '').toLowerCase();
+  const pName = String(row.plan_name_snapshot || row.plan_name || '').toLowerCase();
+  const initCredits = row.initial_meal_credits != null ? Number(row.initial_meal_credits) : null;
+  const durDays = row.duration_days != null ? Number(row.duration_days) : null;
+  if (pName.startsWith('single order') || pName.startsWith('pay-per-meal')) return true;
+  if (pType === 'meal_credits' && initCredits != null && initCredits <= 3 && (durDays == null || durDays <= 2)) {
+    return true;
+  }
+  return durDays != null && durDays <= 2;
+}
+
+export async function resolveActiveSubscriptionForKitchen({
+  admin,
+  customerId,
+  providerId,
+  now = new Date(),
+}: {
+  admin: AdminClient | null;
+  customerId: string;
+  providerId: string;
+  now?: Date;
+}): Promise<ActiveKitchenSubscriptionSummary | null> {
+  if (!customerId || !providerId) return null;
+  const nowMs = now.getTime();
+  const candidates: any[] = [];
+
+  if (admin && /^[0-9a-f-]{36}$/i.test(customerId) && /^[0-9a-f-]{36}$/i.test(providerId)) {
+    try {
+      const { data } = await admin
+        .from('subscriptions')
+        .select('id,provider_id,plan_id,status,plan_type_snapshot,plan_name_snapshot,price_paid_paise,initial_meal_credits,remaining_meal_credits,starts_at,expires_at')
+        .eq('customer_id', customerId)
+        .eq('provider_id', providerId)
+        .eq('status', 'active')
+        .order('expires_at', { ascending: false })
+        .limit(10);
+      if (Array.isArray(data)) candidates.push(...data);
+    } catch {}
+  }
+
+  for (const s of platformStore.subscriptions.values()) {
+    if (s.customer_id === customerId && s.provider_id === providerId && s.status === 'active') {
+      candidates.push(s);
+    }
+  }
+
+  for (const row of candidates) {
+    if (isSingleMealOrderRow(row)) continue;
+    const expiresIso = String(row.expires_at || '');
+    const expiresMs = expiresIso ? new Date(expiresIso).getTime() : 0;
+    if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) continue;
+
+    const pType: 'fixed_period' | 'meal_credits' =
+      String(row.plan_type_snapshot || row.plan_type || '') === 'meal_credits'
+        ? 'meal_credits'
+        : 'fixed_period';
+    const remCredits = row.remaining_meal_credits != null ? Number(row.remaining_meal_credits) : null;
+    if (pType === 'meal_credits' && remCredits != null && remCredits <= 0) continue;
+
+    const daysRemaining = Math.max(1, Math.ceil((expiresMs - nowMs) / 86_400_000));
+    return {
+      id: String(row.id),
+      provider_id: String(row.provider_id || providerId),
+      plan_id: String(row.plan_id || ''),
+      plan_name: String(row.plan_name_snapshot || row.plan_name || 'Active Meal Pass'),
+      plan_type: pType,
+      price_paid_paise: Math.max(0, Number(row.price_paid_paise || 0)),
+      starts_at: String(row.starts_at || row.created_at || now.toISOString()),
+      expires_at: new Date(expiresMs).toISOString(),
+      days_remaining: daysRemaining,
+      remaining_meal_credits: remCredits,
+    };
+  }
+
+  return null;
+}
+
+export function evaluateSubscriptionOverlap({
+  activeSub,
+  targetPlanPricePaise,
+  targetPlanIsDaily = false,
+  allowRenewal = true,
+}: {
+  activeSub: ActiveKitchenSubscriptionSummary | null;
+  targetPlanPricePaise: number;
+  targetPlanIsDaily?: boolean;
+  allowRenewal?: boolean;
+}):
+  | { allowed: true; startsAtOverride: Date | null; mode: 'new' | 'renewal' }
+  | { allowed: false; status: 409; code: string; error: string } {
+  if (!activeSub || targetPlanIsDaily) {
+    return { allowed: true, startsAtOverride: null, mode: 'new' };
+  }
+
+  if (activeSub.days_remaining > SUBSCRIPTION_RENEWAL_WINDOW_DAYS) {
+    const isUpgradeCandidate = targetPlanPricePaise > activeSub.price_paid_paise;
+    return {
+      allowed: false,
+      status: 409,
+      code: isUpgradeCandidate ? 'use_plan_upgrade' : 'active_subscription_exists',
+      error: isUpgradeCandidate
+        ? 'You already have an active pass here. Use Upgrade Plan for pro-rata savings instead.'
+        : 'Your active pass already covers this kitchen. Upgrade your plan or order a single meal instead.',
+    };
+  }
+
+  if (!allowRenewal) {
+    return {
+      allowed: false,
+      status: 409,
+      code: 'renewal_confirmation_required',
+      error: 'Confirm next-cycle renewal to schedule this pass after your current one ends.',
+    };
+  }
+
+  return {
+    allowed: true,
+    startsAtOverride: new Date(activeSub.expires_at),
+    mode: 'renewal',
+  };
+}

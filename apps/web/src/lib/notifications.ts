@@ -422,41 +422,60 @@ export async function sendCustomerInvoiceEmail(
       : []),
   ];
 
+  const grossInr = Number((subtotalVal).toFixed(2));
+  const feeInr = Number(((params.deliveryFeeInr || 0) + (params.platformFeeInr || 0)).toFixed(2));
+  const discInr = Number((params.discountInr || 0).toFixed(2));
+
   const pdfBytes = buildThaliPdfDocument({
     kind: 'subscription_invoice',
     documentNumber: invoiceNumber,
     orderReference,
     issuedAtIso: new Date().toISOString(),
     statusLabel: params.paymentStatus,
-    title: 'Meal Subscription Tax Invoice',
-    subtitle: `${params.providerName} — Verified Thali Kitchen`,
-    partyLeftLabel: 'Billed To (Subscriber)',
+    title: 'Tax Invoice',
+    subtitle: params.providerName,
+    placeOfSupply: params.providerAddress || 'India',
+    hsnCode: '996331',
+    serviceDescription: 'Daily Meal & Tiffin Service',
+    partyLeftLabel: 'Subscriber',
     partyLeftLines: [
       params.customerName || 'Subscriber',
       email,
       params.customerPhone ? `Phone: ${params.customerPhone}` : '',
     ].filter(Boolean),
-    partyRightLabel: 'Issued By (Kitchen Partner)',
+    partyRightLabel: 'Kitchen Partner',
     partyRightLines: [
       params.providerName,
-      params.providerAddress || 'Thali Verified Mess Kitchen',
-      `Gateway Ref: ${params.transactionRef || orderReference}`,
+      params.providerAddress || 'Registered Mess Kitchen',
     ],
     detailsRows: [
       { label: 'Meal Plan', value: params.planName },
       { label: 'Validity Period', value: `${startsAtLabel} to ${expiresAtLabel}` },
       { label: 'Tiffin / Packaging', value: pkgLabel },
       { label: 'Payment Method', value: payLabel },
-      { label: 'Subscription ID', value: params.subscriptionId },
+      ...(params.transactionRef ? [{ label: 'Gateway Ref', value: params.transactionRef }] : []),
     ],
+    taxRows: [
+      {
+        particulars: `1 x ${params.planName}`,
+        grossInr,
+        discountInr: discInr,
+        netInr: Math.max(0, grossInr - discInr),
+        taxOrFeeInr: feeInr,
+        totalInr: Number(params.amountInr.toFixed(2)),
+      },
+    ],
+    totalAmountInr: Number(params.amountInr.toFixed(2)),
+    paymentSettlementNote: `Amount of INR ${params.amountInr.toFixed(2)} (${payLabel}) settled against Order ID ${orderReference} dated ${formatIstDateLabel()}.`,
     lineItems,
     totalLabel: 'TOTAL AMOUNT',
-    totalAmountLabel: `Rs. ${Math.round(params.amountInr)}`,
+    totalAmountLabel: `Rs. ${params.amountInr.toFixed(2)}`,
   });
 
   const html = renderCustomerInvoiceEmailHtml({
     customerName: params.customerName || 'Subscriber',
     providerName: params.providerName,
+    providerAddress: params.providerAddress,
     planName: params.planName,
     invoiceNumber,
     orderReference,

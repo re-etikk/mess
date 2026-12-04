@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     const cronSecret = process.env.CRON_SECRET?.trim();
     if (!cronSecret) {
       return NextResponse.json(
-        { success: false, error: 'CRON_SECRET is not configured on the server.' },
+        { success: false, error: 'Service temporarily unavailable.' },
         { status: 503 }
       );
     }

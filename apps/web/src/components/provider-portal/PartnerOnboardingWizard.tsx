@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import PartnerLocationAutocomplete from './PartnerLocationAutocomplete';
+import PartnerKycPayoutCard from './PartnerKycPayoutCard';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clock3, ShieldAlert, Store, UtensilsCrossed } from 'lucide-react';
 import { PartnerSession } from './types';
@@ -340,6 +342,16 @@ export default function PartnerOnboardingWizard({
 
         {step === 1 && (
           <form onSubmit={handleStep1Submit} className="mt-6 space-y-4">
+            <PartnerLocationAutocomplete
+              onSelect={(geo) => {
+                const line = [geo.building_no, geo.building_name, geo.street].filter(Boolean).join(', ') || geo.formatted;
+                if (line) setAddress(line);
+                if (geo.locality) setLocality(geo.locality);
+                if (geo.city) setCity(geo.city);
+                if (geo.state) setStateName(geo.state);
+                if (geo.pincode) setPincode(geo.pincode);
+              }}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               {!authenticated && (
                 <>
@@ -664,6 +676,8 @@ export default function PartnerOnboardingWizard({
                 />
               </div>
             </div>
+
+            <PartnerKycPayoutCard providerId={createdProviderId} />
 
             <button
               type="submit"

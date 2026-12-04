@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     let user: { id: string } | null = null;
     if (bearer) {
       const admin = getAdminClient();
-      if (!admin) return NextResponse.json({ success: false, error: 'Authentication is not configured.' }, { status: 503 });
+      if (!admin) return NextResponse.json({ success: false, error: 'Service temporarily unavailable. Try again shortly.' }, { status: 503 });
       const { data, error } = await admin.auth.getUser(bearer);
       if (error || !data.user) return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
       user = data.user;

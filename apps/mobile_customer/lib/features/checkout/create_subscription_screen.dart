@@ -337,6 +337,11 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
     final plan = _selectedPlan;
     if (plan == null) return;
     final state = AppStateScope.of(context);
+    final activePass = state.activeSubscriptionForProvider(widget.provider.id);
+    final renewalWindow = activePass != null && activePass.exactDaysRemaining <= 5;
+    final effectiveStart = (activePass != null && renewalWindow && _startDate.isBefore(activePass.endDate))
+        ? activePass.endDate
+        : _startDate;
     setState(() => _submitting = true);
     final slotsMap = _buildSlotsMap(state);
 
@@ -355,14 +360,14 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           deliveryInstructions: _instructionsController.text.trim(),
           fulfillmentMode: _fulfillmentMode,
           deliveryAddress: _fulfillmentMode == 'delivery' ? _resolvedDeliveryAddress(state) : null,
-          startsAt: _startDate,
+          startsAt: effectiveStart,
         );
         final subMap = verified['subscription'] as Map<String, dynamic>?;
         setState(() {
           _confirmedWasSingleMeal = false;
           _confirmedStatus = 'active';
           _confirmedAmountInr = netTotalInr;
-          _confirmedValidTill = DateTime.tryParse(subMap?['expires_at']?.toString() ?? '') ?? plan.expiryFrom(_startDate);
+          _confirmedValidTill = DateTime.tryParse(subMap?['expires_at']?.toString() ?? '') ?? plan.expiryFrom(effectiveStart);
           _stage = 2;
         });
       } else {
@@ -376,7 +381,7 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
           deliveryAddress: _fulfillmentMode == 'delivery' ? _resolvedDeliveryAddress(state) : null,
           promoCode: _appliedPromo,
           discountPaise: _discountInr * 100,
-          startsAt: _startDate,
+          startsAt: effectiveStart,
         );
         setState(() {
           _confirmedWasSingleMeal = false;
@@ -484,7 +489,14 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
       );
     }
 
-    final canProceed = _isSubscriptionMode ? (plan != null) : (singleMealsCount > 0 && netTotal > 0);
+    final activePass = state.activeSubscriptionForProvider(widget.provider.id);
+    final renewalWindow = activePass != null && activePass.exactDaysRemaining <= 5;
+    final coveredDuplicateBlocked =
+        activePass != null && !renewalWindow && (plan == null || plan.price <= activePass.priceInr);
+    final canProceed = _isSubscriptionMode
+        ? (plan != null && !coveredDuplicateBlocked && activePass == null ||
+            (renewalWindow && plan != null))
+        : (singleMealsCount > 0 && netTotal > 0);
     final screenTitle = _stage == 0
         ? (_isSubscriptionMode ? 'Create Subscription' : 'Order Meal')
         : (_isSubscriptionMode ? 'Review Subscription' : 'Review Order');
@@ -753,63 +765,128 @@ class _CreateSubscriptionScreenState extends State<CreateSubscriptionScreen> {
         ],
         Text('Choose Your Pass', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
         const SizedBox(height: 8),
-        if (widget.provider.plans.isEmpty)
-          CardSurface(child: Text('No subscription plans published by this mess yet.', style: TextStyle(color: context.muted)))
-        else
-          for (final p in widget.provider.plans)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: CardSurface(
-                borderColor: _selectedPlan?.id == p.id ? ThaliColors.primary : null,
-                color: _selectedPlan?.id == p.id ? (context.isDark ? context.primarySoft.withValues(alpha: 0.45) : const Color(0xFFFFFBF8)) : context.card,
-                onTap: () => setState(() => _selectedPlan = p),
-                child: Row(
-                  children: [
-                    Radio<String>(
-                      value: p.id,
-                      groupValue: _selectedPlan?.id,
-                      activeColor: ThaliColors.primary,
-                      onChanged: (_) => setState(() => _selectedPlan = p),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        Builder(builder: (_) {
+          final activePass = state.activeSubscriptionForProvider(widget.provider.id);
+          final renewalWindow = activePass != null && activePass.exactDaysRemaining <= 5;
+          final displayedPlans = (activePass != null && !renewalWindow)
+              ? widget.provider.plans.where((p) => p.price > activePass.priceInr).toList()
+              : widget.provider.plans;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (activePass != null) ...[
+                CardSurface(
+                  color: context.greenSoft,
+                  borderColor: context.greenBorder,
+                  padding: const EdgeInsets.all(13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        renewalWindow
+                            ? 'Active Pass Ending in ${activePass.exactDaysRemaining}d — Renewal Mode'
+                            : 'Active Pass Covered (${activePass.exactDaysRemaining}d left)',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.greenInk),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        renewalWindow
+                            ? 'New cycle queues cleanly after ${formatDate(activePass.endDate)}.'
+                            : 'Equal or lower monthly plans are hidden. Upgrade with pro-rata credit in My Passes or add a Single Meal.',
+                        style: TextStyle(fontSize: 12, color: context.body),
+                      ),
+                      if (!renewalWindow) ...[
+                        const SizedBox(height: 8),
+                        MessActionButton(
+                          label: displayedPlans.isNotEmpty ? 'Open Pro-Rata Upgrade in Passes' : 'Back to Single Meals',
+                          height: 40,
+                          onPressed: () {
+                            if (displayedPlans.isNotEmpty) {
+                              state.selectTab(2);
+                              Navigator.of(context).popUntil((r) => r.isFirst);
+                            } else {
+                              Navigator.maybePop(context);
+                            }
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (displayedPlans.isEmpty)
+                CardSurface(
+                  child: Text(
+                    activePass != null
+                        ? 'You are already on the highest tier pass at this kitchen.'
+                        : 'No subscription plans published by this mess yet.',
+                    style: TextStyle(color: context.muted),
+                  ),
+                )
+              else
+                for (final p in displayedPlans)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: CardSurface(
+                      borderColor: _selectedPlan?.id == p.id ? ThaliColors.primary : null,
+                      color: _selectedPlan?.id == p.id ? (context.isDark ? context.primarySoft.withValues(alpha: 0.45) : const Color(0xFFFFFBF8)) : context.card,
+                      onTap: () => setState(() => _selectedPlan = p),
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(p.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: p.type == SubscriptionType.mealTracker ? context.amberSoft : context.primarySoft,
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  p.tierDisplayName,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: p.type == SubscriptionType.mealTracker ? context.amberInk : ThaliColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          Radio<String>(
+                            value: p.id,
+                            groupValue: _selectedPlan?.id,
+                            activeColor: ThaliColors.primary,
+                            onChanged: (_) => setState(() => _selectedPlan = p),
                           ),
-                          Text(
-                            '${p.description.isNotEmpty ? p.description : p.durationLabel}${p.effectivePerMealInr != null ? ' · ~₹${p.effectivePerMealInr}/meal' : ''}',
-                            style: TextStyle(fontSize: 11.5, color: context.muted),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(p.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ink)),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: p.type == SubscriptionType.mealTracker ? context.amberSoft : context.primarySoft,
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        (activePass != null && !renewalWindow)
+                                            ? 'Upgrade Tier'
+                                            : renewalWindow
+                                                ? 'Next Cycle'
+                                                : p.tierDisplayName,
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: p.type == SubscriptionType.mealTracker ? context.amberInk : ThaliColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '${p.description.isNotEmpty ? p.description : p.durationLabel}${p.effectivePerMealInr != null ? ' · ~₹${p.effectivePerMealInr}/meal' : ''}',
+                                  style: TextStyle(fontSize: 11.5, color: context.muted),
+                                ),
+                              ],
+                            ),
                           ),
+                          Text('₹${p.price}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
                         ],
                       ),
                     ),
-                    Text('₹${p.price}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.ink)),
-                  ],
-                ),
-              ),
-            ),
+                  ),
+            ],
+          );
+        }),
         if (comparable.length > 1) ...[
           const SizedBox(height: 8),
           _buildSavingsCalculatorCard(),

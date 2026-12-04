@@ -244,8 +244,9 @@ export async function POST(req: NextRequest) {
       activated_at: now.toISOString(),
     });
   } catch (err: any) {
+    console.error('Approve subscription error:', err?.message);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Server error approving subscription.' },
+      { success: false, error: 'Unable to approve subscription right now. Try again shortly.' },
       { status: 500 }
     );
   }

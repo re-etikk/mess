@@ -118,7 +118,7 @@ export async function GET(
           const [provRes, profRes] = await Promise.all([
             admin
               .from('providers')
-              .select('id,owner_user_id,display_name,address_line1,locality,city')
+              .select('id,owner_user_id,display_name,address_line1,locality,city,state')
               .eq('id', dbSub.provider_id)
               .maybeSingle(),
             admin
@@ -204,40 +204,51 @@ export async function GET(
           });
         }
 
+        const placeOfSupply = [provider?.city, provider?.state].filter(Boolean).join(', ') || 'India';
+        const grossInr = Number(((amountInr + discountInr)).toFixed(2));
         const pdfBytes = buildThaliPdfDocument({
           kind: 'subscription_invoice',
           documentNumber: invoiceNumber,
           orderReference,
           issuedAtIso: sub.activated_at || sub.created_at || new Date().toISOString(),
           statusLabel,
-          title: 'Meal Subscription Tax Invoice',
-          subtitle: `${providerName} — Verified Thali Kitchen`,
-          partyLeftLabel: 'Billed To (Subscriber)',
+          title: 'Tax Invoice',
+          subtitle: providerName,
+          placeOfSupply,
+          hsnCode: '996331',
+          serviceDescription: 'Daily Meal & Tiffin Subscription Service',
+          partyLeftLabel: 'Subscriber',
           partyLeftLines: [
             custName,
+            sub.delivery_address ? `Delivery Address: ${sub.delivery_address}` : '',
             custEmail,
             custPhone ? `Phone: ${custPhone}` : '',
           ].filter(Boolean),
-          partyRightLabel: 'Issued By (Kitchen Partner)',
+          partyRightLabel: 'Kitchen Partner',
           partyRightLines: [
             providerName,
-            providerAddress || 'Thali Verified Mess Kitchen',
-            `Order Ref: ${orderReference}`,
+            providerAddress || 'Registered Mess Kitchen',
           ],
           detailsRows: [
             { label: 'Meal Plan', value: planName },
             { label: 'Validity Period', value: `${formatIstDateLabel(startsAtIso)} to ${formatIstDateLabel(expiresAtIso)}` },
             { label: 'Payment Method', value: payMode },
-            { label: 'Subscription ID', value: sub.id },
+            { label: 'Order / Pass ID', value: sub.id },
           ],
-          lineItems: [
-            { label: `${planName} (Meal Pass)`, amountLabel: `Rs. ${Math.round(amountInr + discountInr)}` },
-            ...(discountInr > 0
-              ? [{ label: `Promo Discount${sub.promo_code ? ` (${sub.promo_code})` : ''}`, amountLabel: `- Rs. ${Math.round(discountInr)}` }]
-              : []),
+          taxRows: [
+            {
+              particulars: `1 x ${planName}`,
+              grossInr,
+              discountInr,
+              netInr: Math.max(0, grossInr - discountInr),
+              taxOrFeeInr: 0,
+              totalInr: amountInr,
+            },
           ],
+          totalAmountInr: amountInr,
+          paymentSettlementNote: `Amount of INR ${amountInr.toFixed(2)} (${payMode}) recorded against Order ID ${orderReference} dated ${formatIstDateLabel(sub.activated_at || sub.created_at)}.`,
           totalLabel: 'TOTAL AMOUNT',
-          totalAmountLabel: `Rs. ${Math.round(amountInr)}`,
+          totalAmountLabel: `Rs. ${amountInr.toFixed(2)}`,
         });
 
         return new NextResponse(Buffer.from(pdfBytes), {
@@ -335,8 +346,9 @@ export async function GET(
 
     return NextResponse.json({ success: false, error: 'Invoice or receipt not found.' }, { status: 404 });
   } catch (err: any) {
+    console.error('Invoice PDF error:', err?.message);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Could not generate invoice PDF.' },
+      { success: false, error: 'Could not generate invoice PDF. Try again shortly.' },
       { status: 500 }
     );
   }

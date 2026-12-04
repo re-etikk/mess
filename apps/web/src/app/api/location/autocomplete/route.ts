@@ -1,107 +1,75 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { getClientIp, sanitizePostgrestSearch } from '@/lib/auth-session';
-import { geocodePlaceId } from '@/lib/geocoding';
+import { getClientIp } from '@/lib/auth-session';
 import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limiter';
+import { geocodePlaceId, getGoogleMapsServerKey, reverseGeocodeCoords } from '@/lib/geocoding';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Structured address autocomplete & building-level reverse geocoding endpoint.
+ * Query params:
+ *   - input: user search text for location autocomplete
+ *   - place_id: resolves exact building, coordinates, locality, city, state, pincode
+ *   - lat, lng: GPS coordinates for building/premise-level reverse geocoding
+ */
 export async function GET(req: NextRequest) {
-  const rl = checkRateLimit(`loc_auto:${getClientIp(req)}`, 60, 5 * 60 * 1000);
+  const rl = checkRateLimit(`geo_autocomplete:${getClientIp(req)}`, 80, 15 * 60 * 1000);
   if (!rl.isAllowed) {
     return NextResponse.json(
-      { success: false, error: 'Too many location requests. Please slow down.' },
+      { success: false, error: 'Too many location requests. Try again shortly.' },
       { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
+
   const { searchParams } = new URL(req.url);
-  const input = searchParams.get('input')?.trim() || '';
-  const placeId = searchParams.get('place_id')?.trim() || '';
-  const lat = searchParams.get('lat')?.trim();
-  const lng = searchParams.get('lng')?.trim();
+  const input = (searchParams.get('input') || searchParams.get('q') || '').trim();
+  const placeId = (searchParams.get('place_id') || '').trim();
+  const lat = searchParams.get('lat');
+  const lng = searchParams.get('lng');
 
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = getGoogleMapsServerKey();
 
-  // 0. Resolve exact coordinates + city/locality for a Google Place ID
+  // 0. Place Details lookup when place_id is selected
   if (placeId) {
     const resolved = await geocodePlaceId(placeId);
     if (resolved) {
       return NextResponse.json({ success: true, address: resolved });
     }
-    return NextResponse.json({ success: false, error: 'Unable to resolve coordinates for selected place.' }, { status: 404 });
+    return NextResponse.json({ success: false, error: 'Location details could not be loaded.' }, { status: 404 });
   }
 
-  // 1. Reverse geocoding when lat/lng coordinates are passed
+  // 1. Building-level reverse geocoding when lat/lng coordinates are passed
   if (lat && lng) {
-    if (apiKey) {
-      try {
-        const gRes = await fetch(
-          `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(lat)},${encodeURIComponent(lng)}&key=${apiKey}`,
-          { next: { revalidate: 3600 } }
-        );
-        const gData = await gRes.json();
-        const first = gData?.results?.[0];
-        if (first) {
-          const comp = (t: string) =>
-            first.address_components?.find((c: any) => Array.isArray(c.types) && c.types.includes(t))?.long_name || '';
-          const locality = comp('sublocality_level_1') || comp('sublocality') || comp('neighborhood') || comp('locality');
-          const city = comp('locality') || comp('administrative_area_level_2');
-          return NextResponse.json({
-            success: true,
-            address: {
-              formatted: first.formatted_address,
-              locality: locality || city || 'Current Location',
-              city: city || '',
-              state: comp('administrative_area_level_1'),
-              pincode: comp('postal_code'),
-              latitude: Number(lat),
-              longitude: Number(lng),
-            },
-          });
-        }
-      } catch {}
+    const resolved = await reverseGeocodeCoords(lat, lng);
+    if (resolved) {
+      return NextResponse.json({
+        success: true,
+        address: resolved,
+      });
     }
-
-    try {
-      const osmRes = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
-        { headers: { 'User-Agent': 'ThaliApp/1.0 (https://www.thali.store)' } }
-      );
-      const osm = await osmRes.json();
-      if (osm?.address) {
-        const a = osm.address;
-        const locality = a.suburb || a.neighbourhood || a.road || a.town || a.city_district || '';
-        const city = a.city || a.town || a.state_district || '';
-        return NextResponse.json({
-          success: true,
-          address: {
-            formatted: osm.display_name || `${locality}, ${city}`,
-            locality: locality || city,
-            city,
-            state: a.state || '',
-            pincode: a.postcode || '',
-            latitude: Number(lat),
-            longitude: Number(lng),
-          },
-        });
-      }
-    } catch {}
-
-    return NextResponse.json({ success: false, error: 'Unable to resolve address for coordinates.' }, { status: 503 });
+    return NextResponse.json({ success: false, error: 'Could not detect exact address here. Move the map pin slightly.' }, { status: 404 });
   }
 
-  // 2. Google Places Autocomplete
-  if (apiKey && input.length >= 2) {
+  // 2. Autocomplete predictions for text input
+  if (input.length < 2) {
+    return NextResponse.json({ success: true, predictions: [] });
+  }
+
+  // Try Google Places Autocomplete first (includes buildings, hostels, societies & addresses)
+  if (apiKey) {
     try {
-      const gUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(input)}&components=country:in&key=${apiKey}`;
-      const res = await fetch(gUrl, { next: { revalidate: 3600 } });
-      const data = await res.json();
-      if (data?.status === 'OK' && Array.isArray(data.predictions) && data.predictions.length > 0) {
+      const placesUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(
+        input
+      )}&components=country:in&language=en&key=${apiKey}`;
+      const gRes = await fetch(placesUrl, { signal: AbortSignal.timeout(5000) });
+      const gData = await gRes.json();
+      if (gData.status === 'OK' && Array.isArray(gData.predictions)) {
         return NextResponse.json({
           success: true,
-          predictions: data.predictions.map((p: any) => ({
-            description: p.description,
+          predictions: gData.predictions.map((p: any) => ({
             place_id: p.place_id,
+            description: p.description,
             main_text: p.structured_formatting?.main_text || p.description,
             secondary_text: p.structured_formatting?.secondary_text || '',
           })),
@@ -110,53 +78,84 @@ export async function GET(req: NextRequest) {
     } catch {}
   }
 
-  // 3. OpenStreetMap Nominatim live India search when query provided
-  if (input.length >= 2) {
-    try {
-      const osmRes = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=8&q=${encodeURIComponent(input)}`,
-        { headers: { 'User-Agent': 'ThaliApp/1.0 (https://www.thali.store)' } }
-      );
-      const rows = await osmRes.json();
-      if (Array.isArray(rows) && rows.length > 0) {
-        return NextResponse.json({
-          success: true,
-          predictions: rows.map((r: any) => ({
-            description: r.display_name,
-            place_id: `osm-${r.place_id}`,
-            main_text: r.name || String(r.display_name).split(',')[0],
-            secondary_text: String(r.display_name).split(',').slice(1, 4).join(',').trim(),
-            latitude: r.lat ? Number(r.lat) : null,
-            longitude: r.lon ? Number(r.lon) : null,
-          })),
-        });
+  // Fallback to OpenStreetMap Nominatim (Free pan-India search including buildings)
+  try {
+    const osmRes = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+        input
+      )}&countrycodes=in&format=jsonv2&addressdetails=1&limit=8`,
+      {
+        headers: { 'User-Agent': 'ThaliMessPlatform/1.0 (+https://www.thali.store)' },
+        signal: AbortSignal.timeout(5000),
       }
-    } catch {}
-  }
+    );
+    const osmData = await osmRes.json();
+    if (Array.isArray(osmData) && osmData.length > 0) {
+      const predictions = osmData.map((p: any) => {
+        const addr = p.address || {};
+        const building = addr.house_number ? `${addr.house_number} ${addr.building || addr.road || ''}`.trim() : (addr.building || '');
+        const mainText =
+          building ||
+          p.name ||
+          addr.suburb ||
+          addr.neighbourhood ||
+          addr.city ||
+          addr.town ||
+          p.display_name.split(',')[0];
+        const secParts = [
+          addr.road,
+          addr.suburb || addr.neighbourhood,
+          addr.city || addr.town || addr.state_district,
+          addr.state,
+          addr.postcode,
+        ].filter((v, idx, arr) => Boolean(v) && v !== mainText && arr.indexOf(v) === idx);
+        const latVal = p.lat ? Number(p.lat) : null;
+        const lngVal = p.lon ? Number(p.lon) : null;
+        return {
+          place_id: latVal != null && lngVal != null ? `osm:${latVal}:${lngVal}` : `osm-${p.place_id}`,
+          description: p.display_name,
+          main_text: mainText,
+          secondary_text: secParts.join(', '),
+          building_no: (addr.house_number || '').trim(),
+          building_name: (addr.building || addr.apartments || addr.amenity || p.name || '').trim(),
+          street: (addr.road || '').trim(),
+          locality: (addr.suburb || addr.neighbourhood || mainText || '').trim(),
+          city: (addr.city || addr.town || addr.state_district || '').trim(),
+          state: (addr.state || '').trim(),
+          pincode: (addr.postcode || '').trim(),
+          latitude: latVal,
+          longitude: lngVal,
+        };
+      });
+      return NextResponse.json({ success: true, predictions });
+    }
+  } catch {}
 
-  // 4. Real active service localities derived from persisted providers in Supabase
+  // Last-resort DB area suggestions matching input from registered providers
   const admin = getAdminClient();
   if (admin) {
     try {
-      let provQ = admin.from('providers').select('locality,city,state,latitude,longitude').eq('status', 'active').limit(50);
-      if (input) {
-        const esc = sanitizePostgrestSearch(input);
-        if (esc) {
-          provQ = provQ.or(`locality.ilike.%${esc}%,city.ilike.%${esc}%`);
-        }
-      }
-      const { data: provLocs } = await provQ;
+      const safe = input.replace(/[%_,]/g, '').slice(0, 60);
+      const { data: provs } = await admin
+        .from('providers')
+        .select('locality, city, state, pincode, latitude, longitude')
+        .or(`locality.ilike.%${safe}%,city.ilike.%${safe}%`)
+        .limit(8);
       const seen = new Set<string>();
       const predictions: any[] = [];
-      for (const p of provLocs ?? []) {
+      for (const p of provs ?? []) {
         const desc = [p.locality, p.city, p.state].filter(Boolean).join(', ');
-        if (desc && !seen.has(desc.toLowerCase())) {
-          seen.add(desc.toLowerCase());
+        if (desc && !seen.has(desc)) {
+          seen.add(desc);
           predictions.push({
+            place_id: `prov-area-${seen.size}`,
             description: desc,
-            place_id: `prov-area-${predictions.length + 1}`,
             main_text: p.locality || p.city || desc,
-            secondary_text: [p.city, p.state, 'India'].filter(Boolean).join(', '),
+            secondary_text: [p.city, p.state, p.pincode].filter(Boolean).join(', '),
+            locality: p.locality || p.city || '',
+            city: p.city || '',
+            state: p.state || '',
+            pincode: p.pincode || '',
             latitude: p.latitude ? Number(p.latitude) : null,
             longitude: p.longitude ? Number(p.longitude) : null,
           });

@@ -90,8 +90,9 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err: any) {
+    console.error('Upgrade quote error:', err?.message);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Unable to compute upgrade quote.' },
+      { success: false, error: 'Unable to calculate upgrade quote right now. Try again shortly.' },
       { status: 500 }
     );
   }

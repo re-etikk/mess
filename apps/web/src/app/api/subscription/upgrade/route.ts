@@ -214,8 +214,9 @@ export async function POST(req: NextRequest) {
       upgrade_details: upgradeDetails,
     });
   } catch (err: any) {
+    console.error('Upgrade API fatal error:', err?.message);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Server error processing upgrade.' },
+      { success: false, error: 'Unable to process upgrade right now. Try again shortly.' },
       { status: 500 }
     );
   }
