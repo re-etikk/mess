@@ -25,6 +25,7 @@ import PartnerApprovalsAndSubscribersTab from '@/components/provider-portal/Part
 import PartnerRidersAndFinanceTab from '@/components/provider-portal/PartnerRidersAndFinanceTab';
 import PartnerProfileReviewsChatSupportTab from '@/components/provider-portal/PartnerProfileReviewsChatSupportTab';
 import PortalWorkspaceShell from '@/components/PortalWorkspaceShell';
+import ThaliBrandedLoader from '@/components/ThaliBrandedLoader';
 import {
   CounterOrderItem,
   DeliveryRider,
@@ -271,11 +272,7 @@ function PartnerPortalInner() {
   }
 
   if (checkingAuth) {
-    return (
-      <main className="min-h-screen bg-[#f7f5f0] flex items-center justify-center p-6">
-        <p className="text-sm font-bold text-slate-600">Loading Partner Workspace...</p>
-      </main>
-    );
+    return <ThaliBrandedLoader role="provider" />;
   }
 
   if (!authenticated && !wantsRegister && !session) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,12 +15,14 @@ import 'features/partner_overview_tab.dart';
 import 'features/plans_management_tab.dart';
 import 'features/provider_ad_onboarding_screen.dart';
 import 'models/models.dart';
+import 'services/partner_notification_service.dart';
 import 'services/provider_api_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(PartnerNotificationService.instance.init());
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
@@ -218,7 +222,7 @@ class _ProviderShellState extends State<ProviderShell> {
                     _navItem(0, Icons.home_outlined, Icons.home_rounded, PartnerStrings.get('overview', loc)),
                     _navItem(1, Icons.restaurant_menu_outlined, Icons.restaurant_menu_rounded, PartnerStrings.get('menu', loc)),
                     _navItem(2, Icons.card_membership_outlined, Icons.card_membership_rounded, PartnerStrings.get('plans', loc)),
-                    _navItem(3, Icons.qr_code_2_outlined, Icons.qr_code_2_rounded, 'Check-In'),
+                    _navItem(3, Icons.qr_code_2_outlined, Icons.qr_code_2_rounded, PartnerStrings.get('checkin', loc)),
                   ],
                 ),
               ),

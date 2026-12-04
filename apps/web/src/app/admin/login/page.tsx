@@ -126,7 +126,20 @@ function AdminLoginForm() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md bg-white dark:bg-[#171A21] rounded-3xl border border-gray-200 dark:border-gray-800 shadow-[0_24px_60px_-20px_rgba(17,24,39,0.14)] p-6 sm:p-8">
+        <div className="w-full max-w-md bg-white dark:bg-[#171A21] rounded-3xl border border-gray-200 dark:border-gray-800 shadow-[0_24px_60px_-20px_rgba(17,24,39,0.14)] overflow-hidden thali-page-enter">
+          <div className="relative h-24 w-full overflow-hidden bg-[#14171D]">
+            <img
+              src="/brand/workspace-partner-banner.jpg"
+              alt="Thali Operations Console"
+              className="w-full h-full object-cover object-center opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#14171D] via-black/45 to-transparent" />
+            <div className="absolute left-6 bottom-3 flex items-center gap-2 text-white">
+              <ShieldCheck className="w-4 h-4 text-[#E23744]" />
+              <span className="text-xs font-extrabold uppercase tracking-[0.16em]">Operations Command</span>
+            </div>
+          </div>
+          <div className="p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-5">
             <div className="w-11 h-11 rounded-2xl bg-[#FFF0F0] dark:bg-[#E23744]/15 text-[#E23744] flex items-center justify-center border border-[#E23744]/20">
               <Lock className="w-5 h-5" />
@@ -282,6 +295,7 @@ function AdminLoginForm() {
             <Link href="/partner/login" className="font-semibold text-[#E23744] hover:underline">
               Mess Partner Login
             </Link>
+          </div>
           </div>
         </div>
       </main>

@@ -14,6 +14,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { useWebPreferences } from '@/components/WebThemeProvider';
 
 type MatchedDish = {
   name: string;
@@ -53,6 +54,7 @@ const QUICK_SEARCH_CHIPS = [
 ];
 
 export default function ExploreClient() {
+  const { t } = useWebPreferences();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [query, setQuery] = useState('');
   const [dietary, setDietary] = useState<'all' | 'veg' | 'jain' | 'non_veg'>('all');
@@ -141,17 +143,17 @@ export default function ExploreClient() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1C1C] dark:text-white sm:text-4xl">
-              Explore Verified Kitchen Partners
+              {t.explore_title}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-              Search kitchens, localities, or Hinglish dishes (like &ldquo;aalo paratha under 80 veg&rdquo;) across Thali&apos;s live network.
+              {t.explore_sub}
             </p>
           </div>
           <Link
-            href="/provider/portal"
+            href="/provider/portal?register=1"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#E23744] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C2212D]"
           >
-            Register your mess
+            {t.hero_cta_partner}
             <ArrowRight size={16} className="ml-2" aria-hidden="true" />
           </Link>
         </div>
@@ -167,7 +169,7 @@ export default function ExploreClient() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder='Try "aalo paratha", "paneer lunch under 100 veg", or a locality…'
+              placeholder={t.explore_placeholder}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#E23744] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E23744]/20 dark:border-white/10 dark:bg-[#101318] dark:text-white dark:focus:bg-[#101318]"
             />
             {query && (
@@ -184,7 +186,14 @@ export default function ExploreClient() {
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {(['all', 'veg', 'jain', 'non_veg'] as const).map((d) => {
-              const label = d === 'all' ? 'All Diets' : d === 'veg' ? 'Pure Veg' : d === 'jain' ? 'Jain' : 'Non-Veg';
+              const label =
+                d === 'all'
+                  ? t.filter_all
+                  : d === 'veg'
+                    ? t.filter_veg
+                    : d === 'jain'
+                      ? t.filter_jain
+                      : t.filter_non_veg;
               const active = dietary === d;
               return (
                 <button
@@ -211,7 +220,7 @@ export default function ExploreClient() {
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-[#101318] dark:text-slate-300'
               }`}
             >
-              Self Delivery
+              {t.filter_delivery}
             </button>
 
             <button

@@ -102,7 +102,7 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                           ),
                         Expanded(
                           child: Text(
-                            'Your Subscriptions',
+                            appState.t('your_subscriptions'),
                             style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
@@ -128,8 +128,8 @@ class _PlansScreenState extends State<PlansScreen> with SingleTickerProviderStat
                     dividerColor: Colors.transparent,
                     labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                     tabs: [
-                      Tab(text: 'Active (${activeSubs.length})'),
-                      Tab(text: 'Past (${pastSubs.length})'),
+                      Tab(text: '${appState.t('active_tab')} (${activeSubs.length})'),
+                      Tab(text: '${appState.t('past_tab')} (${pastSubs.length})'),
                     ],
                   ),
                 ],

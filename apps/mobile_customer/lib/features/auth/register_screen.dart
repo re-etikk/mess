@@ -91,8 +91,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Center(child: ThaliLogoMark(size: 40, withWordmark: true)),
-                    const SizedBox(height: 22),
+                    Container(
+                      height: 164,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: context.stroke),
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset(
+                            'assets/images/onboard_discover_3d.jpg',
+                            fit: BoxFit.cover,
+                            cacheWidth: 900,
+                            errorBuilder: (_, __, ___) => Container(color: context.heroSubtle),
+                          ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
+                              ),
+                            ),
+                          ),
+                          const Positioned(
+                            left: 14,
+                            bottom: 12,
+                            right: 14,
+                            child: Row(
+                              children: [
+                                ThaliLogoMark(size: 32, whiteContainer: true),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Order single plates or monthly passes',
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
                     Text(
                       'Join Thali',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.ink),

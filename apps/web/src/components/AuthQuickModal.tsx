@@ -64,20 +64,29 @@ export default function AuthQuickModal({ open, initialTab = 'customer', onClose 
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 p-6 sm:p-8 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#171A21] border border-gray-200 dark:border-gray-800 overflow-hidden shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
+        <div className="relative h-28 w-full overflow-hidden bg-[#14171D]">
+          <img
+            src={tab === 'partner' ? '/brand/auth-partner-3d.jpg' : '/brand/auth-customer-3d.jpg'}
+            alt={tab === 'partner' ? 'Thali Partner Kitchen' : 'Thali Fresh Meals'}
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+          <div className="absolute left-5 bottom-3 flex items-center gap-2">
+            <img src="/brand/logo.png" alt="Thali" className="w-7 h-7 object-contain bg-white rounded-lg p-0.5" />
+            <span className="text-lg font-black tracking-tight text-white">thali</span>
+          </div>
+        </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign in dialog"
-          className="absolute right-4 top-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+          className="absolute right-3.5 top-3.5 w-8 h-8 rounded-full flex items-center justify-center bg-black/45 text-white hover:bg-black/70 transition z-10"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
+        <div className="p-6 sm:p-7">
 
-        <div className="flex items-center gap-2.5 mb-2">
-          <img src="/brand/logo.png" alt="Thali" className="w-8 h-8 object-contain" />
-          <span className="text-xl font-black tracking-tight text-[#1C1C1C] dark:text-white">thali</span>
-        </div>
         <h2 className="text-2xl font-extrabold text-[#1C1C1C] dark:text-white">
           {tab === 'partner' ? 'Partner Kitchen Login' : 'Diner Sign In'}
         </h2>
@@ -205,6 +214,7 @@ export default function AuthQuickModal({ open, initialTab = 'customer', onClose 
               </div>
             </>
           )}
+        </div>
         </div>
       </div>
     </div>

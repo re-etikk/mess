@@ -184,26 +184,67 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildAuthHeader() {
     return Container(
       width: double.infinity,
-      height: 156,
+      height: 215,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: context.heroSubtle,
+        color: const Color(0xFF14171D),
         border: Border(bottom: BorderSide(color: context.stroke)),
       ),
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned(left: 18, top: 26, child: Icon(Icons.restaurant_outlined, size: 22, color: ThaliColors.primary.withValues(alpha: 0.22))),
-          Positioned(right: 24, top: 24, child: Icon(Icons.rice_bowl_outlined, size: 22, color: ThaliColors.primary.withValues(alpha: 0.22))),
-          Positioned(left: 48, bottom: 20, child: Icon(Icons.local_cafe_outlined, size: 20, color: ThaliColors.primary.withValues(alpha: 0.22))),
-          Positioned(right: 52, bottom: 22, child: Icon(Icons.delivery_dining_outlined, size: 24, color: ThaliColors.primary.withValues(alpha: 0.22))),
-          Center(
-            child: Row(
+          Image.asset(
+            'assets/images/auth_customer_3d.jpg',
+            fit: BoxFit.cover,
+            cacheWidth: 960,
+            errorBuilder: (_, __, ___) => Container(color: context.heroSubtle),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.18),
+                  Colors.black.withValues(alpha: 0.78),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 18,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const ThaliLogoMark(size: 46),
-                const SizedBox(width: 10),
+                Row(
+                  children: [
+                    const ThaliLogoMark(size: 38, whiteContainer: true),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Thali',
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.8),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: ThaliColors.primary,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: const Text(
+                        'SINGLE PLATE OR PASS',
+                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
                 Text(
-                  'Thali',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: context.ink, letterSpacing: -0.9),
+                  'Fresh home-style meals, flexible skips & instant counter QR.',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
                 ),
               ],
             ),

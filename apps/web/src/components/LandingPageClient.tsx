@@ -277,7 +277,7 @@ export default function LandingPageClient({ liveKitchenCount, liveCityCount }: L
                 href="/partner/login?mode=register"
                 className="w-full py-3.5 rounded-xl bg-[#E23744] hover:bg-[#C2212D] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#E23744]/20 transition"
               >
-                <span>Register Your Kitchen Free</span>
+                <span>{t.card_register_btn}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <p className="mt-2.5 text-center text-[11.5px] text-gray-500 dark:text-gray-400">

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Calendar,
@@ -11,13 +11,17 @@ import {
   Coins,
   CreditCard,
   MapPin,
+  Minus,
+  Plus,
   QrCode,
   ShieldCheck,
   Store,
   Tag,
   Truck,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { launchCashfreeWebCheckout } from '@/lib/cashfree-client';
+import ThaliBrandedLoader from '@/components/ThaliBrandedLoader';
 
 interface Plan {
   id: string;
@@ -28,6 +32,14 @@ interface Plan {
   duration_months?: number;
   price_paise: number;
   meal_credits?: number | null;
+}
+
+interface DailySlotOption {
+  slotKey: string;
+  label: string;
+  timeWindow: string;
+  pricePaise: number;
+  summary: string;
 }
 
 interface ProviderInfo {
@@ -52,15 +64,23 @@ interface PromoSuggestion {
   flat_discount_paise?: number;
 }
 
-export default function JoinMessPage() {
+function JoinMessInner() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const providerId = (params?.id as string) || '';
+  const initialMode = searchParams.get('mode') === 'daily' ? 'daily' : 'plan';
+  const initialSlotParam = (searchParams.get('slot') || 'lunch').toLowerCase();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [orderMode, setOrderMode] = useState<'plan' | 'daily'>(initialMode);
   const [provider, setProvider] = useState<ProviderInfo | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('');
+  const [dailySlots, setDailySlots] = useState<DailySlotOption[]>([]);
+  const [selectedSlotKey, setSelectedSlotKey] = useState<string>(initialSlotParam);
+  const [dailyQty, setDailyQty] = useState<number>(1);
+  const [deliveryAddress, setDeliveryAddress] = useState<string>('');
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -76,6 +96,7 @@ export default function JoinMessPage() {
   const [promoError, setPromoError] = useState('');
 
   const [error, setError] = useState('');
+  const [requiresSignIn, setRequiresSignIn] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
 
   useEffect(() => {
@@ -87,11 +108,14 @@ export default function JoinMessPage() {
       setLoading(true);
       setError('');
       try {
-        const [provRes, plansRes, promoRes, cfgRes] = await Promise.all([
-          fetch(`/api/providers`).then((r) => r.json()).catch(() => ({})),
+        const [provRes, plansRes, promoRes, cfgRes, menuRes] = await Promise.all([
+          fetch('/api/providers').then((r) => r.json()).catch(() => ({})),
           fetch(`/api/provider/plans?provider_id=${providerId}`).then((r) => r.json()).catch(() => ({})),
-          fetch(`/api/promos/validate?provider_id=${providerId}&order_context=plan`).then((r) => r.json()).catch(() => ({})),
-          fetch(`/api/app-config`).then((r) => r.json()).catch(() => ({})),
+          fetch(`/api/promos/validate?provider_id=${providerId}&order_context=${orderMode === 'daily' ? 'daily' : 'plan'}`)
+            .then((r) => r.json())
+            .catch(() => ({})),
+          fetch('/api/app-config').then((r) => r.json()).catch(() => ({})),
+          fetch(`/api/mess/${providerId}/menu`).then((r) => r.json()).catch(() => ({})),
         ]);
 
         if (cancelled) return;
@@ -99,18 +123,40 @@ export default function JoinMessPage() {
         const matched = provRes?.providers?.find(
           (p: { id: string; slug?: string }) => p.id === providerId || p.slug === providerId
         );
-
-        if (matched) {
-          setProvider(matched);
-        }
+        if (matched) setProvider(matched);
 
         const planList: Plan[] = plansRes?.plans || [];
         if (planList.length > 0) {
           setPlans(planList);
-          setSelectedPlanId(planList[0].id);
+          setSelectedPlanId((prev) => prev || planList[0].id);
         } else {
           setPlans([]);
         }
+
+        const rawMenus: any[] = Array.isArray(menuRes?.menus) ? menuRes.menus : [];
+        const parsedDaily: DailySlotOption[] = rawMenus
+          .filter((m) => m && m.enabled !== false && Number(m.single_meal_price_paise || 0) >= 100)
+          .map((m) => {
+            const key = String(m.slot || 'lunch').toLowerCase();
+            return {
+              slotKey: key,
+              label: key.charAt(0).toUpperCase() + key.slice(1),
+              timeWindow:
+                m.starts_at_local && m.ends_at_local
+                  ? `${String(m.starts_at_local).slice(0, 5)} – ${String(m.ends_at_local).slice(0, 5)}`
+                  : 'Today',
+              pricePaise: Number(m.single_meal_price_paise || 0),
+              summary:
+                Array.isArray(m.items_included) && m.items_included.length > 0
+                  ? m.items_included.slice(0, 4).join(' · ')
+                  : 'Fresh daily homestyle thali',
+            };
+          });
+        setDailySlots(parsedDaily);
+        if (parsedDaily.length > 0 && !parsedDaily.some((s) => s.slotKey === selectedSlotKey)) {
+          setSelectedSlotKey(parsedDaily[0].slotKey);
+        }
+
         setAvailablePromos(promoRes?.promos || []);
         setPlatformFeePaise(Number(cfgRes?.config?.platform_fee_paise || 0));
       } catch {
@@ -121,20 +167,23 @@ export default function JoinMessPage() {
     }
 
     void loadMessDetails();
-
     return () => {
       cancelled = true;
     };
-  }, [providerId]);
+  }, [providerId, orderMode, selectedSlotKey]);
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId);
-  const basePlanPaise = selectedPlan?.price_paise || 0;
-  const discountPaise = Math.min(basePlanPaise, appliedPromo?.discount_paise || 0);
-  const finalPayablePaise = Math.max(0, basePlanPaise - discountPaise) + platformFeePaise;
+  const selectedDailySlot = dailySlots.find((s) => s.slotKey === selectedSlotKey) || dailySlots[0];
+  const baseOrderPaise =
+    orderMode === 'daily'
+      ? (selectedDailySlot?.pricePaise || 0) * Math.max(1, dailyQty)
+      : selectedPlan?.price_paise || 0;
+  const discountPaise = Math.min(baseOrderPaise, appliedPromo?.discount_paise || 0);
+  const finalPayablePaise = Math.max(0, baseOrderPaise - discountPaise) + platformFeePaise;
 
   async function applyPromo(codeOverride?: string) {
     const clean = (codeOverride ?? promoCode).trim().toUpperCase();
-    if (!clean || !selectedPlan) return;
+    if (!clean || baseOrderPaise <= 0) return;
     setPromoApplying(true);
     setPromoError('');
     try {
@@ -144,14 +193,14 @@ export default function JoinMessPage() {
         body: JSON.stringify({
           code: clean,
           provider_id: provider?.id || providerId,
-          order_context: 'plan',
-          order_amount_paise: selectedPlan.price_paise,
+          order_context: orderMode === 'daily' ? 'daily' : 'plan',
+          order_amount_paise: baseOrderPaise,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.isValid) {
         setAppliedPromo(null);
-        setPromoError(data.message || data.error || 'Promo code is not valid for this plan.');
+        setPromoError(data.message || data.error || 'Promo code is not valid for this order.');
       } else {
         setPromoCode(data.code || clean);
         setAppliedPromo({
@@ -176,29 +225,62 @@ export default function JoinMessPage() {
 
     setSubmitting(true);
     setError('');
+    setRequiresSignIn(false);
+
+    const activeSlot = selectedDailySlot?.slotKey || selectedSlotKey || 'lunch';
+    const dailySlotsPayload = {
+      [activeSlot]: {
+        quantity: dailyQty,
+        time_slot: selectedDailySlot?.timeWindow || 'Today',
+        addons: [],
+      },
+    };
 
     try {
       if (paymentMode === 'cashfree') {
         const orderRes = await fetch('/api/payments/cashfree/create-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            purpose: 'subscription_purchase',
-            provider_id: provider?.id || providerId,
-            plan_id: selectedPlanId,
-            customer_phone: phone.trim(),
-            customer_name: name.trim(),
-            customer_email: email.trim(),
-            promo_code: appliedPromo?.code || undefined,
-            fulfillment_mode: fulfillmentMode,
-            plan_type: selectedPlan?.plan_type,
-            plan_name: selectedPlan?.name,
-            duration_days: selectedPlan?.duration_days || (selectedPlan?.duration_months ? selectedPlan.duration_months * 30 : 30),
-            meal_credits: selectedPlan?.meal_credits,
-            price_paise: selectedPlan?.price_paise,
-          }),
+          body: JSON.stringify(
+            orderMode === 'daily'
+              ? {
+                  purpose: 'single_meal_purchase',
+                  provider_id: provider?.id || providerId,
+                  slot: activeSlot.toUpperCase(),
+                  selected_slots: dailySlotsPayload,
+                  customer_phone: phone.trim(),
+                  customer_name: name.trim(),
+                  customer_email: email.trim(),
+                  promo_code: appliedPromo?.code || undefined,
+                  fulfillment_mode: fulfillmentMode,
+                  delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
+                }
+              : {
+                  purpose: 'subscription_purchase',
+                  provider_id: provider?.id || providerId,
+                  plan_id: selectedPlanId,
+                  customer_phone: phone.trim(),
+                  customer_name: name.trim(),
+                  customer_email: email.trim(),
+                  promo_code: appliedPromo?.code || undefined,
+                  fulfillment_mode: fulfillmentMode,
+                  delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
+                  plan_type: selectedPlan?.plan_type,
+                  plan_name: selectedPlan?.name,
+                  duration_days:
+                    selectedPlan?.duration_days ||
+                    (selectedPlan?.duration_months ? selectedPlan.duration_months * 30 : 30),
+                  meal_credits: selectedPlan?.meal_credits,
+                  price_paise: selectedPlan?.price_paise,
+                }
+          ),
         });
         const orderData = await orderRes.json().catch(() => ({}));
+        if (orderRes.status === 401) {
+          setRequiresSignIn(true);
+          setError('Please sign in first to complete your meal checkout.');
+          return;
+        }
         if (!orderRes.ok || !orderData.success || !orderData.payment_session_id) {
           setError(orderData.error || 'Unable to start Cashfree online checkout. You can choose Pay on Counter instead.');
           return;
@@ -207,6 +289,35 @@ export default function JoinMessPage() {
           paymentSessionId: orderData.payment_session_id,
           environment: orderData.environment === 'production' ? 'production' : 'sandbox',
         });
+        return;
+      }
+
+      if (orderMode === 'daily') {
+        const dailyRes = await fetch('/api/meal/daily_purchase', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider_id: provider?.id || providerId,
+            slot: activeSlot.toUpperCase(),
+            selected_slots: dailySlotsPayload,
+            customer_phone: phone.trim(),
+            customer_name: name.trim(),
+            promo_code: appliedPromo?.code || undefined,
+            fulfillment_mode: fulfillmentMode,
+            delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
+          }),
+        });
+        const data = await dailyRes.json().catch(() => ({}));
+        if (dailyRes.status === 401) {
+          setRequiresSignIn(true);
+          setError('Please sign in first to place a single-meal counter order.');
+          return;
+        }
+        if (!dailyRes.ok || !data.success) {
+          setError(data.error || 'Unable to submit single-meal order. Please retry.');
+        } else {
+          setSuccessData({ ...data, wasSingleMeal: true, slotLabel: selectedDailySlot?.label || 'Meal' });
+        }
         return;
       }
 
@@ -221,76 +332,74 @@ export default function JoinMessPage() {
           customer_email: email.trim(),
           promo_code: appliedPromo?.code || undefined,
           fulfillment_mode: fulfillmentMode,
+          delivery_address: fulfillmentMode === 'delivery' ? deliveryAddress.trim() : undefined,
           payment_mode: paymentMode,
         }),
       });
 
       const data = await res.json().catch(() => ({}));
-
+      if (res.status === 401) {
+        setRequiresSignIn(true);
+        setError('Please sign in first to activate a monthly pass.');
+        return;
+      }
       if (!res.ok || !data.success) {
         setError(data.error || 'Unable to register subscription. Please retry.');
       } else {
         setSuccessData(data);
       }
     } catch (err: any) {
-      setError(err?.message || 'Network error registering subscription. Please check your connection.');
+      setError(err?.message || 'Network error placing order. Please check your connection.');
     } finally {
       setSubmitting(false);
     }
   }
 
   if (loading) {
-    return (
-      <main className="min-h-screen bg-[#fcf8ef] flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-amber-600 border-t-transparent mx-auto" />
-          <p className="mt-4 text-xs font-bold text-slate-700">Connecting to Kitchen Partner…</p>
-        </div>
-      </main>
-    );
+    return <ThaliBrandedLoader role="customer" title="Connecting to Kitchen" subtitle="Loading single meals, plans & live availability..." />;
   }
 
-  // SUCCESS CONFIRMATION VIEW
   if (successData) {
+    const isSingle = Boolean(successData.wasSingleMeal);
     return (
-      <main className="min-h-screen bg-[#fcf8ef] px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-lg rounded-3xl border border-amber-950/10 bg-white p-7 text-center shadow-lg space-y-6">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+      <main className="min-h-screen bg-[#FAFAFA] dark:bg-[#0F1115] px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-lg rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-7 text-center shadow-lg space-y-6">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 size={36} />
           </div>
 
           <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-              Pass Registered Successfully
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+              {isSingle ? 'Single Meal Order Submitted' : 'Pass Registered Successfully'}
             </span>
-            <h1 className="mt-3 text-2xl font-black text-slate-900">
+            <h1 className="mt-3 text-2xl font-black text-slate-900 dark:text-white">
               Welcome to {provider?.display_name || 'Kitchen Partner'}!
             </h1>
-            <p className="mt-2 text-xs text-slate-600">
-              Your meal pass has been registered. Complete the payment at the mess counter to redeem meals seamlessly.
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+              Complete payment at the counter or wait for partner confirmation, then scan QR to redeem your meal.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-left text-xs space-y-2.5">
-            <div className="flex justify-between items-center text-slate-700">
-              <span className="font-semibold">Selected Plan:</span>
-              <span className="font-bold text-slate-900">{selectedPlan?.name || 'Meal Plan'}</span>
+          <div className="rounded-2xl border border-amber-200 dark:border-zinc-800 bg-amber-50/70 dark:bg-[#101318] p-5 text-left text-xs space-y-2.5">
+            <div className="flex justify-between items-center text-slate-700 dark:text-slate-300">
+              <span className="font-semibold">{isSingle ? 'Meal Selected:' : 'Selected Plan:'}</span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                {isSingle ? `${dailyQty}× ${successData.slotLabel} (Today)` : selectedPlan?.name || 'Meal Plan'}
+              </span>
             </div>
-            <div className="flex justify-between items-center text-slate-700">
+            <div className="flex justify-between items-center text-slate-700 dark:text-slate-300">
               <span className="font-semibold">Total to Pay at Counter:</span>
-              <span className="text-base font-black text-amber-900">
+              <span className="text-base font-black text-[#E23744]">
                 ₹{((successData?.subscription?.price_paid_paise ?? finalPayablePaise) / 100).toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="flex justify-between items-center text-slate-700">
+            <div className="flex justify-between items-center text-slate-700 dark:text-slate-300">
               <span className="font-semibold">Payment Mode:</span>
-              <span className="font-bold text-slate-900 uppercase">
-                Cash at Counter
-              </span>
+              <span className="font-bold text-slate-900 dark:text-white uppercase">Cash at Counter</span>
             </div>
-            <div className="flex justify-between items-center text-slate-700">
+            <div className="flex justify-between items-center text-slate-700 dark:text-slate-300">
               <span className="font-semibold">Customer:</span>
-              <span className="font-bold text-slate-900">{name || phone}</span>
+              <span className="font-bold text-slate-900 dark:text-white">{name || phone}</span>
             </div>
           </div>
 
@@ -299,23 +408,19 @@ export default function JoinMessPage() {
               <QrCode size={16} /> How to Redeem Meals:
             </p>
             <ol className="list-decimal list-inside space-y-1 text-slate-300 text-[11px] leading-5">
-              <li>Visit the mess counter at meal timing (Lunch / Dinner).</li>
-              <li>Pay ₹{selectedPlan ? (selectedPlan.price_paise / 100) : 0} in Cash at the counter.</li>
-              <li>Scan the daily Mess QR on your mobile app or tell your registered number.</li>
+              <li>Visit the mess counter or open your Customer Dashboard for today&apos;s check-in.</li>
+              <li>Scan the daily Mess QR on your mobile app or enter today&apos;s 6-digit PIN.</li>
             </ol>
           </div>
 
           <div className="pt-2 flex flex-col gap-3">
             <Link
-              href={`/provider/${provider?.id || providerId}`}
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-orange-600 font-bold text-white text-sm shadow hover:bg-orange-700 transition"
+              href="/customer/dashboard"
+              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#E23744] font-bold text-white text-sm shadow hover:bg-[#C2212D] transition"
             >
-              Back to Mess Profile
+              Open My Diner Workspace
             </Link>
-            <Link
-              href="/explore"
-              className="text-xs font-bold text-slate-500 hover:text-slate-800 transition"
-            >
+            <Link href="/explore" className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white transition">
               Browse Other Messes
             </Link>
           </div>
@@ -324,56 +429,98 @@ export default function JoinMessPage() {
     );
   }
 
+  const hasNothingPublished = plans.length === 0 && dailySlots.length === 0;
+  const loginRedirectUrl = `/auth/login?next=${encodeURIComponent(
+    `/join/${provider?.id || providerId}?mode=${orderMode}&slot=${selectedSlotKey}`
+  )}`;
+
   return (
-    <main className="min-h-screen bg-[#fcf8ef] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#FAFAFA] dark:bg-[#0F1115] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl space-y-6">
         <Link
           href={`/provider/${provider?.id || providerId}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 hover:text-amber-900"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E23744] hover:text-[#C2212D]"
         >
           <ArrowLeft size={14} /> Back to kitchen details
         </Link>
 
         {/* MESS HEADER */}
-        <div className="rounded-3xl border border-amber-950/10 bg-white p-6 shadow-sm sm:p-7">
+        <div className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm sm:p-7">
           <div className="flex items-center gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-50 text-amber-900 font-black text-xl">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#FFF0F0] dark:bg-[#E23744]/15 text-[#E23744] font-black text-xl">
               <Store size={24} />
             </div>
             <div>
-              <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+              <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full">
                 <ShieldCheck size={13} /> Verified Kitchen Partner
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
                 {provider?.display_name || 'Kitchen Partner'}
               </h1>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-y-2 gap-x-4 text-xs text-slate-600 border-t border-slate-100 pt-3">
+          <div className="mt-4 flex flex-wrap gap-y-2 gap-x-4 text-xs text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-zinc-800 pt-3">
             <span className="flex items-center gap-1.5">
               <MapPin size={14} className="text-slate-400 shrink-0" />
               {[provider?.locality, provider?.city, provider?.state].filter(Boolean).join(', ') || 'Campus Location'}
             </span>
             <span className="flex items-center gap-1.5">
-              <Clock size={14} className="text-emerald-700 shrink-0" />
+              <Clock size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
               {provider?.is_open_today ? 'Open Today' : 'Daily Meals'}
             </span>
           </div>
         </div>
 
-        {/* PLANS OR EMPTY STATE */}
-        {plans.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center space-y-3">
+        {/* ORDER MODE SWITCH: SINGLE MEAL TODAY VS MONTHLY PASS */}
+        {!hasNothingPublished && (
+          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-[#171A21] border border-slate-200 dark:border-zinc-800">
+            <button
+              type="button"
+              disabled={dailySlots.length === 0}
+              onClick={() => {
+                setOrderMode('daily');
+                setAppliedPromo(null);
+              }}
+              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-45 ${
+                orderMode === 'daily'
+                  ? 'bg-[#E23744] text-white shadow-sm'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <UtensilsCrossed size={14} />
+              <span>Single Meal Today</span>
+            </button>
+            <button
+              type="button"
+              disabled={plans.length === 0}
+              onClick={() => {
+                setOrderMode('plan');
+                setAppliedPromo(null);
+              }}
+              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-45 ${
+                orderMode === 'plan'
+                  ? 'bg-[#E23744] text-white shadow-sm'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <Calendar size={14} />
+              <span>Monthly / Credit Pass</span>
+            </button>
+          </div>
+        )}
+
+        {hasNothingPublished ? (
+          <div className="rounded-3xl border border-dashed border-slate-300 dark:border-zinc-700 bg-white dark:bg-[#171A21] p-8 text-center space-y-3">
             <Calendar className="h-10 w-10 text-slate-400 mx-auto" />
-            <h2 className="text-base font-bold text-slate-900">No Custom Plans Published</h2>
-            <p className="text-xs text-slate-600 max-w-md mx-auto leading-5">
-              This kitchen partner has not published any custom meal plans yet. You can visit them in person or browse other verified kitchens nearby.
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">No Active Menus or Plans Yet</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-5">
+              This kitchen partner has not published single-meal rates or passes yet. Browse other verified kitchens nearby.
             </p>
             <div className="pt-2">
               <Link
                 href="/explore"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-orange-600 px-4 text-xs font-bold text-white hover:bg-orange-700"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#E23744] px-4 text-xs font-bold text-white hover:bg-[#C2212D]"
               >
                 Browse Other Messes
               </Link>
@@ -381,83 +528,150 @@ export default function JoinMessPage() {
           </div>
         ) : (
           <form onSubmit={handleCheckoutAttempt} className="space-y-6">
-            {/* STEP 1: SELECT PLAN */}
-            <div className="rounded-3xl border border-amber-950/10 bg-white p-6 shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-600 text-white text-xs font-bold">
-                  1
-                </span>
-                <h3 className="text-base font-bold text-slate-900">Select Subscription Plan</h3>
-              </div>
+            {orderMode === 'daily' ? (
+              <div className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E23744] text-white text-xs font-bold">
+                      1
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">Pick Today&apos;s Single Meal</h3>
+                  </div>
+                  <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">No subscription required</span>
+                </div>
 
-              <div className="mt-4 space-y-3">
-                {plans.map((plan) => {
-                  const isSelected = selectedPlanId === plan.id;
-                  return (
-                    <label
-                      key={plan.id}
-                      onClick={() => {
-                        if (selectedPlanId !== plan.id) setAppliedPromo(null);
-                        setSelectedPlanId(plan.id);
-                      }}
-                      className={`block cursor-pointer rounded-2xl border p-4 transition ${
-                        isSelected
-                          ? 'border-amber-600 bg-amber-50/50 ring-2 ring-amber-600/20'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="radio"
-                            name="plan"
-                            checked={isSelected}
-                            onChange={() => {
-                              if (selectedPlanId !== plan.id) setAppliedPromo(null);
-                              setSelectedPlanId(plan.id);
-                            }}
-                            className="h-4 w-4 accent-amber-600"
-                          />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {dailySlots.map((s) => {
+                    const active = selectedSlotKey === s.slotKey;
+                    return (
+                      <label
+                        key={s.slotKey}
+                        onClick={() => {
+                          setSelectedSlotKey(s.slotKey);
+                          setAppliedPromo(null);
+                        }}
+                        className={`cursor-pointer rounded-2xl border p-3.5 transition ${
+                          active
+                            ? 'border-[#E23744] bg-[#FFF0F0]/50 dark:bg-[#E23744]/15 ring-2 ring-[#E23744]/20'
+                            : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 bg-white dark:bg-[#111318]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="text-sm font-bold text-slate-900">{plan.name}</p>
-                            {plan.description && (
-                              <p className="mt-1 text-xs text-slate-600">{plan.description}</p>
-                            )}
+                            <p className="text-sm font-extrabold text-slate-900 dark:text-white">{s.label}</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">{s.timeWindow}</p>
+                          </div>
+                          <span className="text-sm font-black text-[#E23744]">₹{Math.round(s.pricePaise / 100)}</span>
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">{s.summary}</p>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Plates Quantity (Today)</span>
+                  <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-[#101318] px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setDailyQty((q) => Math.max(1, q - 1))}
+                      className="p-1 text-slate-600 dark:text-slate-300 hover:text-[#E23744]"
+                      aria-label="Decrease plate quantity"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="text-sm font-black text-slate-900 dark:text-white min-w-[20px] text-center">
+                      {dailyQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDailyQty((q) => Math.min(10, q + 1))}
+                      className="p-1 text-slate-600 dark:text-slate-300 hover:text-[#E23744]"
+                      aria-label="Increase plate quantity"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E23744] text-white text-xs font-bold">
+                    1
+                  </span>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Select Subscription Plan</h3>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {plans.map((plan) => {
+                    const isSelected = selectedPlanId === plan.id;
+                    return (
+                      <label
+                        key={plan.id}
+                        onClick={() => {
+                          if (selectedPlanId !== plan.id) setAppliedPromo(null);
+                          setSelectedPlanId(plan.id);
+                        }}
+                        className={`block cursor-pointer rounded-2xl border p-4 transition ${
+                          isSelected
+                            ? 'border-[#E23744] bg-[#FFF0F0]/50 dark:bg-[#E23744]/15 ring-2 ring-[#E23744]/20'
+                            : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 bg-white dark:bg-[#111318]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="radio"
+                              name="plan"
+                              checked={isSelected}
+                              onChange={() => {
+                                if (selectedPlanId !== plan.id) setAppliedPromo(null);
+                                setSelectedPlanId(plan.id);
+                              }}
+                              className="h-4 w-4 accent-[#E23744]"
+                            />
+                            <div>
+                              <p className="text-sm font-bold text-slate-900 dark:text-white">{plan.name}</p>
+                              {plan.description && (
+                                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{plan.description}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="text-lg font-black text-slate-950 dark:text-white">
+                              ₹{(plan.price_paise / 100).toLocaleString('en-IN')}
+                            </span>
+                            <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              {plan.plan_type === 'meal_credits'
+                                ? `${plan.meal_credits} meals`
+                                : plan.duration_months
+                                ? `${plan.duration_months} mo`
+                                : plan.duration_days
+                                ? `${plan.duration_days} days`
+                                : 'Plan pass'}
+                            </span>
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <span className="text-lg font-black text-slate-950">
-                            ₹{(plan.price_paise / 100).toLocaleString('en-IN')}
-                          </span>
-                          <span className="block text-[11px] text-slate-500 font-medium">
-                            {plan.plan_type === 'meal_credits'
-                              ? `${plan.meal_credits} meals`
-                              : plan.duration_months
-                              ? `${plan.duration_months} mo`
-                              : plan.duration_days
-                              ? `${plan.duration_days} days`
-                              : 'Plan pass'}
-                          </span>
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* STEP 2: SUBSCRIBER CONTACT */}
-            <div className="rounded-3xl border border-amber-950/10 bg-white p-6 shadow-sm">
+            {/* STEP 2: CONTACT */}
+            <div className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-600 text-white text-xs font-bold">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E23744] text-white text-xs font-bold">
                   2
                 </span>
-                <h3 className="text-base font-bold text-slate-900">Your Contact Details</h3>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Your Contact Details</h3>
               </div>
 
               <div className="mt-4 space-y-4 text-xs">
                 <div>
-                  <label htmlFor="join-name" className="block font-bold text-slate-700">
+                  <label htmlFor="join-name" className="block font-bold text-slate-700 dark:text-slate-300">
                     Full Name
                   </label>
                   <input
@@ -467,12 +681,12 @@ export default function JoinMessPage() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Rahul Sharma"
                     required
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:border-amber-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-[#101318] p-3 text-slate-900 dark:text-white outline-none focus:border-[#E23744]"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="join-phone" className="block font-bold text-slate-700">
+                  <label htmlFor="join-phone" className="block font-bold text-slate-700 dark:text-slate-300">
                     Mobile Number (10 Digits)
                   </label>
                   <input
@@ -483,13 +697,13 @@ export default function JoinMessPage() {
                     placeholder="e.g. 9876543210"
                     maxLength={10}
                     required
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:border-amber-600 font-mono"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-[#101318] p-3 text-slate-900 dark:text-white outline-none focus:border-[#E23744] font-mono"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="join-email" className="block font-bold text-slate-700">
-                    Email Address (Optional)
+                  <label htmlFor="join-email" className="block font-bold text-slate-700 dark:text-slate-300">
+                    Email Address (Optional, for PDF Invoice)
                   </label>
                   <input
                     id="join-email"
@@ -497,34 +711,34 @@ export default function JoinMessPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="e.g. rahul@example.com"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:border-amber-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-[#101318] p-3 text-slate-900 dark:text-white outline-none focus:border-[#E23744]"
                   />
                 </div>
               </div>
             </div>
 
             {/* STEP 3: OFFERS, FULFILLMENT & PAYMENT METHOD */}
-            <div className="rounded-3xl border border-amber-950/10 bg-white p-6 shadow-sm space-y-5">
+            <div className="rounded-3xl border border-amber-950/10 dark:border-zinc-800 bg-white dark:bg-[#171A21] p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-600 text-white text-xs font-bold">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E23744] text-white text-xs font-bold">
                   3
                 </span>
-                <h3 className="text-base font-bold text-slate-900">Offers &amp; Payment</h3>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Offers &amp; Payment</h3>
               </div>
 
               {provider?.supports_delivery && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                  <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Truck size={14} className="text-amber-700" /> Fulfillment Preference
+                <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-[#101318] p-3.5 space-y-3">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <Truck size={14} className="text-[#E23744]" /> Fulfillment Preference
                   </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setFulfillmentMode('pickup')}
                       className={`rounded-xl px-3 py-2 text-xs font-bold border transition ${
                         fulfillmentMode === 'pickup'
-                          ? 'border-amber-600 bg-white text-amber-900'
-                          : 'border-slate-200 bg-transparent text-slate-600'
+                          ? 'border-[#E23744] bg-white dark:bg-[#171A21] text-[#E23744]'
+                          : 'border-slate-200 dark:border-zinc-700 bg-transparent text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       Dine-in / Counter Pickup
@@ -534,19 +748,29 @@ export default function JoinMessPage() {
                       onClick={() => setFulfillmentMode('delivery')}
                       className={`rounded-xl px-3 py-2 text-xs font-bold border transition ${
                         fulfillmentMode === 'delivery'
-                          ? 'border-amber-600 bg-white text-amber-900'
-                          : 'border-slate-200 bg-transparent text-slate-600'
+                          ? 'border-[#E23744] bg-white dark:bg-[#171A21] text-[#E23744]'
+                          : 'border-slate-200 dark:border-zinc-700 bg-transparent text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       Tiffin Delivery
                     </button>
                   </div>
+                  {fulfillmentMode === 'delivery' && (
+                    <input
+                      type="text"
+                      required
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="Flat / Hostel room, Street & Landmark"
+                      className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-[#171A21] p-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-[#E23744]"
+                    />
+                  )}
                 </div>
               )}
 
-              <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5">
-                <label htmlFor="join-promo" className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <Tag size={14} className="text-orange-600" /> Apply Promo Code
+              <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 p-4 space-y-2.5">
+                <label htmlFor="join-promo" className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <Tag size={14} className="text-[#E23744]" /> Apply Promo Code
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -555,7 +779,7 @@ export default function JoinMessPage() {
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                     placeholder="Enter coupon code"
-                    className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase text-slate-900 outline-none focus:border-amber-600"
+                    className="flex-1 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-[#101318] px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-white outline-none focus:border-[#E23744]"
                   />
                   {appliedPromo ? (
                     <button
@@ -565,7 +789,7 @@ export default function JoinMessPage() {
                         setPromoCode('');
                         setPromoError('');
                       }}
-                      className="rounded-xl border border-slate-300 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      className="rounded-xl border border-slate-300 dark:border-zinc-700 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                     >
                       Remove
                     </button>
@@ -574,7 +798,7 @@ export default function JoinMessPage() {
                       type="button"
                       disabled={promoApplying || !promoCode.trim()}
                       onClick={() => applyPromo()}
-                      className="rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:bg-slate-300"
+                      className="rounded-xl bg-slate-900 dark:bg-[#E23744] px-4 text-xs font-bold text-white hover:opacity-90 disabled:opacity-40"
                     >
                       {promoApplying ? 'Checking...' : 'Apply'}
                     </button>
@@ -588,7 +812,7 @@ export default function JoinMessPage() {
                         key={p.code}
                         type="button"
                         onClick={() => applyPromo(p.code)}
-                        className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                        className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:text-amber-200 hover:opacity-90"
                       >
                         {p.code}
                         {p.flat_discount_paise
@@ -601,9 +825,9 @@ export default function JoinMessPage() {
                   </div>
                 )}
                 {appliedPromo && (
-                  <p className="text-[11px] font-semibold text-emerald-700">{appliedPromo.message}</p>
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{appliedPromo.message}</p>
                 )}
-                {promoError && <p className="text-[11px] font-semibold text-red-600">{promoError}</p>}
+                {promoError && <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">{promoError}</p>}
               </div>
 
               <div className="space-y-3">
@@ -611,8 +835,8 @@ export default function JoinMessPage() {
                   onClick={() => setPaymentMode('cashfree')}
                   className={`flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition ${
                     paymentMode === 'cashfree'
-                      ? 'border-orange-600 bg-orange-50/60 ring-2 ring-orange-600/20'
-                      : 'border-slate-200 bg-white'
+                      ? 'border-[#E23744] bg-[#FFF0F0]/50 dark:bg-[#E23744]/15 ring-2 ring-[#E23744]/20'
+                      : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#111318]'
                   }`}
                 >
                   <input
@@ -620,15 +844,19 @@ export default function JoinMessPage() {
                     name="paymentMode"
                     checked={paymentMode === 'cashfree'}
                     onChange={() => setPaymentMode('cashfree')}
-                    className="h-4 w-4 accent-orange-600"
+                    className="h-4 w-4 accent-[#E23744]"
                   />
-                  <CreditCard className="h-5 w-5 text-orange-600 shrink-0" />
+                  <CreditCard className="h-5 w-5 text-[#E23744] shrink-0" />
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-bold text-slate-900">Pay Online via Cashfree</p>
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">INSTANT</span>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">Pay Online via Cashfree</p>
+                      <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300">
+                        INSTANT
+                      </span>
                     </div>
-                    <p className="text-[11px] text-slate-500">UPI, Cards, Netbanking &amp; Wallets · Instant pass activation.</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      UPI, Cards, Netbanking &amp; Wallets · Instant activation.
+                    </p>
                   </div>
                 </label>
 
@@ -636,8 +864,8 @@ export default function JoinMessPage() {
                   onClick={() => setPaymentMode('counter_cash')}
                   className={`flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition ${
                     paymentMode === 'counter_cash'
-                      ? 'border-amber-600 bg-amber-50/50 ring-2 ring-amber-600/20'
-                      : 'border-slate-200 bg-white'
+                      ? 'border-amber-600 bg-amber-50/50 dark:bg-amber-950/30 ring-2 ring-amber-600/20'
+                      : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#111318]'
                   }`}
                 >
                   <input
@@ -647,43 +875,51 @@ export default function JoinMessPage() {
                     onChange={() => setPaymentMode('counter_cash')}
                     className="h-4 w-4 accent-amber-600"
                   />
-                  <Coins className="h-5 w-5 text-amber-700 shrink-0" />
+                  <Coins className="h-5 w-5 text-amber-700 dark:text-amber-400 shrink-0" />
                   <div>
-                    <p className="text-xs font-bold text-slate-900">Pay Cash at Mess Counter</p>
-                    <p className="text-[11px] text-slate-500">Pay physical cash directly at the mess counter for staff approval.</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">Pay Cash at Mess Counter</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Pay directly at the mess counter for partner verification.
+                    </p>
                   </div>
                 </label>
               </div>
             </div>
 
-            {/* STATUS / NOTICE ALERTS */}
             {error && (
-              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
-                {error}
+              <div role="alert" className="rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-700 dark:text-red-300 space-y-2">
+                <p>{error}</p>
+                {requiresSignIn && (
+                  <Link
+                    href={loginRedirectUrl}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#E23744] px-3 py-1.5 text-[11px] font-bold text-white"
+                  >
+                    Sign In to Complete Checkout →
+                  </Link>
+                )}
               </div>
             )}
 
-            {/* SUMMARY & SUBMIT BUTTON */}
             <div className="space-y-3 pt-2">
-              {selectedPlan && (
-                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs space-y-1">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Plan Subtotal</span>
-                    <span>₹{(basePlanPaise / 100).toLocaleString('en-IN')}</span>
+              {baseOrderPaise > 0 && (
+                <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#171A21] px-4 py-3 text-xs space-y-1">
+                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                    <span>{orderMode === 'daily' ? `${dailyQty}× ${selectedDailySlot?.label} (Today)` : 'Plan Subtotal'}</span>
+                    <span>₹{(baseOrderPaise / 100).toLocaleString('en-IN')}</span>
                   </div>
                   {discountPaise > 0 && (
-                    <div className="flex justify-between font-semibold text-emerald-700">
+                    <div className="flex justify-between font-semibold text-emerald-700 dark:text-emerald-400">
                       <span>Promo Discount ({appliedPromo?.code})</span>
                       <span>-₹{(discountPaise / 100).toLocaleString('en-IN')}</span>
                     </div>
                   )}
                   {platformFeePaise > 0 && (
-                    <div className="flex justify-between text-slate-600">
+                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
                       <span>Platform Fee</span>
                       <span>₹{(platformFeePaise / 100).toLocaleString('en-IN')}</span>
                     </div>
                   )}
-                  <div className="flex justify-between border-t border-slate-100 pt-1.5 text-sm font-black text-slate-950">
+                  <div className="flex justify-between border-t border-slate-100 dark:border-zinc-800 pt-1.5 text-sm font-black text-slate-950 dark:text-white">
                     <span>Total Payable</span>
                     <span>₹{(finalPayablePaise / 100).toLocaleString('en-IN')}</span>
                   </div>
@@ -693,27 +929,33 @@ export default function JoinMessPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-12 rounded-2xl bg-orange-600 font-black text-white text-sm shadow-md hover:bg-orange-700 disabled:bg-slate-400 transition flex items-center justify-center gap-2"
+                className="w-full min-h-12 rounded-2xl bg-[#E23744] font-black text-white text-sm shadow-md hover:bg-[#C2212D] disabled:opacity-50 transition flex items-center justify-center gap-2"
               >
                 <CheckCircle2 size={18} />
                 <span>
                   {submitting
-                    ? (paymentMode === 'cashfree' ? 'Opening Cashfree Checkout...' : 'Registering Pass...')
+                    ? paymentMode === 'cashfree'
+                      ? 'Opening Cashfree Checkout...'
+                      : 'Submitting Order...'
                     : paymentMode === 'cashfree'
                     ? `Pay ₹${(finalPayablePaise / 100).toLocaleString('en-IN')} Online (Cashfree)`
-                    : `Confirm Pass · Pay ₹${(finalPayablePaise / 100).toLocaleString('en-IN')} on Counter`}
+                    : `${orderMode === 'daily' ? 'Order Today' : 'Confirm Pass'} · Pay ₹${(
+                        finalPayablePaise / 100
+                      ).toLocaleString('en-IN')} on Counter`}
                 </span>
               </button>
-
-              <p className="text-center text-[11px] text-slate-500">
-                {paymentMode === 'cashfree'
-                  ? `Secured by Cashfree Payments. Instant pass activation for ${provider?.display_name || 'the mess'}.`
-                  : `Instant registration. You will pay directly to ${provider?.display_name || 'the mess'} at the counter.`}
-              </p>
             </div>
           </form>
         )}
       </div>
     </main>
+  );
+}
+
+export default function JoinMessPage() {
+  return (
+    <Suspense fallback={<ThaliBrandedLoader role="customer" title="Connecting to Kitchen" />}>
+      <JoinMessInner />
+    </Suspense>
   );
 }

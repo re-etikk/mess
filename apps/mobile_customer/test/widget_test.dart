@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:mess_customer_app/core/localization/thali_strings.dart';
 import 'package:mess_customer_app/core/models/mess_models.dart';
 import 'package:mess_customer_app/core/repositories/http_mess_repository.dart';
+import 'package:mess_customer_app/core/services/local_notification_service.dart';
 import 'package:mess_customer_app/core/state/app_state.dart';
 import 'package:mess_customer_app/core/theme/thali_theme.dart';
 import 'package:mess_customer_app/core/widgets/app_state_scope.dart';
@@ -524,6 +526,38 @@ void main() {
     await tester.pump();
     expect(find.text('Thali AI Assistant'), findsOneWidget);
     expect(find.text('Where is my PDF invoice?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Customer App renders Promo Carousel above Category Tiles in Dark Mode, switches i18n cleanly, and NotificationService guards test VM', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await ThaliNotificationService.instance.init();
+    await ThaliNotificationService.instance.scheduleDailyMealReminders(enabled: true);
+
+    expect(ThaliStrings.get('lunch', 'hi'), 'दोपहर का खाना');
+    expect(ThaliStrings.get('add_plate', 'hi'), 'जोड़ें +');
+    expect(ThaliStrings.get('lunch', 'mr'), 'दुपारचे जेवण');
+
+    final repo = _StubRepository(providers: const []);
+    final appState = AppState(repository: repo);
+    await appState.setThemeMode(ThemeMode.dark);
+    appState.signIn(
+      emailOrPhone: 'ananya@example.com',
+      name: 'Ananya',
+      userId: 'user-home-dark',
+      locality: 'Sector 62',
+      city: 'Noida',
+    );
+
+    await tester.pumpWidget(MessApp(appState: appState, hasSeenOnboarding: true));
+    await tester.pump(const Duration(milliseconds: 1250));
+    await tester.pumpAndSettle();
+
+    final bannerFinder = find.text('Welcome Offer');
+    final lunchFinder = find.text('Lunch');
+    expect(bannerFinder, findsOneWidget);
+    expect(lunchFinder, findsOneWidget);
+    expect(tester.getTopLeft(bannerFinder).dy < tester.getTopLeft(lunchFinder).dy, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

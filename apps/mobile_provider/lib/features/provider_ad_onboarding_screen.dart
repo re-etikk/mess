@@ -25,25 +25,31 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
 
   static const _slides = [
     (
-      'LIVE KITCHEN QUEUE',
-      'Prep, Dispatch & Counter Check-In',
-      'See every subscriber meal for Breakfast, Lunch, and Dinner in real time, update cooking status, and read delivery instructions in one view.',
+      '0% LAUNCH FEE · MONTH 1',
+      'Grow Your Kitchen Revenue Faster',
+      'Launch online in 10 minutes with single-plate orders, monthly meal passes, AI dish forecasting, and zero hidden setup cost.',
+      'assets/images/auth_partner_3d.jpg',
       'assets/images/ui/illus_onboard_1.svg',
-      Icons.kitchen_outlined,
+      Icons.storefront_rounded,
+      ['Sell single-day plates alongside recurring passes', 'Instant dynamic offer banners & subscriber chats'],
     ),
     (
-      'ONLINE & COUNTER CASH',
-      'Cashfree Online + Cash Approvals',
-      'Accept instant online subscriptions settled via Cashfree, or review and activate counter cash members in one tap.',
+      'LIVE KITCHEN DEMAND',
+      'Prep Counts & One-Tap Cash Approvals',
+      'Track Breakfast, Lunch, Snacks, and Dinner demand before cooking starts. Approve counter cash requests or assign delivery riders cleanly.',
+      'assets/images/onboard_schedule_3d.jpg',
       'assets/images/ui/illus_onboard_2.svg',
-      Icons.payments_outlined,
+      Icons.kitchen_outlined,
+      ['Live cooking status updates visible on diner devices', 'Automated GST/invoice PDFs & Cashfree payouts'],
     ),
     (
-      'DAILY COUNTER QR',
-      'Instant Verified Meal Attendance',
-      'Display your kitchen\'s cryptographic counter QR code. Diners scan to check in, eliminating paper registers and token disputes.',
+      'DAILY COUNTER QR & PIN',
+      'Instant Attendance · Zero Paper Tokens',
+      'Display your rotating cryptographic QR standee and 6-digit daily PIN at the counter for 2-second verified diner check-ins.',
+      'assets/images/onboard_qr_checkin_3d.jpg',
       'assets/images/ui/illus_onboard_3.svg',
       Icons.qr_code_2_rounded,
+      ['Prevents expired passes & duplicate slot redemptions', 'Full subscriber ledger & daily settlement analytics'],
     ),
   ];
 
@@ -69,7 +75,7 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 14, 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 14, 6),
               child: Row(
                 children: [
                   const ThaliLogoMark(size: 34, withWordmark: true, subtitle: 'Partner'),
@@ -91,60 +97,117 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                 onPageChanged: (i) => setState(() => _index = i),
                 itemBuilder: (_, i) {
                   final s = _slides[i];
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 240,
-                          height: 220,
-                          padding: const EdgeInsets.all(22),
+                          width: double.infinity,
+                          height: 245,
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: context.primarySoft,
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(26),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x22000000), blurRadius: 16, offset: Offset(0, 8)),
+                            ],
                           ),
-                          child: SvgPicture.asset(
-                            s.$4,
-                            placeholderBuilder: (_) => Icon(s.$5, size: 84, color: ThaliColors.primary),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.asset(
+                                s.$4,
+                                fit: BoxFit.cover,
+                                cacheWidth: 900,
+                                errorBuilder: (_, __, ___) => Container(
+                                  color: context.primarySoft,
+                                  alignment: Alignment.center,
+                                  child: SvgPicture.asset(
+                                    s.$5,
+                                    placeholderBuilder: (_) => Icon(s.$6, size: 84, color: ThaliColors.primary),
+                                  ),
+                                ),
+                              ),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [Colors.transparent, Colors.black.withValues(alpha: 0.62)],
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                left: 14,
+                                bottom: 14,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: ThaliColors.primary,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    s.$1,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 26),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: context.primarySoft,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            s.$1,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: ThaliColors.primary,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 20),
                         Text(
                           s.$2,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: 21,
                             fontWeight: FontWeight.w800,
                             color: context.ink,
                             letterSpacing: -0.4,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Text(
                           s.$3,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 13.5,
                             color: context.body,
-                            height: 1.5,
+                            height: 1.48,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: context.subtle,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: context.stroke),
+                          ),
+                          child: Column(
+                            children: [
+                              for (int j = 0; j < s.$7.length; j++) ...[
+                                Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded, size: 17, color: ThaliColors.green),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Text(
+                                        s.$7[j],
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.ink),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (j < s.$7.length - 1) const SizedBox(height: 8),
+                              ],
+                            ],
                           ),
                         ),
                       ],
@@ -158,10 +221,10 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
               children: List.generate(_slides.length, (i) {
                 final active = _index == i;
                 return AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
+                  duration: const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: active ? 22 : 7,
-                  height: 7,
+                  width: active ? 22 : 8,
+                  height: 8,
                   decoration: BoxDecoration(
                     color: active ? ThaliColors.primary : context.stroke,
                     borderRadius: BorderRadius.circular(99),
@@ -169,29 +232,29 @@ class _ProviderAdOnboardingScreenState extends State<ProviderAdOnboardingScreen>
                 );
               }),
             ),
-            const SizedBox(height: 24),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   PartnerActionButton(
-                    label: _index < _slides.length - 1 ? 'Next' : 'Register Your Kitchen',
+                    label: _index < _slides.length - 1 ? 'Next' : 'Sign In as Kitchen Partner',
                     onPressed: () {
                       if (_index < _slides.length - 1) {
                         _pageController.nextPage(
-                          duration: const Duration(milliseconds: 280),
+                          duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
                         );
                       } else {
-                        _markSeenAndGo(widget.onRegister);
+                        _markSeenAndGo(widget.onSignIn);
                       }
                     },
                   ),
                   const SizedBox(height: 10),
                   PartnerActionButton(
-                    label: 'Already a Partner? Sign In',
+                    label: 'Register New Kitchen',
                     secondary: true,
-                    onPressed: () => _markSeenAndGo(widget.onSignIn),
+                    onPressed: () => _markSeenAndGo(widget.onRegister),
                   ),
                 ],
               ),

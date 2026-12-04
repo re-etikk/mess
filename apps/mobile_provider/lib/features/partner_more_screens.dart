@@ -200,27 +200,27 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 const Divider(height: 1),
                 _item(
                   icon: Icons.kitchen_rounded,
-                  title: 'Live Kitchen Queue',
+                  title: PartnerStrings.get('kitchen_queue', loc),
                   accent: true,
                   onTap: () => Navigator.push(context, partnerRoute(KitchenQueueScreen(session: session))),
                 ),
                 const Divider(height: 1),
                 _item(
                   icon: Icons.delivery_dining_rounded,
-                  title: 'My Delivery Staff',
+                  title: PartnerStrings.get('delivery_staff', loc),
                   accent: true,
                   onTap: () => Navigator.push(context, partnerRoute(DeliveryStaffScreen(session: session))),
                 ),
                 const Divider(height: 1),
                 _item(
                   icon: Icons.groups_rounded,
-                  title: 'Active Subscribers',
+                  title: PartnerStrings.get('subscribers', loc),
                   onTap: () => Navigator.push(context, partnerRoute(SubscribersScreen(session: session))),
                 ),
                 const Divider(height: 1),
                 _item(
                   icon: Icons.pending_actions_rounded,
-                  title: 'Counter Cash Approvals',
+                  title: PartnerStrings.get('cash_approvals', loc),
                   onTap: () => Navigator.push(
                     context,
                     partnerRoute(PendingApprovalsScreen(session: session, onBack: () => Navigator.pop(context))),
@@ -243,7 +243,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
           ),
 
           const SizedBox(height: 16),
-          const SectionHeader(title: 'Earnings & Engagement'),
+          SectionHeader(title: PartnerStrings.get('earnings_engagement', loc)),
           const SizedBox(height: 8),
           CardSurface(
             padding: EdgeInsets.zero,
@@ -251,7 +251,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
               children: [
                 _item(
                   icon: Icons.account_balance_wallet_rounded,
-                  title: 'Settlements & Ledger',
+                  title: PartnerStrings.get('settlements', loc),
                   onTap: () => Navigator.push(
                     context,
                     partnerRoute(SettlementsPayoutScreen(session: session, onBack: () => Navigator.pop(context))),
@@ -260,7 +260,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 const Divider(height: 1),
                 _item(
                   icon: Icons.account_balance_rounded,
-                  title: 'Payout Settings',
+                  title: PartnerStrings.get('payment_settings', loc),
                   onTap: () => Navigator.push(
                     context,
                     partnerRoute(PaymentSettingsScreen(session: session, onBack: () => Navigator.pop(context))),
@@ -269,13 +269,13 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 const Divider(height: 1),
                 _item(
                   icon: Icons.star_rounded,
-                  title: 'Ratings & Reviews',
+                  title: PartnerStrings.get('reviews', loc),
                   onTap: () => Navigator.push(context, partnerRoute(PartnerReviewsScreen(session: session))),
                 ),
                 const Divider(height: 1),
                 _item(
                   icon: Icons.forum_rounded,
-                  title: 'Customer Messages',
+                  title: PartnerStrings.get('customer_messages', loc),
                   onTap: () => Navigator.push(
                     context,
                     partnerRoute(CustomerChatsScreen(session: session, onBack: () => Navigator.pop(context))),
@@ -284,7 +284,7 @@ class _PartnerMoreScreenState extends State<PartnerMoreScreen> {
                 const Divider(height: 1),
                 _item(
                   icon: Icons.notifications_rounded,
-                  title: 'Notifications',
+                  title: PartnerStrings.get('notifications', loc),
                   onTap: () => Navigator.push(
                     context,
                     partnerRoute(NotificationsScreen(session: session, onBack: () => Navigator.pop(context))),

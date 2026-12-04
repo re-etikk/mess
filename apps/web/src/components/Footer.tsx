@@ -35,11 +35,11 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Platform</h4>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">{t.footer_platform}</h4>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link href="/explore" className="text-gray-400 hover:text-white transition">
-                  Explore Messes
+                  {t.nav_explore}
                 </Link>
               </li>
               <li>
@@ -61,7 +61,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Resources & Legal</h4>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">{t.footer_resources}</h4>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link href="/about" className="text-gray-400 hover:text-white transition">
@@ -97,7 +97,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Partner Updates</h4>
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">{t.footer_updates}</h4>
             <p className="text-sm text-gray-400 mb-3 leading-relaxed">
               Receive onboarding tips, new city launches, and kitchen operational guides.
             </p>

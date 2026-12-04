@@ -38,23 +38,46 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center p-4 bg-[#FAFAFA] dark:bg-[#0F1115]">
-      <div className="max-w-md w-full bg-white dark:bg-[#171A21] rounded-2xl border border-slate-200 dark:border-zinc-800 p-8 shadow-sm space-y-6 thali-page-enter">
-        <div className="text-center space-y-3">
-          <div className="flex justify-center">
+    <div className="min-h-[85vh] flex items-center justify-center p-4 sm:p-8 bg-[#FAFAFA] dark:bg-[#0F1115]">
+      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#171A21] shadow-[0_24px_60px_-20px_rgba(17,24,39,0.16)] thali-page-enter">
+        {/* Visual Showcase Panel */}
+        <div className="relative min-h-[260px] lg:min-h-[520px] bg-[#14171D] flex flex-col justify-end p-7 text-white overflow-hidden">
+          <img
+            src="/brand/auth-customer-3d.jpg"
+            alt="Thali Kitchen Chef & Daily Tiffins"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/20" />
+          <div className="relative z-10 space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E23744] text-white text-[11px] font-extrabold uppercase tracking-wider">
+              Daily Plates &amp; Flex Passes
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
+              Homestyle meals, zero commitment or monthly savings.
+            </h2>
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              Order today&apos;s lunch with one tap, scan counter QR in seconds, or track skips and PDF tax invoices in your workspace.
+            </p>
+          </div>
+        </div>
+
+        {/* Form Panel */}
+        <div className="p-7 sm:p-10 flex flex-col justify-center space-y-6">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
             <Image
               src="/brand/logo.png"
               alt={APP_CONFIG.brandName}
-              width={112}
-              height={56}
-              className="h-14 w-auto object-contain rounded-md"
+              width={44}
+              height={44}
+              className="h-11 w-11 object-contain rounded-xl"
             />
+            <div>
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Sign In to {APP_CONFIG.brandName}</h1>
+              <p className="text-xs font-semibold text-[#E23744]">{APP_CONFIG.tagline}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Sign In to {APP_CONFIG.brandName}</h1>
-            <p className="text-xs font-semibold text-[#E23744]">{APP_CONFIG.tagline}</p>
-          </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Sign in to access your Thali account</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Access your meals, QR attendance, single plates &amp; active passes.</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4 text-xs">
@@ -68,7 +91,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full bg-slate-50 dark:bg-[#101318] border border-slate-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-[#E23744]"
+                className="w-full bg-slate-50 dark:bg-[#101318] border border-slate-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#E23744]"
               />
             </div>
           </div>
@@ -86,7 +109,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full bg-slate-50 dark:bg-[#101318] border border-slate-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-[#E23744]"
+                className="w-full bg-slate-50 dark:bg-[#101318] border border-slate-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#E23744]"
               />
             </div>
           </div>
@@ -96,18 +119,24 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-[#E23744] hover:bg-[#C2212D] disabled:bg-slate-400 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors flex items-center justify-center space-x-1.5"
+            className="w-full py-3 bg-[#E23744] hover:bg-[#C2212D] disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-sm transition-colors flex items-center justify-center space-x-1.5"
           >
             <span>{loading ? 'Authenticating...' : 'Sign In Securely'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="pt-2 text-center text-xs text-slate-500">
-          New to {APP_CONFIG.brandName}?{' '}
-          <Link href="/auth/register" className="text-amber-700 font-semibold hover:underline">
-            Create an Account
+        <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>
+            New to {APP_CONFIG.brandName}?{' '}
+            <Link href="/auth/register" className="text-[#E23744] font-bold hover:underline">
+              Create an Account
+            </Link>
+          </span>
+          <Link href="/partner/login" className="font-semibold text-slate-700 dark:text-slate-200 hover:text-[#E23744]">
+            Kitchen Partner Login →
           </Link>
+        </div>
         </div>
       </div>
     </div>

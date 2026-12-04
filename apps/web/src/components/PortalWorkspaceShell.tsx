@@ -18,6 +18,7 @@ import { useWebPreferences } from '@/components/WebThemeProvider';
 import { WEB_LANG_META } from '@/lib/web-i18n';
 import { createClient } from '@/lib/supabase/client';
 import ThaliAiAssistant from '@/components/ThaliAiAssistant';
+import WebPushPrompt from '@/components/WebPushPrompt';
 
 interface PortalWorkspaceShellProps {
   role: 'customer' | 'provider';
@@ -47,7 +48,7 @@ export default function PortalWorkspaceShell({
   children,
 }: PortalWorkspaceShellProps) {
   const router = useRouter();
-  const { theme, toggleTheme, lang, setLang } = useWebPreferences();
+  const { theme, toggleTheme, lang, setLang, t } = useWebPreferences();
   const [langOpen, setLangOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -89,7 +90,7 @@ export default function PortalWorkspaceShell({
             </Link>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#FFF0F0] dark:bg-[#E23744]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#E23744] uppercase tracking-wide">
               {role === 'provider' ? <Store size={12} /> : <UtensilsCrossed size={12} />}
-              {role === 'provider' ? 'Partner Workspace' : 'Diner Workspace'}
+              {role === 'provider' ? t.workspace_partner : t.workspace_diner}
             </span>
             <span className="hidden md:inline-block truncate text-xs font-semibold text-gray-500 dark:text-gray-400">
               {userName}
@@ -99,13 +100,14 @@ export default function PortalWorkspaceShell({
 
           <div className="flex items-center gap-2">
             {headerRightExtra}
+            <WebPushPrompt role={role} providerId={providerId} />
 
             {role === 'customer' && (
               <Link
                 href="/explore"
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-[#1B1F27] px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:border-[#E23744]"
               >
-                Explore Messes
+                {t.nav_explore}
               </Link>
             )}
 
@@ -114,7 +116,7 @@ export default function PortalWorkspaceShell({
               className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-[#1B1F27] px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:border-[#E23744]"
             >
               <LifeBuoy size={13} className="text-[#E23744]" />
-              Help
+              {t.workspace_help}
             </Link>
 
             <div className="relative">
@@ -167,7 +169,7 @@ export default function PortalWorkspaceShell({
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-[#E23744] px-3 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50 transition"
             >
               <LogOut size={13} />
-              <span>{signingOut ? 'Signing Out...' : 'Sign Out'}</span>
+              <span>{signingOut ? '...' : t.workspace_signout}</span>
             </button>
           </div>
         </div>
