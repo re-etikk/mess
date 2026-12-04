@@ -17,8 +17,10 @@ class PartnerNotificationService {
 
   static const String _prefSlotAlertsKey = 'thali_partner_os_slot_alerts_enabled';
   static const String _prefSeenIdsKey = 'thali_partner_seen_os_notif_ids_v1';
+  static const String _prefLoginPromptPrefix = 'thali_partner_notif_prompted_v1_';
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? _initFuture;
   bool _initialized = false;
   bool _tzInitialized = false;
 
@@ -38,10 +40,19 @@ class PartnerNotificationService {
   }
 
   Future<void> init({bool requestPermission = false}) async {
-    if (_initialized || isTestEnvironment || kIsWeb) return;
+    if (isTestEnvironment || kIsWeb) return;
+    if (_initialized) {
+      if (requestPermission) await this.requestPermission();
+      return;
+    }
+    _initFuture ??= _performInit(requestPermission: requestPermission);
+    await _initFuture;
+  }
+
+  Future<void> _performInit({required bool requestPermission}) async {
     _ensureTimezone();
     try {
-      const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidSettings = AndroidInitializationSettings('@drawable/ic_stat_thali');
       final darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: requestPermission,
         requestSoundPermission: requestPermission,
@@ -98,7 +109,24 @@ class PartnerNotificationService {
       if (enabled) {
         unawaited(scheduleDailySlotPrepAlerts(enabled: true));
       }
-    } catch (_) {}
+    } catch (_) {
+      _initFuture = null;
+    }
+  }
+
+  Future<bool> areNotificationsEnabled() async {
+    if (isTestEnvironment || kIsWeb) return false;
+    try {
+      if (!_initialized) await init();
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (androidImpl != null) {
+        return await androidImpl.areNotificationsEnabled() ?? true;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> requestPermission() async {
@@ -109,7 +137,10 @@ class PartnerNotificationService {
           AndroidFlutterLocalNotificationsPlugin>();
       if (androidImpl != null) {
         final granted = await androidImpl.requestNotificationsPermission();
-        return granted ?? true;
+        if (granted == true && await isSlotAlertsEnabled()) {
+          unawaited(scheduleDailySlotPrepAlerts(enabled: true));
+        }
+        return granted ?? await areNotificationsEnabled();
       }
       final iosImpl = _plugin.resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin>();
@@ -121,6 +152,39 @@ class PartnerNotificationService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Requests OS notification access once after partner login if currently disabled.
+  Future<bool> ensureNotificationAccessOnLogin({required String sessionKey}) async {
+    if (isTestEnvironment || kIsWeb) return false;
+    await init();
+    final enabled = await areNotificationsEnabled();
+    if (enabled) {
+      if (await isSlotAlertsEnabled()) {
+        unawaited(scheduleDailySlotPrepAlerts(enabled: true));
+      }
+      return true;
+    }
+
+    final cleanKey = sessionKey.trim().isEmpty ? 'partner' : sessionKey.trim();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final prefKey = '$_prefLoginPromptPrefix$cleanKey';
+      if (prefs.getBool(prefKey) == true) {
+        return false;
+      }
+      await prefs.setBool(prefKey, true);
+    } catch (_) {}
+
+    return requestPermission();
+  }
+
+  Future<void> clearLoginPromptFlag(String sessionKey) async {
+    final cleanKey = sessionKey.trim().isEmpty ? 'partner' : sessionKey.trim();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('$_prefLoginPromptPrefix$cleanKey');
+    } catch (_) {}
   }
 
   Future<bool> isSlotAlertsEnabled() async {
@@ -183,17 +247,39 @@ class PartnerNotificationService {
         ),
       ];
 
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final canExact = await androidImpl?.canScheduleExactNotifications() ?? false;
+      final scheduleMode = canExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+
       for (final w in windows) {
-        await _plugin.zonedSchedule(
-          id: w.id,
-          title: w.title,
-          body: w.body,
-          scheduledDate: _nextInstanceOfTime(w.hour, w.minute),
-          notificationDetails: _buildDetails(channelSlotPrep, w.body),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: DateTimeComponents.time,
-          payload: 'partner_slot:${w.id}',
-        );
+        try {
+          await _plugin.zonedSchedule(
+            id: w.id,
+            title: w.title,
+            body: w.body,
+            scheduledDate: _nextInstanceOfTime(w.hour, w.minute),
+            notificationDetails: _buildDetails(channelSlotPrep, w.body),
+            androidScheduleMode: scheduleMode,
+            matchDateTimeComponents: DateTimeComponents.time,
+            payload: 'partner_slot:${w.id}',
+          );
+        } catch (_) {
+          if (scheduleMode != AndroidScheduleMode.inexactAllowWhileIdle) {
+            await _plugin.zonedSchedule(
+              id: w.id,
+              title: w.title,
+              body: w.body,
+              scheduledDate: _nextInstanceOfTime(w.hour, w.minute),
+              notificationDetails: _buildDetails(channelSlotPrep, w.body),
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              matchDateTimeComponents: DateTimeComponents.time,
+              payload: 'partner_slot:${w.id}',
+            );
+          }
+        }
       }
     } catch (_) {}
   }
@@ -217,9 +303,13 @@ class PartnerNotificationService {
       android: AndroidNotificationDetails(
         channelId,
         channelName,
+        icon: '@drawable/ic_stat_thali',
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
         importance: Importance.max,
         priority: Priority.high,
         color: const Color(0xFFE23744),
+        channelShowBadge: true,
+        visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body),
       ),
       iOS: const DarwinNotificationDetails(
@@ -256,6 +346,7 @@ class PartnerNotificationService {
     List<Map<String, dynamic>> notifications = const [],
   }) async {
     if (isTestEnvironment || kIsWeb) return;
+    if (!await areNotificationsEnabled()) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final seen = (prefs.getStringList(_prefSeenIdsKey) ?? const []).toList();
@@ -270,6 +361,9 @@ class PartnerNotificationService {
         final id = 'partner_ann_${banner['id'] ?? title}';
         if (title.isEmpty || seenSet.contains(id)) continue;
 
+        if (dispatched > 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 180));
+        }
         await showHeadsUp(
           id: id.hashCode & 0x7fffffff,
           title: 'Partner Update: $title',
@@ -290,6 +384,9 @@ class PartnerNotificationService {
         final id = 'partner_notif_${n['id'] ?? title}';
         if (title.isEmpty || seenSet.contains(id)) continue;
 
+        if (dispatched > 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 180));
+        }
         await showHeadsUp(
           id: id.hashCode & 0x7fffffff,
           title: title,

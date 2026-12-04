@@ -90,7 +90,9 @@ class _MessProviderAppState extends State<MessProviderApp> {
                       if (mounted) setState(() => _session = updated);
                     },
                     onSignOut: () async {
+                      final prevProviderId = _session?.providerId ?? '';
                       await ProviderApiService.clearSession();
+                      unawaited(PartnerNotificationService.instance.clearLoginPromptFlag(prevProviderId));
                       if (mounted) setState(() => _session = null);
                     },
                   )
@@ -174,8 +176,60 @@ class ProviderShell extends StatefulWidget {
   State<ProviderShell> createState() => _ProviderShellState();
 }
 
-class _ProviderShellState extends State<ProviderShell> {
+class _ProviderShellState extends State<ProviderShell> with WidgetsBindingObserver {
   int _tab = 0;
+  Timer? _pollTimer;
+  bool _isResumed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!PartnerNotificationService.instance.isTestEnvironment) {
+      WidgetsBinding.instance.addObserver(this);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrapPartnerNotifications());
+      _pollTimer = Timer.periodic(const Duration(seconds: 25), (_) => _pollNotificationsNow());
+    }
+  }
+
+  Future<void> _bootstrapPartnerNotifications() async {
+    if (!mounted) return;
+    await PartnerNotificationService.instance.ensureNotificationAccessOnLogin(
+      sessionKey: widget.session.providerId,
+    );
+    await _pollNotificationsNow();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isResumed = state == AppLifecycleState.resumed;
+    if (_isResumed) {
+      _pollNotificationsNow();
+    }
+  }
+
+  Future<void> _pollNotificationsNow() async {
+    if (!mounted || !_isResumed || PartnerNotificationService.instance.isTestEnvironment) return;
+    try {
+      final notifRes = await ProviderApiService.fetchNotifications(widget.session.providerId);
+      final rawNotifs = (notifRes['notifications'] as List<dynamic>? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final banners = await ProviderApiService.fetchPartnerAnnouncements();
+      await PartnerNotificationService.instance.syncPartnerFeed(
+        announcements: banners,
+        notifications: rawNotifs,
+      );
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    if (!PartnerNotificationService.instance.isTestEnvironment) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

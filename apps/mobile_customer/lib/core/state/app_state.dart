@@ -471,6 +471,7 @@ class AppState extends ChangeNotifier {
     _persistSession();
     _loadRecentSearches();
     _loadNotifications().then((_) => refreshNotificationsFromServer());
+    refreshRemoteConfig();
     refreshSubscriptionsFromServer();
   }
 
@@ -545,12 +546,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    final prevCustomerId = customerId;
     isSignedIn = false;
     needsProfileSetup = false;
     authToken = '';
     _syncRepoToken();
     refreshToken = '';
     customerId = '';
+    unawaited(ThaliNotificationService.instance.clearLoginPromptFlag(prevCustomerId));
     customerName = '';
     customerEmail = '';
     customerPhone = '';

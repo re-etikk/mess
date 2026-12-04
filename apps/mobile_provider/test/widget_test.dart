@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -201,5 +202,14 @@ void main() {
     );
     expect(ProviderApiService.buildWhatsAppUri(null), isNull);
     expect(ProviderApiService.buildWhatsAppUri('123'), isNull);
+  });
+
+  testWidgets('PartnerNotificationService exposes login prompt helpers & Android drawable icons exist', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    expect(File('android/app/src/main/res/drawable-mdpi/ic_stat_thali.png').existsSync(), isTrue);
+    expect(File('android/app/src/main/res/drawable-xxxhdpi/ic_stat_thali.png').existsSync(), isTrue);
+    expect(await PartnerNotificationService.instance.areNotificationsEnabled(), isFalse);
+    expect(await PartnerNotificationService.instance.ensureNotificationAccessOnLogin(sessionKey: 'prov-notif-test'), isFalse);
+    await PartnerNotificationService.instance.clearLoginPromptFlag('prov-notif-test');
   });
 }

@@ -21,8 +21,10 @@ class ThaliNotificationService {
 
   static const String _prefMealRemindersKey = 'thali_os_meal_reminders_enabled';
   static const String _prefSeenIdsKey = 'thali_seen_os_notif_ids_v1';
+  static const String _prefLoginPromptPrefix = 'thali_notif_prompted_v1_';
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? _initFuture;
   bool _initialized = false;
   bool _tzInitialized = false;
 
@@ -42,11 +44,20 @@ class ThaliNotificationService {
   }
 
   Future<void> init({bool requestPermission = false}) async {
-    if (_initialized || isTestEnvironment || kIsWeb) return;
+    if (isTestEnvironment || kIsWeb) return;
+    if (_initialized) {
+      if (requestPermission) await this.requestPermission();
+      return;
+    }
+    _initFuture ??= _performInit(requestPermission: requestPermission);
+    await _initFuture;
+  }
+
+  Future<void> _performInit({required bool requestPermission}) async {
     _ensureTimezone();
 
     try {
-      const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidSettings = AndroidInitializationSettings('@drawable/ic_stat_thali');
       final darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: requestPermission,
         requestSoundPermission: requestPermission,
@@ -105,7 +116,23 @@ class ThaliNotificationService {
         unawaited(scheduleDailyMealReminders(enabled: true));
       }
     } catch (_) {
+      _initFuture = null;
       // Safe fallback on unsupported desktop/test platforms
+    }
+  }
+
+  Future<bool> areNotificationsEnabled() async {
+    if (isTestEnvironment || kIsWeb) return false;
+    try {
+      if (!_initialized) await init();
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (androidImpl != null) {
+        return await androidImpl.areNotificationsEnabled() ?? true;
+      }
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -117,7 +144,10 @@ class ThaliNotificationService {
           AndroidFlutterLocalNotificationsPlugin>();
       if (androidImpl != null) {
         final granted = await androidImpl.requestNotificationsPermission();
-        return granted ?? true;
+        if (granted == true && await isDailyRemindersEnabled()) {
+          unawaited(scheduleDailyMealReminders(enabled: true));
+        }
+        return granted ?? await areNotificationsEnabled();
       }
       final iosImpl = _plugin.resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin>();
@@ -129,6 +159,39 @@ class ThaliNotificationService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Requests OS notification access once after login if notifications are currently disabled.
+  Future<bool> ensureNotificationAccessOnLogin({required String sessionKey}) async {
+    if (isTestEnvironment || kIsWeb) return false;
+    await init();
+    final enabled = await areNotificationsEnabled();
+    if (enabled) {
+      if (await isDailyRemindersEnabled()) {
+        unawaited(scheduleDailyMealReminders(enabled: true));
+      }
+      return true;
+    }
+
+    final cleanKey = sessionKey.trim().isEmpty ? 'guest' : sessionKey.trim();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final prefKey = '$_prefLoginPromptPrefix$cleanKey';
+      if (prefs.getBool(prefKey) == true) {
+        return false;
+      }
+      await prefs.setBool(prefKey, true);
+    } catch (_) {}
+
+    return requestPermission();
+  }
+
+  Future<void> clearLoginPromptFlag(String sessionKey) async {
+    final cleanKey = sessionKey.trim().isEmpty ? 'guest' : sessionKey.trim();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('$_prefLoginPromptPrefix$cleanKey');
+    } catch (_) {}
   }
 
   Future<bool> isDailyRemindersEnabled() async {
@@ -192,17 +255,39 @@ class ThaliNotificationService {
         ),
       ];
 
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final canExact = await androidImpl?.canScheduleExactNotifications() ?? false;
+      final scheduleMode = canExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+
       for (final slot in slots) {
-        await _plugin.zonedSchedule(
-          id: slot.id,
-          title: slot.title,
-          body: slot.body,
-          scheduledDate: _nextInstanceOfTime(slot.hour, slot.minute),
-          notificationDetails: _buildDetails(channelMealTimings, slot.body),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: DateTimeComponents.time,
-          payload: 'meal_slot:${slot.id}',
-        );
+        try {
+          await _plugin.zonedSchedule(
+            id: slot.id,
+            title: slot.title,
+            body: slot.body,
+            scheduledDate: _nextInstanceOfTime(slot.hour, slot.minute),
+            notificationDetails: _buildDetails(channelMealTimings, slot.body),
+            androidScheduleMode: scheduleMode,
+            matchDateTimeComponents: DateTimeComponents.time,
+            payload: 'meal_slot:${slot.id}',
+          );
+        } catch (_) {
+          if (scheduleMode != AndroidScheduleMode.inexactAllowWhileIdle) {
+            await _plugin.zonedSchedule(
+              id: slot.id,
+              title: slot.title,
+              body: slot.body,
+              scheduledDate: _nextInstanceOfTime(slot.hour, slot.minute),
+              notificationDetails: _buildDetails(channelMealTimings, slot.body),
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              matchDateTimeComponents: DateTimeComponents.time,
+              payload: 'meal_slot:${slot.id}',
+            );
+          }
+        }
       }
     } catch (_) {}
   }
@@ -226,9 +311,13 @@ class ThaliNotificationService {
       android: AndroidNotificationDetails(
         channelId,
         channelName,
+        icon: '@drawable/ic_stat_thali',
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
         importance: Importance.max,
         priority: Priority.high,
         color: const Color(0xFFE84118),
+        channelShowBadge: true,
+        visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body),
       ),
       iOS: const DarwinNotificationDetails(
@@ -265,6 +354,7 @@ class ThaliNotificationService {
     List<Map<String, dynamic>> notifications = const [],
   }) async {
     if (isTestEnvironment || kIsWeb) return;
+    if (!await areNotificationsEnabled()) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final seen = (prefs.getStringList(_prefSeenIdsKey) ?? const []).toList();
@@ -285,6 +375,9 @@ class ThaliNotificationService {
         final fullBody = promo.isNotEmpty
             ? '${body.isNotEmpty ? body : 'Limited-time offer live now!'} Use code $promo.'
             : (body.isNotEmpty ? body : 'New Thali offer available now.');
+        if (dispatched > 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 180));
+        }
         await showHeadsUp(
           id: id.hashCode & 0x7fffffff,
           title: promo.isNotEmpty ? 'Offer Alert: $title' : title,
@@ -307,6 +400,9 @@ class ThaliNotificationService {
         final id = 'feed_$rawId';
         if (title.isEmpty || seenSet.contains(id)) continue;
 
+        if (dispatched > 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 180));
+        }
         await showHeadsUp(
           id: id.hashCode & 0x7fffffff,
           title: title,

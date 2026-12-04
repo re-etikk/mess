@@ -87,7 +87,6 @@ def create_delivery_icon(size):
 apps = {
     'apps/mobile_customer': create_customer_icon,
     'apps/mobile_provider': create_provider_icon,
-    'apps/mobile_delivery': create_delivery_icon,
 }
 
 for app_dir, generator in apps.items():
@@ -100,4 +99,41 @@ for app_dir, generator in apps.items():
         img.save(target_path, 'PNG')
         print(f"Generated {target_path} ({size}x{size})")
 
-print("All app icons customized and generated successfully!")
+# 4. Android monochrome white-on-transparent notification small icon (@drawable/ic_stat_thali)
+notif_sizes = {
+    'drawable-mdpi': 24,
+    'drawable-hdpi': 36,
+    'drawable-xhdpi': 48,
+    'drawable-xxhdpi': 72,
+    'drawable-xxxhdpi': 96,
+}
+
+
+def create_monochrome_notif_icon(size):
+    bbox = base_logo.getbbox()
+    trimmed = base_logo.crop(bbox) if bbox else base_logo
+    # Keep silhouette purely white with original alpha so Android renders the cloche logo instead of a white square.
+    alpha_band = trimmed.getchannel('A')
+    white_glyph = Image.new('RGBA', trimmed.size, (255, 255, 255, 255))
+    white_glyph.putalpha(alpha_band)
+
+    canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    inner = max(12, int(round(size * 0.84)))
+    w, h = white_glyph.size
+    scale = min(inner / w, inner / h)
+    nw, nh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
+    resized = white_glyph.resize((nw, nh), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(resized, ((size - nw) // 2, (size - nh) // 2))
+    return canvas
+
+
+for app_dir in ('apps/mobile_customer', 'apps/mobile_provider'):
+    res_dir = os.path.join(app_dir, 'android', 'app', 'src', 'main', 'res')
+    for folder, size in notif_sizes.items():
+        target_dir = os.path.join(res_dir, folder)
+        os.makedirs(target_dir, exist_ok=True)
+        notif_path = os.path.join(target_dir, 'ic_stat_thali.png')
+        create_monochrome_notif_icon(size).save(notif_path, 'PNG')
+        print(f"Generated {notif_path} ({size}x{size})")
+
+print("All app icons and notification drawables generated successfully!")
