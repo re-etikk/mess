@@ -241,7 +241,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               validator: (v) {
                                 final digits =
                                     (v ?? '').replaceAll(RegExp(r'\D'), '');
-                                if (digits.length < 10) {
+                                if (digits.length != 10) {
                                   return 'Enter a valid 10-digit mobile number.';
                                 }
                                 return null;
@@ -293,18 +293,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ],
                             const SizedBox(height: 10),
-                            CheckboxListTile(
-                              value: _agree,
-                              activeColor: ThaliColors.primary,
-                              controlAffinity: ListTileControlAffinity.leading,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                'I agree to the Terms of Service and Privacy Policy.',
-                                style: TextStyle(
-                                    fontSize: 12.5, color: context.body),
+                            Material(
+                              color: Colors.transparent,
+                              child: CheckboxListTile(
+                                value: _agree,
+                                activeColor: ThaliColors.primary,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'I agree to the Terms of Service and Privacy Policy.',
+                                  style: TextStyle(
+                                      fontSize: 12.5, color: context.body),
+                                ),
+                                onChanged: (v) =>
+                                    setState(() => _agree = v ?? false),
                               ),
-                              onChanged: (v) =>
-                                  setState(() => _agree = v ?? false),
                             ),
                             if (_err != null) ...[
                               const SizedBox(height: 8),

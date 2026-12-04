@@ -411,6 +411,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a valid 10-digit mobile number.'), findsOneWidget);
+
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Mobile Number'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Mobile Number'),
+      '12345678901',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(createBtn);
+    await tester.tap(createBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid 10-digit mobile number.'), findsOneWidget);
   });
 
   testWidgets('HomeScreen displays remote hero copy, announcement strip & Featured badge', (tester) async {
